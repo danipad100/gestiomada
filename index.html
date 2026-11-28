@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" data-app-version="GestioMada_V16_40">
+<html lang="es" data-app-version="GestioMada_V16_43">
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
@@ -488,7 +488,9 @@ async function syncToSupabase(tabla, datos){
     const filtrados = datos.filter(d => !_esBorrado(tabla, d.id));
     if(!filtrados.length) return;
     const mapeados = filtrados.map(d => mapearParaSupa(tabla, d));
-    const { error } = await SUPA.from(tabla).upsert(mapeados, { onConflict: 'id' });
+    let { error } = await SUPA.from(tabla).upsert(mapeados, { onConflict: 'id' });
+    const _sinFK3 = _filasSinPedidoIdSiFK(tabla, error, mapeados); // v16.41
+    if(_sinFK3) ({ error } = await SUPA.from(tabla).upsert(_sinFK3, { onConflict: 'id' }));
     if(error) console.warn('[Supabase upsert error]', tabla, error.message, JSON.stringify(mapeados[0]).slice(0,200));
   } catch(e){ console.warn('[Supabase sync]', e.message); }
 }
@@ -583,7 +585,9 @@ async function _procesarColaUpsertsPendientes(){
         }
       }
       const mapeado = mapearParaSupa(item.tabla, item.registro);
-      const { error } = await SUPA.from(item.tabla).upsert([mapeado], { onConflict: 'id' });
+      let { error } = await SUPA.from(item.tabla).upsert([mapeado], { onConflict: 'id' });
+      const _sinFK2 = _filasSinPedidoIdSiFK(item.tabla, error, [mapeado]); // v16.41
+      if(_sinFK2) ({ error } = await SUPA.from(item.tabla).upsert(_sinFK2, { onConflict: 'id' }));
       if(error){ console.warn('[cola pendientes]', item.tabla, error.message); restantes.push(item); }
     }catch(e){ console.warn('[cola pendientes]', item.tabla, e.message); restantes.push(item); }
   }
@@ -594,6 +598,39 @@ async function _procesarColaUpsertsPendientes(){
 }
 
 // ── Upsert por fila — solo sube el registro que cambió, nunca el array completo ──
+/* v16.41: protección contra copias atrasadas de un pedido.
+   Antes de subir un pedido se mira la versión de la nube. Si allá ya está ENTREGADO
+   (y este dispositivo no lo sabía) o tiene MÁS pagos que la copia local, NO se sobrescribe:
+   se carga la versión de la nube en este dispositivo y se avisa.
+   (Casos PED-0312 y PED-0334: tenían el pago final y la entrega registrados, pero luego
+   una copia vieja los devolvió a "Pendiente"/"Listo".)
+   Devuelve true si el guardado debe CANCELARSE. */
+async function _pedidoNubeEsMasNuevo(registro){
+  try{
+    const { data: remoto, error } = await SUPA.from('pedidos').select('*').eq('id', registro.id).maybeSingle();
+    if(error || !remoto) return false; // no se pudo verificar o es nuevo → seguir como siempre
+    const pagosRemotos = Array.isArray(remoto.pagos) ? remoto.pagos.length : 0;
+    const pagosLocales = Array.isArray(registro.pagos) ? registro.pagos.length : 0;
+    let baseEstado = null;
+    try{ const b = _pedBaselineDe(registro.id); if(b) baseEstado = JSON.parse(b).estado; }catch(e){}
+    const revierteEntrega = remoto.estado === 'entregado' && registro.estado !== 'entregado' && baseEstado !== 'entregado';
+    const borraPagos = pagosRemotos > pagosLocales;
+    if(!revierteEntrega && !borraPagos) return false;
+    // Cargar la versión de la nube en este dispositivo (y su huella base, para poder repetir el cambio)
+    aplicarCambioRealtime('pedidos', 'UPDATE', remoto);
+    try{
+      const base = JSON.parse(localStorage.getItem(LS_PED_BASELINE)||'{}');
+      base[remoto.id] = _pedFingerprint(normalizarPedidoImportado(remoto));
+      localStorage.setItem(LS_PED_BASELINE, JSON.stringify(base));
+    }catch(e){}
+    const num = registro.numero || remoto.numero || ('#'+registro.id);
+    const motivo = revierteEntrega ? 'ya estaba ENTREGADO' : 'tenía '+pagosRemotos+' pago(s) y aquí había '+pagosLocales;
+    console.warn('[upsert pedido] cancelado: la nube es más nueva —', num, motivo);
+    if(typeof toast === 'function') toast(num+': en la nube '+motivo+'. No se sobrescribió; se cargó la versión más nueva. Revisa el pedido y repite el cambio si hace falta.','warn',8000);
+    return true;
+  }catch(e){ return false; }
+}
+
 async function upsertFila(tabla, registro){
   if(!registro) return;
   if(_esBorrado(tabla, registro.id)) return; // no restaurar borrados
@@ -602,9 +639,12 @@ async function upsertFila(tabla, registro){
     console.warn(`[Supabase] Sin conexión — "${tabla}" #${registro.id} guardado en cola de pendientes`);
     return;
   }
+  if(tabla === 'pedidos' && await _pedidoNubeEsMasNuevo(registro)) return; // v16.41
   try {
     const mapeado = mapearParaSupa(tabla, registro);
-    const { error } = await SUPA.from(tabla).upsert([mapeado], { onConflict: 'id' });
+    let { error } = await SUPA.from(tabla).upsert([mapeado], { onConflict: 'id' });
+    const _sinFK1 = _filasSinPedidoIdSiFK(tabla, error, [mapeado]); // v16.41
+    if(_sinFK1) ({ error } = await SUPA.from(tabla).upsert(_sinFK1, { onConflict: 'id' }));
     if(error){
       const msg = (error.message||'').toLowerCase();
       const code = error.code || '';
@@ -638,6 +678,46 @@ const upsertPers    = r => upsertFila('productos_pers', r);
 const upsertEnvio   = r => upsertFila('envios', r);
 const upsertComision = r => upsertFila('comisiones', r);
 const upsertIMov     = r => upsertFila('inventario_movimientos', r);
+
+/* v16.41: guardado CONFIRMADO de un pedido antes de mover dinero.
+   Se usa en "Cobrar y entregar", en la entrega simple y en la entrega masiva.
+   A diferencia de upsertPedido (que sube "en segundo plano" y, si falla, deja el cambio
+   en la cola de este dispositivo), aquí se ESPERA la respuesta de Supabase. Si no se pudo
+   guardar, quien llama NO registra Caja ni Venta → nunca queda un cobro a medias
+   (caso PED-0307: caja y venta guardadas, pero el pedido seguía en "Listo").
+   pAntes = el pedido tal como estaba en este dispositivo ANTES del cambio.
+   Devuelve { ok:true } o { ok:false, motivo, msg }. */
+async function _guardarPedidoConfirmado(pNuevo, pAntes){
+  if(!pNuevo || !pNuevo.id) return { ok:false, motivo:'error', msg:'Pedido inválido' };
+  if(!window._supaConectado || typeof SUPA === 'undefined' || !SUPA){
+    return { ok:false, motivo:'sin_conexion', msg:'Sin conexión: el cobro y la entrega necesitan internet para no quedar a medias. Intenta de nuevo cuando vuelva la señal.' };
+  }
+  try{
+    // 1. ¿Otro dispositivo ya cambió este pedido (lo entregó o le agregó un pago)?
+    const { data: remoto, error: errSel } = await SUPA.from('pedidos').select('estado,pagos').eq('id', pNuevo.id).maybeSingle();
+    if(errSel) return { ok:false, motivo:'error', msg:'No se pudo verificar el pedido en la nube ('+errSel.message+'). No se registró nada.' };
+    if(remoto){
+      const pagosRemotos = Array.isArray(remoto.pagos) ? remoto.pagos.length : 0;
+      const pagosLocales = (pAntes && Array.isArray(pAntes.pagos)) ? pAntes.pagos.length : 0;
+      if(remoto.estado === 'entregado' || pagosRemotos !== pagosLocales){
+        return { ok:false, motivo:'cambio_remoto', msg:'Este pedido cambió desde otro dispositivo ('+(PED_ESTADOS[remoto.estado]||remoto.estado)+', '+pagosRemotos+' pago(s)). Recarga la app y revísalo antes de cobrar. No se registró nada.' };
+      }
+    }
+    // 2. Guardar y esperar confirmación
+    const { error } = await SUPA.from('pedidos').upsert([mapearParaSupa('pedidos', pNuevo)], { onConflict: 'id' });
+    if(error) return { ok:false, motivo:'error', msg:'No se pudo guardar el pedido en la nube ('+error.message+'). No se registró nada.' };
+    // 3. Actualizar la huella base de este pedido (para la detección de conflictos)
+    try{
+      const base = JSON.parse(localStorage.getItem(LS_PED_BASELINE)||'{}');
+      base[pNuevo.id] = _pedFingerprint(pNuevo);
+      localStorage.setItem(LS_PED_BASELINE, JSON.stringify(base));
+    }catch(e){}
+    return { ok:true };
+  }catch(e){
+    return { ok:false, motivo:'error', msg:'Se cortó la conexión al guardar el pedido ('+e.message+'). No se registró nada.' };
+  }
+}
+let _entregaEnCurso = false; // evita doble toque mientras se espera a la nube
 
 /* ══════════════════════════════════════════
    COMISIONES — Sistema de comisiones por usuario
@@ -967,6 +1047,27 @@ async function _procesarColaSyncProd(){
 
 // Mapea un registro del localStorage al esquema exacto de Supabase
 // Elimina campos extra y resuelve foreign keys problemáticas
+// v16.41: pedido_id de una venta, solo si ese pedido existe en este dispositivo (caché de 3 s)
+let _pedIdsCache = null, _pedIdsCacheTs = 0;
+function _ventaPedidoIdValido(v){
+  const raw = v && (v.pedido_id || v.pedido_ref);
+  if(raw==null || raw==='') return null;
+  const pid = parseInt(raw); if(!pid) return null;
+  try{
+    if(!_pedIdsCache || Date.now()-_pedIdsCacheTs > 3000){
+      _pedIdsCache = new Set((typeof loadPed==='function' ? loadPed() : []).map(p => String(p.id)));
+      _pedIdsCacheTs = Date.now();
+    }
+    return _pedIdsCache.has(String(pid)) ? pid : null;
+  }catch(e){ return null; }
+}
+// Si Supabase rechaza ventas por la FK de pedido_id (23503), devuelve las filas sin pedido_id para reintentar
+function _filasSinPedidoIdSiFK(tabla, error, filas){
+  if(tabla !== 'ventas' || !error) return null;
+  const esFK = error.code === '23503' || /foreign key|pedido_id/i.test(error.message||'');
+  if(!esFK) return null;
+  return filas.map(f => { const c = Object.assign({}, f); delete c.pedido_id; return c; });
+}
 function mapearParaSupa(tabla, d){
   const id = d.id ? parseInt(d.id) : Date.now();
 
@@ -991,7 +1092,11 @@ function mapearParaSupa(tabla, d){
     notas:            d.notas || '',
     usuario_nom:      d.usuario_nom || '',
     fecha:            d.fecha || new Date().toISOString(),
-    // FK omitidas intencionalmente: cliente_id, pedido_id, usuario_id
+    // v16.41: se envía pedido_id (pedido_id del flujo de entrega o pedido_ref de Ventas/POS)
+    // para que en la base cada venta quede enlazada a su pedido. Solo si el pedido existe en
+    // este dispositivo; si aun así la nube lo rechaza (FK), se reintenta sin él.
+    ...(()=>{ const pid = _ventaPedidoIdValido(d); return pid ? { pedido_id: pid } : {}; })(),
+    // FK omitidas intencionalmente: cliente_id, usuario_id
   };
 
   if(tabla === 'pedidos') return {
@@ -1018,6 +1123,8 @@ function mapearParaSupa(tabla, d){
     tasa_bcv_creacion:   parseFloat(d.tasa_bcv_creacion)||null,
     tasa_par_creacion:   parseFloat(d.tasa_par_creacion)||null,
     usuario_nom:         d.usuario_nom || '',
+    // v16.42: usuario activo que guarda el pedido → el historial de estados (trigger en Supabase) registra quién cambió el estado
+    cambio_por:          (typeof CURRENT_USR_NOM!=='undefined' && CURRENT_USR_NOM) ? String(CURRENT_USR_NOM) : '',
     // FK omitidas: cliente_id, usuario_id
   };
 
@@ -4735,6 +4842,10 @@ body.dark .dtp-spark rect{fill:rgba(234,141,185,.55)}
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
             <span>Merma del mes: <b id="d-merma-mes">$0,00</b></span>
           </div>
+          <div class="dh-alert red" id="dh-alert-descuadre" onclick="verDescuadresPedidos()" title="Pedidos cuyo cobro en Caja no coincide con los pagos del pedido">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            <span><b id="d-descuadres">0</b> pedido(s) con cobro descuadrado</span>
+          </div>
           <div class="dh-alert-ok" id="dh-alert-ok" style="display:none">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
             <span>Sin pendientes urgentes hoy</span>
@@ -6251,6 +6362,22 @@ body.dark .dtp-spark rect{fill:rgba(234,141,185,.55)}
             <div class="card-title"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1z"/><line x1="9" y1="9" x2="15" y2="9"/><line x1="9" y1="13" x2="15" y2="13"/></svg> Detalle de pedidos del período</div>
             <div id="rep-ped-tabla"></div>
           </div>
+          <!-- v16.42: historial de cambios de estado (lo graba Supabase automáticamente) -->
+          <div class="card" style="margin-top:14px">
+            <div class="card-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+              <span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;margin-right:4px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Historial de cambios de estado</span>
+              <span style="display:flex;gap:6px;flex-wrap:wrap">
+                <input type="text" id="rep_ph_q" placeholder="Buscar pedido o cliente" oninput="renderRepPedHistorial(true)" style="font-size:12px;padding:6px 10px;min-width:170px"/>
+                <select id="rep_ph_estado" onchange="renderRepPedHistorial(true)" style="font-size:12px;padding:6px 10px">
+                  <option value="">Pasó a: todos</option>
+                  <option value="pendiente">Pendiente</option><option value="produccion">En producción</option><option value="impresion">Impresión</option>
+                  <option value="listo">Listo</option><option value="entregado">Entregado</option><option value="cancelado">Cancelado</option>
+                </select>
+              </span>
+            </div>
+            <div style="font-size:11px;color:var(--muted);margin:-4px 0 8px">Se registra solo cada vez que un pedido cambia de estado, desde cualquier dispositivo (desde el 28/11/2026). Usa el rango de fechas de Reportes.</div>
+            <div id="rep-ped-historial"></div>
+          </div>
         </div>
 
         <!-- Tab Clientes -->
@@ -6514,6 +6641,20 @@ body.dark .dtp-spark rect{fill:rgba(234,141,185,.55)}
           </div>
 
           <!-- Listas para el proveedor (pijamas: franelas y monos) -->
+          <!-- v16.43: pedido al proveedor en texto, con el formato que usa Daniel -->
+          <div class="card" style="margin-bottom:14px" id="rep-tex-txt-card">
+            <div class="card-title" style="margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+              <span>Pedido al proveedor <span style="font-size:11px;font-weight:400;color:var(--muted)">(texto listo para enviar)</span></span>
+              <span style="display:flex;gap:6px;flex-wrap:wrap">
+                <button class="btn btn-sm" onclick="texCopiarTextoProveedor()">Copiar</button>
+                <button class="btn btn-sm" onclick="texImprimirTextoProveedor()">Imprimir</button>
+                <button class="btn btn-sm" onclick="texRestaurarTextoProveedor()" title="Vuelve a armar el texto desde los pedidos marcados">Rehacer</button>
+              </span>
+            </div>
+            <div style="font-size:11px;color:var(--muted);margin-bottom:8px">Se arma con los pedidos marcados arriba. Puedes editarlo antes de copiar (por ejemplo, para escribir las medidas de las mascotas). Al tocar «Pasar a En Producción» se guarda tal cual en el historial con su número.</div>
+            <textarea id="rep-tex-txt" oninput="_texProvEdit.texto=this.value;_texProvEdit.editado=true" spellcheck="false" style="width:100%;min-height:260px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;line-height:1.5;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--bg2);color:inherit;resize:vertical"></textarea>
+          </div>
+
           <div class="card" style="margin-bottom:14px" id="rep-tex-prov-card">
             <div class="card-title" style="margin-bottom:6px">Listas para el proveedor <span style="font-size:11px;font-weight:400;color:var(--muted)">(pijamas de los pedidos marcados: franelas y monos por separado)</span></div>
             <div id="rep-tex-prov"></div>
@@ -7287,7 +7428,7 @@ async function cargarConfigNegocioDesdeNube(){
     // Todos los campos que se sincronizan via tabla config
     const camposSyncables = ['negocio','rif','rif_visible','telefono','instagram','direccion','slogan','nota_recibo','logo_url',
       'dif_bloqueado','dif_congelado','restante_usd_puro','tipos_venta_on','comision_detal','comision_mayor','caja_auto_apertura','capital_inicial','cat_order','gastos_recurrentes',
-      'tasa_auto','tasa_bcv','tasa_paralela','tasa_paralela_live','criterio_tasa_caja','criterio_tasa_finanzas','imp_on','imp_pct','metodos_activos','metodos_split_binance','categorias','textil_colores_base','textil_caracteristicas','textil_telas','textil_estampados','produccion_historial','textil_tallas','textil_tallas_alias','textil_grupos_custom','moneda','moneda2'];
+      'tasa_auto','tasa_bcv','tasa_paralela','tasa_paralela_live','criterio_tasa_caja','criterio_tasa_finanzas','imp_on','imp_pct','metodos_activos','metodos_split_binance','categorias','textil_colores_base','textil_caracteristicas','textil_telas','textil_estampados','produccion_historial','produccion_num_sig','textil_tallas','textil_tallas_alias','textil_grupos_custom','moneda','moneda2'];
     data.forEach(row => {
       if(camposSyncables.includes(row.clave)){
         try {
@@ -7578,6 +7719,7 @@ async function _sincConfigCompletaSupa(){
       { clave:'textil_telas', valor: JSON.stringify(CFG.textil_telas||[]) },
       { clave:'textil_estampados', valor: JSON.stringify(CFG.textil_estampados||[]) },
       { clave:'produccion_historial', valor: JSON.stringify(CFG.produccion_historial||[]) },
+      { clave:'produccion_num_sig', valor: JSON.stringify(CFG.produccion_num_sig||null) },
       { clave:'textil_tallas', valor: JSON.stringify(CFG.textil_tallas||{}) },
       { clave:'textil_tallas_alias', valor: JSON.stringify(CFG.textil_tallas_alias||{}) },
       { clave:'textil_grupos_custom', valor: JSON.stringify(CFG.textil_grupos_custom||[]) },
@@ -8831,7 +8973,10 @@ async function _limpiarFotosBase64Manual(){
 }
 
 function _gmChangelogRaw(){
-  return 'v16.40: AJUSTE (Pedidos \u2192 Imprimir) En la lista impresa de pedidos (seleccionados, filtrados, por rango o por estado) y en el detalle de los KPI de Pedidos, la talla, color, estampado y caracter\u00edstica de cada producto se ven en rosa, igual que en la tarjeta del pedido. NUEVO (Conflictos de sincronizaci\u00f3n) Cuando un pedido queda con datos distintos entre el dispositivo y Supabase, ahora sale una alerta en pantalla (en cualquier m\u00f3dulo) con los n\u00fameros de pedido y un bot\u00f3n \u00abRevisar\u00bb que lleva a la tarjeta Conflictos de sincronizaci\u00f3n de Configuraci\u00f3n. Sale una vez por cada conflicto nuevo; si se resuelve y el pedido vuelve a tener conflicto, avisa otra vez. Quien no tiene acceso a Configuraci\u00f3n ve el aviso sin el bot\u00f3n, con la indicaci\u00f3n de avisar al administrador. AJUSTE (Configuraci\u00f3n \u2192 Tasas) Al tocar \u00abActualizar ahora\u00bb el resultado tambi\u00e9n sale como aviso en pantalla.\n' +
+  return 'v16.43: NUEVO (Reportes → Textiles) «Pedido al proveedor»: arma el texto del pedido de pijamas con tu formato (Pedido N.8, un bloque por franela y por mono con las tallas en orden: meses, niños, dama y caballero). Se puede editar antes de copiar o imprimir (por ejemplo, las medidas de las mascotas). Al pasar a producción se guarda con su número en el historial y el número sube solo. En ese texto «Bota ancha» sale como «bota recta»; en el sistema no se cambia nada.'+'\n'+
+  'v16.42: NUEVO (Pedidos) Cada cambio de estado pide confirmación antes de guardarse, tanto en el selector del detalle como en el menú ⋮ de la lista. NUEVO (Reportes → Pedidos y detalle del pedido) Historial de cambios de estado: fecha y hora, de qué estado a cuál y quién lo hizo. Lo graba la base de datos automáticamente desde cualquier dispositivo, así que no se puede saltar ni editar.'+'\n'+
+  'v16.41: FIX (Cobros y entregas) «Cobrar y entregar», la entrega simple, la entrega masiva y los cobros de pedidos desde Ventas, POS y Caja ahora esperan a que la nube confirme el pedido ANTES de registrar Caja y Venta: si no hay conexión o falla, no se registra nada y sale un aviso (antes podía quedar el dinero en Caja y el pedido sin el pago o sin entregar). FIX (Pedidos) Un dispositivo con una copia atrasada ya no puede devolver a otro estado un pedido entregado ni borrarle pagos: se carga la versión de la nube y se avisa. AJUSTE (Ventas/Caja) Cada venta de abono o pago restante queda enlazada a su pedido también en la base de datos, y el movimiento de Caja muestra el número de pedido. NUEVO (Dashboard) Alerta «pedido(s) con cobro descuadrado»: lista los pedidos de los últimos 30 días donde Caja y los pagos del pedido no coinciden, o que tienen el pago final y no están entregados.'+'\n'+
+  'v16.40: AJUSTE (Pedidos \u2192 Imprimir) En la lista impresa de pedidos (seleccionados, filtrados, por rango o por estado) y en el detalle de los KPI de Pedidos, la talla, color, estampado y caracter\u00edstica de cada producto se ven en rosa, igual que en la tarjeta del pedido. NUEVO (Conflictos de sincronizaci\u00f3n) Cuando un pedido queda con datos distintos entre el dispositivo y Supabase, ahora sale una alerta en pantalla (en cualquier m\u00f3dulo) con los n\u00fameros de pedido y un bot\u00f3n \u00abRevisar\u00bb que lleva a la tarjeta Conflictos de sincronizaci\u00f3n de Configuraci\u00f3n. Sale una vez por cada conflicto nuevo; si se resuelve y el pedido vuelve a tener conflicto, avisa otra vez. Quien no tiene acceso a Configuraci\u00f3n ve el aviso sin el bot\u00f3n, con la indicaci\u00f3n de avisar al administrador. AJUSTE (Configuraci\u00f3n \u2192 Tasas) Al tocar \u00abActualizar ahora\u00bb el resultado tambi\u00e9n sale como aviso en pantalla.\n' +
   'v16.39: FIX (Pedidos \u2192 Filtros) Las listas de Env\u00edos, Canales y Productos ya no quedan recortadas dentro del panel de filtros: se ven completas en pantalla grande y en celular. En Productos se pueden marcar varios a la vez. NUEVO (Pedidos) El men\u00fa \u22ee de cada pedido tiene \u00abCobrar restante\u00bb y \u00abCobrar y entregar\u00bb (con las mismas condiciones que en el detalle). AJUSTE (Selecci\u00f3n m\u00faltiple) La barra se queda visible mientras la selecci\u00f3n est\u00e1 activa y tiene un bot\u00f3n \u00abSalir\u00bb; tambi\u00e9n se sale con Esc (pantalla grande) o con el gesto Atr\u00e1s de Android.\n' +
   'v16.38: NUEVO (Reportes \u2192 Bambalinas) En \u00abPedidos pendientes con bambalinas\u00bb hay un selector para agrupar la lista: Detallado (como antes), Producto + color (suma sin importar el lazo ni la caja) y Solo producto (suma sin importar el color). En las vistas agrupadas la D (detal) y la M (mayor) del final del nombre se suman, y se muestra cu\u00e1ntas son de cada una, de cada lazo y cu\u00e1ntas llevan caja. Fila de Total al final. \u00abImprimir lista\u00bb imprime la vista elegida, y la app recuerda la \u00faltima vista. FIX \u00abImprimir lista\u00bb de bambalinas y la Orden de Producci\u00f3n de textiles daban error y no abr\u00edan la impresi\u00f3n.\n' +
   'v16.37: AJUSTE (Android) La barra de notificaciones de arriba ahora tiene el color de fondo de la app: claro en modo claro y oscuro en modo oscuro, y cambia al instante al tocar el bot\u00f3n. La barra de navegaci\u00f3n de abajo usa un color fijo (el del manifest). En modo oscuro ya no aparece una franja clara abajo en pantallas cortas.\n' +
@@ -13829,21 +13974,43 @@ function mvSeleccionarPedido(){
    parámetro que marca como entregado es "Cobrar y entregar" (cobrarYEntregar())
    o el selector manual de estado (cambiarEstadoPedido()). El parámetro
    marcarPagado se conserva por compatibilidad pero ya no se usa. */
-function registrarPagoEnPedidoVinculado(ped, monto, metodo, notaExtra, marcarPagado){
+/* v16.41: ahora ESPERA a que la nube confirme el pago en el pedido y devuelve
+   { ok, msg }. Quien llama debe hacerlo ANTES de crear la Venta y el movimiento
+   de Caja, y no crearlos si ok es false → el cobro nunca queda a medias.
+   extraPago: campos adicionales del pago (ej. monto_bs_ingresado). */
+async function registrarPagoEnPedidoVinculado(ped, monto, metodo, notaExtra, marcarPagado, extraPago){
   const allPed = loadPed();
-  const idx = allPed.findIndex(p => String(p.id) === String(ped.id));
-  if(idx < 0) return;
-  allPed[idx].pagos = allPed[idx].pagos || [];
+  const idx = allPed.findIndex(p => String(p.id) === String(ped && ped.id));
+  if(idx < 0) return { ok:false, motivo:'error', msg:'No se encontró el pedido '+((ped&&ped.numero)||'')+' en este dispositivo. No se registró nada.' };
+  const pAntes = allPed[idx];
+  const pNuevo = JSON.parse(JSON.stringify(pAntes));
+  pNuevo.pagos = pNuevo.pagos || [];
   const _rpvDif = (typeof getDiferencial==='function') ? getDiferencial() : 1;
-  allPed[idx].pagos.push({
+  pNuevo.pagos.push(Object.assign({
     id: Date.now(), monto, monto_cdif: round2(monto*(_rpvDif>0?_rpvDif:1)), metodo,
     nota: notaExtra || '',
     fecha: new Date().toISOString(),
     tasa_bcv_pago: getTasaBCV(),
     tasa_par_pago: getTasaParalela()
-  });
-  savePed(allPed);
-  upsertPedido(allPed[idx]); // ← solo este pedido
+  }, extraPago || {}));
+  const res = await _guardarPedidoConfirmado(pNuevo, pAntes);
+  if(!res.ok) return res;
+  const all2 = loadPed();
+  const i2 = all2.findIndex(p => String(p.id) === String(pNuevo.id));
+  if(i2 >= 0) all2[i2] = pNuevo; else all2.push(pNuevo);
+  savePed(all2);
+  return { ok:true };
+}
+// Envoltorio: registra el pago vinculado evitando doble toque. Devuelve true si se guardó.
+async function _cobrarPedidoVinculadoPrimero(ped, monto, metodo, nota, marcar, extraPago){
+  if(_entregaEnCurso){ toast('Ya se está guardando un cobro, espera un momento','warn'); return false; }
+  _entregaEnCurso = true;
+  toast('Guardando pago en el pedido '+(ped.numero||'')+'…','',1500);
+  let r;
+  try{ r = await registrarPagoEnPedidoVinculado(ped, monto, metodo, nota, marcar, extraPago); }
+  finally { _entregaEnCurso = false; }
+  if(!r.ok){ toast(r.msg,'err',7000); return false; }
+  return true;
 }
 
 let _posTabActual = 'pos'; // tab actual: 'pos' | 'hist'
@@ -15079,7 +15246,7 @@ function cajaMonedaMonto(metodo, totalUsd, bcv, dif){
   }
   return { moneda:'usd', monto: totalUsd, monto_bs: 0, monto_usd: totalUsd, tasa: bcv };
 }
-function posCobrar(){
+async function posCobrar(){
   const tipo = qs('#pos_tipo')?.value || 'venta_rapida';
 
   // Validación por tipo
@@ -15133,6 +15300,13 @@ function posCobrar(){
   ].filter(Boolean).join(' | ');
   const notaBase = (qs('#pos_notas')?.value || '').trim();
 
+  // v16.41: PRIMERO el pago en el pedido vinculado, confirmado en la nube.
+  // Si no se confirma, no se crea la Venta ni el movimiento de Caja.
+  if(_posPedidoVinculado){
+    const okPV = await _cobrarPedidoVinculadoPrimero(_posPedidoVinculado, total, _posMetodoActivo, notaBase, tipo === 'pago_restante');
+    if(!okPV) return;
+  }
+
   const venta = {
     id: Date.now(),
     numero: nextNumVen(),
@@ -15163,7 +15337,7 @@ function posCobrar(){
     monto: _cajaMM.monto, moneda: _cajaMM.moneda,
     monto_bs: _cajaMM.monto_bs, monto_usd: _cajaMM.monto_usd, tasa: _cajaMM.tasa,
     metodo: venta.metodo,
-    nota: `${VEN_TIPO_LABEL[tipo]||tipo} ${venta.numero}${cliNom}`,
+    nota: `${VEN_TIPO_LABEL[tipo]||tipo} ${venta.numero}${_posPedidoVinculado?' · '+_posPedidoVinculado.numero:''}${cliNom}`, // v16.41: + número de pedido
     ref_id: venta.id, ref_tipo:'venta',
     fecha: hoyLocal()
   };
@@ -15171,11 +15345,7 @@ function posCobrar(){
   const cajaAll = loadCajaMov(); cajaAll.push(mov); saveCajaMov(cajaAll);
   upsertCajaMov(mov); // ← solo este movimiento
 
-  // Registrar pago en el pedido vinculado
-  if(_posPedidoVinculado){
-    const marcar = tipo === 'pago_restante';
-    registrarPagoEnPedidoVinculado(_posPedidoVinculado, total, _posMetodoActivo, notaBase, marcar);
-  }
+  // (v16.41) el pago en el pedido vinculado ya se registró y confirmó arriba, antes de la venta
 
   // Descontar inventario solo en venta rápida
   if(tipo === 'venta_rapida') descontarInventarioDeItems(venta.items, 'Venta '+venta.numero);
@@ -15429,7 +15599,7 @@ function recalcVenta(){
 }
 
 // ── Guardar venta ──
-function guardarVenta(){
+async function guardarVenta(){
   const tipo = qs('#mv_tipo')?.value || 'venta_rapida';
 
   // Validación por tipo
@@ -15471,6 +15641,13 @@ function guardarVenta(){
   const notaPedido = _mvPedidoVinculado ? 'Pedido: '+_mvPedidoVinculado.numero : '';
   const notaBase = qs('#mv_notas').value.trim();
 
+  // v16.41: PRIMERO el pago en el pedido vinculado, confirmado en la nube.
+  // Si no se confirma, no se crea la Venta ni el movimiento de Caja.
+  if(_mvPedidoVinculado){
+    const okMV = await _cobrarPedidoVinculadoPrimero(_mvPedidoVinculado, total, qs('#mv_metodo').value, notaBase, tipo === 'pago_restante');
+    if(!okMV) return;
+  }
+
   const venta = {
     id:Date.now(), numero:nextNumVen(),
     cliente: clienteVenta,
@@ -15501,7 +15678,7 @@ function guardarVenta(){
     monto:_cajaMM2.monto, moneda:_cajaMM2.moneda,
     monto_bs:_cajaMM2.monto_bs, monto_usd:_cajaMM2.monto_usd, tasa:_cajaMM2.tasa,
     metodo:venta.metodo,
-    nota:`${VEN_TIPO_LABEL[tipo]||tipo} ${venta.numero}${cliNom2}`,
+    nota:`${VEN_TIPO_LABEL[tipo]||tipo} ${venta.numero}${_mvPedidoVinculado?' · '+_mvPedidoVinculado.numero:''}${cliNom2}`, // v16.41: + número de pedido
     ref_id:venta.id, ref_tipo:'venta',
     fecha:hoyLocal()
   };
@@ -15509,11 +15686,7 @@ function guardarVenta(){
   const cajaAll=loadCajaMov(); cajaAll.push(mov); saveCajaMov(cajaAll);
   upsertCajaMov(mov); // ← solo este movimiento
 
-  // Registrar pago en el pedido vinculado
-  if(_mvPedidoVinculado){
-    const marcar = tipo === 'pago_restante';
-    registrarPagoEnPedidoVinculado(_mvPedidoVinculado, total, venta.metodo, notaBase, marcar);
-  }
+  // (v16.41) el pago en el pedido vinculado ya se registró y confirmó arriba, antes de la venta
 
   // Descontar inventario solo en venta rápida
   if(tipo === 'venta_rapida') descontarInventarioDeItems(venta.items, 'Venta '+venta.numero);
@@ -16126,7 +16299,7 @@ function onMmovCatChange(){
   mmovCalcEquiv();
 }
 
-function guardarMovimiento(){
+async function guardarMovimiento(){
   const monto=parseEU(qs('#mmov_monto').value); if(monto<=0){ toast('Ingresa un monto válido','warn'); return; }
   const tipo=qs('#mmov_tipo').value||'ingreso';
   const INGRESOS=['ingreso','abono','venta'];
@@ -16177,32 +16350,12 @@ function guardarMovimiento(){
   if(tipo==='abono' && _mmovPedidoVinculado){
     const ped = _mmovPedidoVinculado;
     const notaPedido = nombre ? `Abono en caja — ${nombre}` : 'Abono en caja';
-    // Si el abono es en Bs, preservar monto_bs_ingresado para que el pedido muestre el Bs real pagado
-    if(moneda==='bs'){
-      const allPed = loadPed();
-      const idx = allPed.findIndex(p => String(p.id) === String(ped.id));
-      if(idx >= 0){
-        allPed[idx].pagos = allPed[idx].pagos || [];
-        const _gmDif = (typeof getDiferencial==='function') ? getDiferencial() : 1;
-        allPed[idx].pagos.push({
-          id: Date.now(),
-          monto: montoUsdParaPedido,
-          monto_cdif: round2(montoUsdParaPedido*(_gmDif>0?_gmDif:1)),
-          monto_bs_ingresado: Math.round(monto),
-          metodo: mov.metodo,
-          nota: notaPedido,
-          fecha: new Date().toISOString(),
-          tasa_bcv_pago: getTasaBCV(),
-          tasa_par_pago: getTasaParalela()
-        });
-        // v15_43: un abono/pago (aunque salde el pedido) NUNCA marca 'entregado'
-        // automáticamente — solo "Cobrar y entregar" o el selector manual de estado.
-        savePed(allPed);
-        if(typeof upsertPedido==='function') upsertPedido(allPed[idx]);
-      }
-    } else {
-      registrarPagoEnPedidoVinculado(ped, montoUsdParaPedido, mov.metodo, notaPedido, true);
-    }
+    // v16.41: el pago se registra en el pedido PRIMERO y confirmado en la nube; si falla,
+    // no se guarda el movimiento de Caja. Si el abono es en Bs, se preserva monto_bs_ingresado.
+    // v15_43: un abono/pago (aunque salde el pedido) NUNCA marca 'entregado' automáticamente.
+    const okMov = await _cobrarPedidoVinculadoPrimero(ped, montoUsdParaPedido, mov.metodo, notaPedido, true,
+      moneda==='bs' ? { monto_bs_ingresado: Math.round(monto) } : null);
+    if(!okMov) return;
     mov.ref_id = ped.id;
     mov.ref_tipo = 'pedido';
     mov.pedido_numero = ped.numero;
@@ -18689,12 +18842,16 @@ function copiarResumenPedido(){
 async function _refrescarPedidoIndividual(pedidoId){
   if(!window._supaConectado || !pedidoId) return;
   try{
+    // v16.42: huella local ANTES de consultar. Si el pedido cambia en este dispositivo mientras
+    // llega la respuesta (p. ej. se cambió el estado o se cobró), esa respuesta ya es vieja y no se aplica.
+    const _huellaAntes = _pedFingerprint(loadPed().find(x => String(x.id) === String(pedidoId)));
     const { data, error } = await SUPA.from('pedidos').select('*').eq('id', pedidoId).maybeSingle();
     if(error || !data) return;
     if(_esBorrado('pedidos', data.id)) return; // no restaurar borrados
 
     const localAll = loadPed();
     const localP = localAll.find(x => String(x.id) === String(pedidoId));
+    if(_pedFingerprint(localP) !== _huellaAntes){ console.log('[Refresco pedido] Se omitió: el pedido cambió en este dispositivo durante la consulta'); return; }
     const cambioRelevante = !localP || localP.estado !== data.estado || (localP.pagos||[]).length !== (data.pagos||[]).length;
     if(!cambioRelevante) return;
 
@@ -18877,11 +19034,19 @@ function verPedido(idx){
   if(typeof mvpedActualizarLabel === 'function') mvpedActualizarLabel();
 
   openModal('m-ver-ped');
+  _pedHistEnModal(p.id); // v16.42: historial de estados al final del detalle
 
   // Verificar en segundo plano que este pedido no esté desactualizado localmente
   // (p.ej. otro dispositivo ya lo marcó "entregado" y este no lo recibió por Realtime).
   // No bloquea la apertura del modal; si detecta diferencia, corrige y re-renderiza.
   _refrescarPedidoIndividual(p.id);
+}
+
+/* v16.42: todo cambio de estado pide confirmación (selector del detalle y menú ⋮ de la lista) */
+function _confirmarCambioEstado(p, nuevoEstado){
+  const ok = confirm('¿Cambiar el pedido '+(p.numero||'')+' de "'+(PED_ESTADOS[p.estado]||p.estado)+'" a "'+(PED_ESTADOS[nuevoEstado]||nuevoEstado)+'"?');
+  if(!ok){ const s=qs('#mvped-estado-sel'); if(s) s.value=p.estado; toast('No se cambió el estado','warn'); }
+  return ok;
 }
 
 function cambiarEstadoPedido(nuevoEstado){
@@ -18900,10 +19065,12 @@ function cambiarEstadoPedido(nuevoEstado){
       return;
     }
     // Pedido 100% pagado → crear Venta + descontar inventario
+    if(!_confirmarCambioEstado(p, nuevoEstado)) return; // v16.42
     _ejecutarEntregaPedido(all, _pedIdx);
     return;
   }
 
+  if(!_confirmarCambioEstado(p, nuevoEstado)) return; // v16.42
   const anteriorEstado = p.estado;
   all[_pedIdx].estado = nuevoEstado;
   savePed(all);
@@ -18917,17 +19084,30 @@ function cambiarEstadoPedido(nuevoEstado){
 }
 
 /* Función interna: ejecuta la entrega de un pedido ya pagado al 100% */
-function _ejecutarEntregaPedido(all, idx){
-  const p = all[idx];
-  if(p.estado === 'entregado'){
+async function _ejecutarEntregaPedido(all, idx){
+  const pAntes = all[idx];
+  if(pAntes.estado === 'entregado'){
     toast('Este pedido ya fue entregado anteriormente','warn');
     closeModal('m-ver-ped'); renderPedidos(); renderDash();
     return;
   }
-  const anteriorEstado = p.estado;
-  all[idx].estado = 'entregado';
+  if(_entregaEnCurso){ toast('Ya se está guardando una entrega, espera un momento','warn'); return; }
+  // v16.41: primero el pedido en la nube (confirmado); solo si se guardó se crea la Venta
+  const p = JSON.parse(JSON.stringify(pAntes));
+  p.estado = 'entregado';
+  _entregaEnCurso = true;
+  let res;
+  try{ res = await _guardarPedidoConfirmado(p, pAntes); } finally { _entregaEnCurso = false; }
+  if(!res.ok){
+    toast(res.msg,'err',7000);
+    const estSel=qs('#mvped-estado-sel'); if(estSel) estSel.value=pAntes.estado;
+    return;
+  }
+  // Releer por si la lista local cambió mientras se esperaba a la nube
+  all = loadPed();
+  const idxAct = all.findIndex(x => String(x.id) === String(p.id));
+  if(idxAct >= 0) all[idxAct] = p; else all.push(p);
   savePed(all);
-  upsertPedido(all[idx]);
 
   // Crear Venta vinculada
   const venAll=loadVen();
@@ -18975,10 +19155,14 @@ function _ejecutarEntregaPedido(all, idx){
 }
 
 /* Cobrar saldo pendiente + marcar entregado en un solo paso */
-function cobrarYEntregar(){
+async function cobrarYEntregar(){
   if(_pedIdx===null) return;
-  const all=loadPed(), p=all[_pedIdx];
-  if(!p) return;
+  let all=loadPed();
+  const pAntes=all[_pedIdx];
+  if(!pAntes) return;
+  if(_entregaEnCurso){ toast('Ya se está guardando una entrega, espera un momento','warn'); return; }
+  // v16.41: se trabaja sobre una COPIA; el pedido local solo cambia si la nube confirma
+  const p = JSON.parse(JSON.stringify(pAntes));
   if(p.estado === 'entregado'){
     toast('Este pedido ya fue entregado anteriormente','warn');
     closeModal('m-ver-ped'); renderPedidos(); renderDash();
@@ -19033,11 +19217,18 @@ function cobrarYEntregar(){
     tasa_bcv_pago: bcvHoy, tasa_par_pago: bcvHoy*multHoy
   });
 
-  // 2. Marcar entregado
+  // 2. Marcar entregado y GUARDAR EN LA NUBE ESPERANDO CONFIRMACIÓN (v16.41)
+  //    Si no se confirma, no se toca Caja ni Ventas: el cobro no queda a medias.
   p.estado = 'entregado';
-  all[_pedIdx] = p;
+  _entregaEnCurso = true;
+  toast('Guardando cobro y entrega…','',1500);
+  let res;
+  try{ res = await _guardarPedidoConfirmado(p, pAntes); } finally { _entregaEnCurso = false; }
+  if(!res.ok){ toast(res.msg,'err',7000); return; }
+  all = loadPed();
+  const _idxCE = all.findIndex(x => String(x.id) === String(p.id));
+  if(_idxCE >= 0) all[_idxCE] = p; else all.push(p);
   savePed(all);
-  upsertPedido(p);
 
   // 3. Registrar pago restante en Caja usando el saldo c/dif exacto
   _asegurarCajaAbierta();
@@ -19179,7 +19370,7 @@ function _pbeActualizarVista(){
   }
 }
 
-function ejecutarCambioEstadoMasivo(){
+async function ejecutarCambioEstadoMasivo(){
   const nuevoEstado = qs('#pbe_estado')?.value || '';
   if(!nuevoEstado) return;
   const seleccionados = _pbeGetSeleccionados().filter(p=>p.estado!=='entregado');
@@ -19198,14 +19389,20 @@ function ejecutarCambioEstadoMasivo(){
     if(conSaldo.length) confirmMsg += `\n\nSe cobrará el restante de ${conSaldo.length} pedido(s) con "${metLbl}" y se generará su movimiento de Caja.`;
     if(!confirm(confirmMsg)) return;
 
+    if(_entregaEnCurso){ toast('Ya se está guardando una entrega, espera un momento','warn'); return; }
     let entregadosSinSaldo = 0, entregadosConCobro = 0, totalCobrado = 0;
+    const fallidos = []; // v16.41: pedidos que la nube no confirmó → no se cobran ni se entregan
     const all = loadPed();
+    _entregaEnCurso = true;
+    toast('Guardando '+seleccionados.length+' entrega(s)…','',2000);
 
-    seleccionados.forEach(psel => {
+    try{
+    for(const psel of seleccionados){
       const idx = all.findIndex(x => String(x.id) === String(psel.id));
-      if(idx < 0) return;
-      const p = all[idx];
-      if(p.estado === 'entregado') return;
+      if(idx < 0) continue;
+      const pAntes = all[idx];
+      if(pAntes.estado === 'entregado') continue;
+      const p = JSON.parse(JSON.stringify(pAntes)); // v16.41: copia; el local solo cambia si la nube confirma
       const saldoCDif = round2(pedidoSaldoCDif(p, dif));
 
       if(saldoCDif > 0){
@@ -19225,6 +19422,8 @@ function ejecutarCambioEstadoMasivo(){
           tasa_bcv_pago: bcv, tasa_par_pago: bcv*multHoy
         });
         p.estado = 'entregado';
+        const resM1 = await _guardarPedidoConfirmado(p, pAntes);
+        if(!resM1.ok){ fallidos.push(p.numero+': '+resM1.msg); continue; }
         all[idx] = p;
 
         _asegurarCajaAbierta();
@@ -19277,6 +19476,8 @@ function ejecutarCambioEstadoMasivo(){
       } else {
         // ── Ya pagado: solo entregar (mismo motor que _ejecutarEntregaPedido) ──
         p.estado = 'entregado';
+        const resM2 = await _guardarPedidoConfirmado(p, pAntes);
+        if(!resM2.ok){ fallidos.push(p.numero+': '+resM2.msg); continue; }
         all[idx] = p;
 
         const venAll = loadVen();
@@ -19309,12 +19510,17 @@ function ejecutarCambioEstadoMasivo(){
 
         entregadosSinSaldo++;
       }
-      upsertPedido(p);
-    });
+      // (v16.41) el pedido ya se guardó en la nube con _guardarPedidoConfirmado
+    }
+    } finally { _entregaEnCurso = false; }
 
     savePed(all);
     const totalEntregados = entregadosSinSaldo + entregadosConCobro;
-    toast(`✓ ${totalEntregados} pedidos entregados`+(entregadosConCobro?` (${entregadosConCobro} con cobro de $${round2(totalCobrado).toFixed(2).replace('.',',')})`:''),'ok');
+    if(totalEntregados) toast(`✓ ${totalEntregados} pedidos entregados`+(entregadosConCobro?` (${entregadosConCobro} con cobro de $${round2(totalCobrado).toFixed(2).replace('.',',')})`:''),'ok');
+    if(fallidos.length){
+      toast(`⚠ ${fallidos.length} pedido(s) NO se entregaron porque la nube no confirmó el guardado. No se registró su cobro. Revisa la conexión e inténtalo de nuevo.`,'err',9000);
+      console.warn('[entrega masiva] no confirmados:', fallidos);
+    }
 
   } else {
     if(!confirm(`¿Cambiar el estado de ${seleccionados.length} pedidos a "${PED_ESTADOS[nuevoEstado]||nuevoEstado}"?`)) return;
@@ -19465,6 +19671,12 @@ function renderDashPed(){
   qs('#dh-alert-ent')?.classList.toggle('show', entHoy>0);
   const dVenc=qs('#d-ped-venc'); if(dVenc) dVenc.textContent=vencidos;
   qs('#dh-alert-venc')?.classList.toggle('show', vencidos>0);
+  { // v16.41: pedidos con cobro descuadrado
+    let nDesc = 0;
+    try{ nDesc = _pedidosDescuadrados().length; }catch(e){ console.warn('[descuadres]', e.message); }
+    const dd=qs('#d-descuadres'); if(dd) dd.textContent=nDesc;
+    qs('#dh-alert-descuadre')?.classList.toggle('show', nDesc>0);
+  }
   _dhAlertOkCheck();
   const dp=qs('#d-peds'); if(!dp) return; // vista dashboard no activa
   const rec=[...ped].reverse().slice(0,4);
@@ -19478,6 +19690,75 @@ function renderDashPed(){
       <div class="li-right"><div class="li-val" style="font-size:13px">${euro(p.total)}</div>${rest>0?`<div style="font-size:10px;color:var(--danger)">−${euro(rest)}</div>`:''}</div>
     </div>`;
   }).join(''):`<div class="empty" style="padding:20px"><div><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg></div><p><a href="#" onclick="nav('pedidos',document.querySelector('[data-v=pedidos]'));return false" style="color:var(--brand)">Crear primer pedido →</a></p></div>`;
+}
+
+/* v16.41: detecta pedidos con el cobro "a medias" (casos PED-0307, PED-0337, PED-0312, PED-0334).
+   Compara, para cada pedido de los últimos 30 días (no cancelado):
+   · lo cobrado en Caja (movimientos del pedido + los de sus ventas de abono/pago restante)
+   · contra la suma de pagos guardados en el pedido.
+   También marca los pedidos con "pago final" registrado que no están en "Entregado". */
+const DESCUADRE_DIAS = 30, DESCUADRE_TOL = 0.10;
+function _pedidosDescuadrados(){
+  const peds = loadPed(), caja = loadCajaMov(), vens = loadVen();
+  const d0 = new Date(); d0.setDate(d0.getDate() - DESCUADRE_DIAS);
+  const desde = d0.getFullYear()+'-'+String(d0.getMonth()+1).padStart(2,'0')+'-'+String(d0.getDate()).padStart(2,'0');
+  const idPorNumero = {}; peds.forEach(p => { if(p.numero) idPorNumero[p.numero] = String(p.id); });
+  // venta → pedido (pedido_ref / pedido_id, o "Pedido: PED-xxxx" en las notas para ventas antiguas)
+  const pedDeVenta = {};
+  vens.forEach(v => {
+    if(!v || v.estado === 'anulada') return;
+    let pid = v.pedido_ref || v.pedido_id || null;
+    if(!pid){ const m = /Pedido: (PED-\d+)/.exec(v.notas||''); if(m) pid = idPorNumero[m[1]] || null; }
+    if(pid) pedDeVenta[String(v.id)] = String(pid);
+  });
+  const cajaPorPed = {}, pagoFinalCaja = {};
+  caja.forEach(m => {
+    if(!m || m.tipo !== 'ingreso' || m.anulado) return;
+    let pid = null;
+    if(m.ref_tipo === 'pedido' && m.ref_id != null) pid = String(m.ref_id);
+    else if(m.ref_tipo === 'venta' && m.ref_id != null) pid = pedDeVenta[String(m.ref_id)] || null;
+    if(!pid) return;
+    cajaPorPed[pid] = (cajaPorPed[pid]||0) + (parseFloat(m.monto_usd)||0);
+    if(/^Pago final y entrega/i.test(m.nota||'')) pagoFinalCaja[pid] = true;
+  });
+  const out = [];
+  peds.forEach(p => {
+    if(!p || p.estado === 'cancelado') return;
+    const f = p.fecha_pedido || (p.fecha_creado||'').slice(0,10);
+    if(!f || f < desde) return;
+    const pid = String(p.id);
+    const pagos = (p.pagos||[]).reduce((a,x) => a + (parseFloat(x.monto)||0), 0);
+    const enCaja = cajaPorPed[pid] || 0;
+    const tienePagoFinal = !!pagoFinalCaja[pid] || (p.pagos||[]).some(x => /^Pago final al entregar/i.test(x.nota||''));
+    const motivos = [];
+    if(Math.abs(pagos - enCaja) > DESCUADRE_TOL){
+      motivos.push(enCaja > pagos
+        ? 'En Caja hay '+euro(enCaja)+' pero el pedido solo tiene '+euro(pagos)+' en pagos (falta registrar un pago en el pedido)'
+        : 'El pedido tiene '+euro(pagos)+' en pagos pero en Caja solo hay '+euro(enCaja)+' (falta el movimiento de Caja)');
+    }
+    if(tienePagoFinal && p.estado !== 'entregado'){
+      motivos.push('Tiene el pago final de la entrega pero está en "'+(PED_ESTADOS[p.estado]||p.estado)+'"');
+    }
+    if(motivos.length) out.push({ p, pagos, enCaja, motivos });
+  });
+  return out.sort((a,b) => String(b.p.numero||'').localeCompare(String(a.p.numero||'')));
+}
+function verDescuadresPedidos(){
+  const lista = _pedidosDescuadrados();
+  const ct = qs('#descuadres-lista'); if(!ct) return;
+  const all = loadPed();
+  ct.innerHTML = lista.length ? lista.map(r => {
+    const idx = all.findIndex(x => String(x.id) === String(r.p.id));
+    const cli = r.p.cliente ? esc((r.p.cliente.nombre||'')+' '+(r.p.cliente.apellido||'')) : 'Sin cliente';
+    return `<div class="list-item" style="margin-bottom:8px;cursor:pointer;align-items:flex-start" onclick="closeModal('m-descuadres');nav('pedidos',document.querySelector('[data-v=pedidos]'));setTimeout(()=>verPedido(${idx}),150)">
+      <div class="li-ico" style="font-size:12px;font-weight:700;color:var(--brand)">${esc(r.p.numero||'').replace('PED-','#')}</div>
+      <div class="li-body">
+        <div class="li-name">${cli} <span class="chip ${CHIP_EST[r.p.estado]||''}" style="font-size:10px">${PED_ESTADOS[r.p.estado]||esc(r.p.estado||'')}</span></div>
+        ${r.motivos.map(m=>`<div style="font-size:12px;color:var(--danger);margin-top:3px">• ${esc(m)}</div>`).join('')}
+      </div>
+    </div>`;
+  }).join('') : '<div class="empty" style="padding:20px">Todo cuadra ✓</div>';
+  openModal('m-descuadres');
 }
 
 // ── VIEWS meta + init ──
@@ -22201,6 +22482,7 @@ function _renderOrdenProduccion(cat, peds, filtroProd){
       + '</div>';
   }
 
+  _texRenderTextoProveedor(cat, selPeds); // v16.43
   // Listas para el proveedor
   const G=_texListasGenericas(L);
   const prov=qs('#rep-tex-prov');
@@ -22259,6 +22541,116 @@ function _renderOrdenProduccion(cat, peds, filtroProd){
 }
 function _texSelPeds_(pend){ return pend.filter(p=>!_texDesel.has(String(p.id))); }
 
+/* ══ v16.43: Pedido al proveedor en texto (formato de Daniel) ══
+   Ejemplo:
+     Pedido N.8
+     Franela Microdurazno blanco
+     1 talla 6-9 meses
+     19 talla 6
+     1 talla M de dama
+     Mono Cuadros Rojo con verde bota recta
+     ...
+   · Pijamas (es_pijama): una franela por manga/tela/color y un mono por estampado/bota.
+   · Otros textiles (enterizos, franelas sueltas, suéteres): un bloque por producto/color/característica/estampado.
+   · Mascotas: un bloque por unidad con espacio para escribir las medidas a mano.
+   · Solo en este texto se usan los nombres que entiende el proveedor (_TX_ALIAS_PROVEEDOR);
+     en el sistema los datos NO se cambian. */
+const PROD_NUM_INICIAL = 8;
+const _TX_ALIAS_PROVEEDOR = { 'bota ancha':'bota recta' };
+const _TX_LETRAS = ['XXS','XS','S','M','L','XL','XXL','XXXL','XXXXL'];
+let _texProvEdit = { base:'', texto:'', editado:false };
+function _prodNumSiguiente(){ const n=parseInt(CFG.produccion_num_sig,10); return n>0 ? n : PROD_NUM_INICIAL; }
+async function _setProdNumSiguiente(n){
+  CFG.produccion_num_sig = n; _lsSet(LS_CFG, JSON.stringify(CFG));
+  if(!window._supaConectado) return;
+  try{ await SUPA.from('config').upsert([{ clave:'produccion_num_sig', valor: JSON.stringify(n) }], { onConflict:'clave' }); }
+  catch(e){ console.warn('[Config] produccion_num_sig:', e.message); }
+}
+function _txAlias(txt){ const k=String(txt||'').trim().toLowerCase(); return _TX_ALIAS_PROVEEDOR[k] || String(txt||'').trim().toLowerCase(); }
+function _txTalla(t){
+  const s=String(t==null?'':t).trim();
+  if(!s) return { label:'sin talla', ord:[9,0,''] };
+  let m=/^(\d+)\s*-\s*(\d+)\s*M?$/i.exec(s);
+  if(m) return { label:m[1]+'-'+m[2]+' meses', ord:[0,parseInt(m[1],10),s] };
+  if(/^\d+$/.test(s)) return { label:s, ord:[1,parseInt(s,10),s] };
+  m=/^(XXXXL|XXXL|XXL|XL|XXS|XS|S|M|L)([DC])?$/i.exec(s);
+  if(m){
+    const L=m[1].toUpperCase(), g=(m[2]||'').toUpperCase();
+    return { label:L+(g==='D'?' de dama':g==='C'?' de caballero':''), ord:[g==='C'?4:(g==='D'?3:2), _TX_LETRAS.indexOf(L), s] };
+  }
+  return { label:s, ord:[5,0,s] };
+}
+function _txCmpOrd(a,b){ for(let i=0;i<3;i++){ if(a[i]<b[i]) return -1; if(a[i]>b[i]) return 1; } return 0; }
+function _txTela(t){ const s=String(t||'').trim(); return /^micro\s*durazno$/i.test(s) ? 'Microdurazno' : s; }
+function _txBaseNombre(n){ return String(n||'').replace(/^Pijama,\s*/i,'').replace(/\s+(Detal|Mayor|D|M)$/i,'').trim(); }
+function _txEstamp(e){ return String(e||'').trim().replace(/\s*\/\s*/g,' con '); }
+function _txCant(c){ return Number.isInteger(c) ? String(c) : String(c).replace('.',','); }
+function _texGruposProveedor(cat, selPeds){
+  const bm=_bambMapa(cat);
+  const grupos=new Map();
+  const grupo=(orden,titulo)=>{ const k=orden+'|'+titulo.toLowerCase(); if(!grupos.has(k)) grupos.set(k,{orden,titulo,tallas:new Map(),bloques:[]}); return grupos.get(k); };
+  const sumar=(g,talla,cant)=>{ const k=String(talla==null?'':talla); g.tallas.set(k,(g.tallas.get(k)||0)+cant); };
+  selPeds.forEach(p=>(p.items||[]).forEach(it=>{
+    if(!itemEsTextilVar(it,bm)) return;
+    const prod = it.id_prod ? cat.find(c=>String(c.id)===String(it.id_prod)) : null;
+    const nombre = (prod && prod.nombre) || it.nombre || '';
+    const cant = parseFloat(it.cant)||1;
+    const car = String(it.caracteristica||'').trim();
+    if(prod && prod.es_pijama){
+      const ml = /manga\s*l(arga)?\b/i.test(nombre);
+      const fr = ['Franela', ml?'Manga larga':'', _txTela(prod.tela_franela)||'(sin tela)', String(it.color||'').toLowerCase()].filter(Boolean).join(' ');
+      sumar(grupo(ml?2:1, fr), it.talla, cant);
+      const esShort = /short/i.test(car);
+      const mono = (esShort?'Short ':'Mono ') + (_txEstamp(it.estampado)||'(sin estampado)') + (car && !esShort ? ' '+_txAlias(car) : '');
+      sumar(grupo(esShort?4:3, mono), it.talla, cant);
+    } else if(/mascota/i.test(nombre)){
+      const desc=[_txBaseNombre(nombre), (it.color && !/^pijama$/i.test(it.color))?String(it.color).toLowerCase():'', it.estampado?_txEstamp(it.estampado):'', car?_txAlias(car):''].filter(Boolean).join(' ');
+      const g=grupo(9,'Mascotas');
+      for(let i=0;i<Math.max(1,Math.round(cant));i++) g.bloques.push('1 '+desc+(it.talla?' (talla '+it.talla+')':'')+' — '+(p.numero||'')+'\nCuello: \nBarriga: \nLargo deseado: ');
+    } else {
+      const titulo=[_txBaseNombre(nombre), String(it.color||'').toLowerCase(), car?'con '+_txAlias(car):'', it.estampado?'('+_txEstamp(it.estampado)+')':''].filter(Boolean).join(' ');
+      sumar(grupo(5, titulo), it.talla, cant);
+    }
+  }));
+  return [...grupos.values()].sort((a,b)=>a.orden-b.orden || a.titulo.localeCompare(b.titulo,'es',{numeric:true}));
+}
+function _texTextoProveedor(numero, grupos){
+  const out=['Pedido N.'+numero];
+  grupos.forEach(g=>{
+    if(g.bloques.length){ g.bloques.forEach(b=>{ out.push(''); out.push(b); }); return; }
+    out.push(''); out.push(g.titulo.charAt(0).toUpperCase()+g.titulo.slice(1));
+    [...g.tallas.entries()].map(([t,c])=>({t:_txTalla(t),c})).sort((a,b)=>_txCmpOrd(a.t.ord,b.t.ord))
+      .forEach(x=>out.push(_txCant(x.c)+' talla '+x.t.label));
+  });
+  return out.join('\n');
+}
+function _texTextoActual(){
+  const selPeds=_texPedidosSel(loadPed());
+  const base=_texTextoProveedor(_prodNumSiguiente(), _texGruposProveedor(loadCat(), selPeds));
+  return (_texProvEdit.base===base && _texProvEdit.editado) ? _texProvEdit.texto : base;
+}
+function _texRenderTextoProveedor(cat, selPeds){
+  const ta=qs('#rep-tex-txt'), card=qs('#rep-tex-txt-card'); if(!ta) return;
+  const grupos=_texGruposProveedor(cat, selPeds);
+  if(card) card.style.display = grupos.length ? '' : 'none';
+  if(!grupos.length) return;
+  const base=_texTextoProveedor(_prodNumSiguiente(), grupos);
+  if(_texProvEdit.base!==base){ _texProvEdit={ base, texto:base, editado:false }; }
+  if(document.activeElement!==ta) ta.value=_texProvEdit.texto;
+}
+function texCopiarTextoProveedor(){ const t=qs('#rep-tex-txt')?.value||_texTextoActual(); _pbkCopiarTexto(t,'Pedido al proveedor copiado'); }
+function texRestaurarTextoProveedor(){
+  if(_texProvEdit.editado && !confirm('¿Rehacer el texto? Se perderán los cambios que escribiste a mano.')) return;
+  _texProvEdit={ base:'', texto:'', editado:false }; renderRepTextiles();
+}
+function _texImprimirTexto(titulo, texto){
+  const html='<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+esc(titulo)+'</title><style>body{font-family:system-ui,sans-serif;padding:24px;color:#111}pre{font-family:inherit;font-size:15px;line-height:1.55;white-space:pre-wrap}</style></head><body><pre>'+esc(texto)+'</pre></body></html>';
+  const w=window.open('','_blank','width=700,height=800');
+  if(w){ w.document.write(html); w.document.close(); setTimeout(()=>w.print(),400); } else toast('El navegador bloqueó la ventana de impresión','warn');
+}
+function texImprimirTextoProveedor(){ const t=qs('#rep-tex-txt')?.value||_texTextoActual(); _texImprimirTexto((t.split('\n')[0]||'Pedido al proveedor'), t); }
+function texCopiarHistorial(id){ const h=loadProdHist().find(x=>String(x.id)===String(id)); if(h&&h.texto) _pbkCopiarTexto(h.texto,'Texto copiado'); }
+
 /* ── Historial de producción (se guarda en la configuración sincronizada) ── */
 function loadProdHist(){ return Array.isArray(CFG.produccion_historial)?CFG.produccion_historial:[]; }
 function saveProdHist(arr){
@@ -22289,10 +22681,10 @@ function _renderHistorialProduccion(){
     const det=['franelas','monos','general'].filter(k=>h.listas&&h.listas[k]&&h.listas[k].rows&&h.listas[k].rows.length)
       .map(k=>'<div style="margin-top:8px"><div style="font-size:12px;font-weight:700">'+esc(h.listas[k].titulo)+'</div>'+_texTablaGenHtml(h.listas[k])+'</div>').join('');
     return '<details style="border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-top:8px">'
-      + '<summary style="cursor:pointer;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px"><b>'+esc(_fmtFechaHora(h.fecha))+'</b><span style="color:var(--muted)">'+peds.length+' pedido'+(peds.length!==1?'s':'')+' · '+(h.unidades||0)+' und.</span>'+badge+'</summary>'
+      + '<summary style="cursor:pointer;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px">'+(h.numero?'<b style="color:var(--brand)">Pedido N.'+esc(String(h.numero))+'</b>':'')+'<b>'+esc(_fmtFechaHora(h.fecha))+'</b><span style="color:var(--muted)">'+peds.length+' pedido'+(peds.length!==1?'s':'')+' · '+(h.unidades||0)+' und.</span>'+badge+'</summary>'
       + '<div style="margin-top:8px;line-height:1.8">'+peds.map(_texTagPed).join('')+'</div>'
-      + det
-      + '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn btn-sm" onclick="texImprimirHistorial(\''+h.id+'\')">Imprimir de nuevo</button>'
+      + (h.texto ? '<pre style="margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--bg2);font-size:12px;line-height:1.5;white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace">'+esc(h.texto)+'</pre>' : det)
+      + '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'+(h.texto?'<button class="btn btn-sm" onclick="texCopiarHistorial(\''+h.id+'\')">Copiar texto</button>':'')+'<button class="btn btn-sm" onclick="texImprimirHistorial(\''+h.id+'\')">Imprimir de nuevo</button>'
       + (h.deshecho ? '' : '<button class="btn btn-sm" style="color:var(--danger);border-color:var(--danger)" onclick="texDeshacerProduccion(\''+h.id+'\')">Deshacer</button>')
       + '</div></details>';
   }).join('');
@@ -22303,18 +22695,21 @@ function texPasarAProduccion(){
   const all = loadPed();
   const candidatos = _texPedidosSel(all);
   if(!candidatos.length){ toast('No hay pedidos marcados para producción','warn'); return; }
-  if(!confirm('¿Pasar ' + candidatos.length + ' pedido' + (candidatos.length>1?'s':'') + ' a "En producción"?')) return;
+  const numero=_prodNumSiguiente(); // v16.43
+  const texto=_texTextoActual();
+  if(!confirm('¿Pasar ' + candidatos.length + ' pedido' + (candidatos.length>1?'s':'') + ' a "En producción" como Pedido N.' + numero + ' al proveedor?')) return;
   const L=_texCalcListas(loadCat(), candidatos, '');
   const G=_texListasGenericas(L);
   const unidades=L.gen.reduce((a,r)=>a+r.cant,0);
-  const entrada={ id:String(Date.now()), fecha:new Date().toISOString(), pedidos:candidatos.map(_texPedRef), unidades, listas:G, deshecho:false };
+  const entrada={ id:String(Date.now()), fecha:new Date().toISOString(), pedidos:candidatos.map(_texPedRef), unidades, listas:G, deshecho:false, numero, texto };
   candidatos.forEach(p => {
     const idx = all.findIndex(x => x.id===p.id);
     if(idx!==-1){ all[idx].estado='produccion'; upsertPedido(all[idx]); }
   });
   savePed(all);
   saveProdHist([entrada, ...loadProdHist()]);
-  toast(candidatos.length + ' pedido' + (candidatos.length>1?'s':'')+' → En producción','ok');
+  _setProdNumSiguiente(numero+1); _texProvEdit={ base:'', texto:'', editado:false };
+  toast('Pedido N.'+numero+': '+candidatos.length + ' pedido' + (candidatos.length>1?'s':'')+' → En producción','ok');
   renderRepTextiles();
   if(typeof renderPedidos==='function') renderPedidos();
   if(typeof renderDash==='function') renderDash();
@@ -22335,6 +22730,7 @@ function texDeshacerProduccion(id){
   savePed(all);
   h.deshecho=true; h.deshecho_fecha=new Date().toISOString();
   saveProdHist(hist);
+  if(h.numero && h.numero === _prodNumSiguiente()-1) _setProdNumSiguiente(h.numero); // v16.43: el número se puede reutilizar
   toast(n+' pedido'+(n!==1?'s':'')+' de vuelta a Pendiente'+(omitidos?' ('+omitidos+' ya había'+(omitidos>1?'n':'')+' avanzado y no se tocó)':''),'ok');
   renderRepTextiles();
   if(typeof renderPedidos==='function') renderPedidos();
@@ -22366,8 +22762,81 @@ function texImprimirOrden(tipo){
 }
 function texImprimirHistorial(id){
   const h=loadProdHist().find(x=>String(x.id)===String(id)); if(!h) return;
+  if(h.texto) return _texImprimirTexto('Pedido N.'+(h.numero||''), h.texto); // v16.43
   const L=h.listas||{};
   _texAbrirImpresion('Orden de Producción', 'Enviado: '+_fmtFechaHora(h.fecha)+' · '+(h.pedidos||[]).length+' pedidos', [L.franelas,L.monos,L.general].filter(Boolean));
+}
+
+/* ══ v16.42: Historial de cambios de estado de pedidos ══
+   Lo escribe Supabase (trigger trg_pedidos_historial) cada vez que cambia pedidos.estado,
+   venga de donde venga el cambio. La app solo lo lee; sin conexión muestra la última copia. */
+const LS_PED_HIST = 'POS.pedHist';
+let _pedHistCache = null;
+function _phFechaLocal(iso){ try{ const d=new Date(iso); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }catch(e){ return ''; } }
+async function _cargarPedHist(pedidoId){
+  if(window._supaConectado){
+    try{
+      let q = SUPA.from('pedidos_historial').select('*');
+      if(pedidoId) q = q.eq('pedido_id', pedidoId);
+      const { data, error } = await q.order('fecha', { ascending:false }).limit(pedidoId ? 200 : 1000);
+      if(!error && Array.isArray(data)){
+        if(!pedidoId){ _pedHistCache = data; try{ localStorage.setItem(LS_PED_HIST, JSON.stringify(data)); }catch(e){} }
+        return data;
+      }
+    }catch(e){ console.warn('[historial estados]', e.message); }
+  }
+  let local = _pedHistCache;
+  if(!local){ try{ local = JSON.parse(localStorage.getItem(LS_PED_HIST)||'[]'); }catch(e){ local = []; } }
+  return pedidoId ? local.filter(h=>String(h.pedido_id)===String(pedidoId)) : local;
+}
+function _phChip(est){
+  if(!est) return '<span class="chip" style="font-size:10px">Creado</span>';
+  return '<span class="chip '+(CHIP_EST[est]||'')+'" style="font-size:10px">'+esc(PED_ESTADOS[est]||est)+'</span>';
+}
+let _phSoloFiltro = false;
+async function renderRepPedHistorial(soloFiltro){
+  const ct = qs('#rep-ped-historial'); if(!ct) return;
+  let data;
+  if(soloFiltro && _pedHistCache) data = _pedHistCache;
+  else { ct.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:8px 0">Cargando historial…</div>'; data = await _cargarPedHist(); }
+  const fEst = qs('#rep_ph_estado')?.value || '';
+  const q = (qs('#rep_ph_q')?.value || '').toLowerCase().trim();
+  const fil = data.filter(h =>
+    repInRango(_phFechaLocal(h.fecha)) &&
+    (!fEst || h.estado_nuevo === fEst) &&
+    (!q || String(h.pedido_num||'').toLowerCase().includes(q) || String(h.cliente||'').toLowerCase().includes(q))
+  );
+  if(!fil.length){
+    ct.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:10px 0;text-align:center">'+(data.length?'Ningún cambio de estado con estos filtros.':'Todavía no hay cambios de estado registrados. Aparecerán aquí desde el próximo cambio.')+'</div>';
+    return;
+  }
+  const MAX = 300;
+  ct.innerHTML = '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="text-align:left;color:var(--muted);border-bottom:1px solid var(--border)">'
+    + '<th style="padding:6px 8px">Fecha y hora</th><th style="padding:6px 8px">Pedido</th><th style="padding:6px 8px">Cliente</th><th style="padding:6px 8px">Cambio</th><th style="padding:6px 8px">Usuario</th></tr></thead><tbody>'
+    + fil.slice(0, MAX).map((h,i) => '<tr style="border-bottom:1px solid var(--border);background:'+(i%2?'var(--bg2)':'')+'">'
+        + '<td style="padding:6px 8px;white-space:nowrap">'+esc(_fmtFechaHora(h.fecha))+'</td>'
+        + '<td style="padding:6px 8px"><span onclick="texAbrirPedido(\''+String(h.pedido_id).replace(/'/g,"\\'")+'\')" style="cursor:pointer;color:var(--brand);font-weight:700">'+esc(h.pedido_num||'')+'</span></td>'
+        + '<td style="padding:6px 8px">'+esc(h.cliente||'')+'</td>'
+        + '<td style="padding:6px 8px;white-space:nowrap">'+_phChip(h.estado_anterior)+' <span style="color:var(--muted)">→</span> '+_phChip(h.estado_nuevo)+'</td>'
+        + '<td style="padding:6px 8px;color:var(--muted)">'+esc(h.usuario_nom||'')+'</td>'
+      + '</tr>').join('')
+    + '</tbody></table></div>'
+    + (fil.length > MAX ? '<div style="font-size:11px;color:var(--muted);padding:6px 8px">Mostrando los '+MAX+' más recientes de '+fil.length+'. Ajusta el rango de fechas para ver otros.</div>' : '');
+}
+async function _pedHistEnModal(pedidoId){
+  const body = qs('#mvped-body'); if(!body) return;
+  let box = qs('#mvped-hist');
+  if(!box){ box = document.createElement('div'); box.id = 'mvped-hist'; box.className = 'card'; box.style.cssText = 'padding:12px;margin-bottom:10px'; body.appendChild(box); }
+  box.innerHTML = '<div style="font-weight:700;font-size:12px;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em">Historial de estados</div><div style="font-size:12px;color:var(--muted)">Cargando…</div>';
+  const data = await _cargarPedHist(pedidoId);
+  if(!qs('#m-ver-ped')?.classList.contains('open')) return;
+  const ord = data.slice().sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)));
+  box.innerHTML = '<div style="font-weight:700;font-size:12px;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em">Historial de estados</div>'
+    + (ord.length ? ord.map(h => '<div style="padding:6px 0;border-top:1px solid var(--border);font-size:12px">'
+        + '<div style="display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:11px;margin-bottom:3px"><span>'+esc(_fmtFechaHora(h.fecha))+'</span><span>'+esc(h.usuario_nom||'')+'</span></div>'
+        + '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'+_phChip(h.estado_anterior)+' <span style="color:var(--muted)">→</span> '+_phChip(h.estado_nuevo)+'</div>'
+      + '</div>').join('')
+      : '<div style="font-size:12px;color:var(--muted)">Sin cambios registrados todavía (el historial empezó el 28/11/2026).</div>');
 }
 
 /* ── Render principal ── */
@@ -22871,6 +23340,7 @@ function renderRepPedidos(){
     </table></div>`;
   }
   repColActualizarBotones();
+  renderRepPedHistorial(); // v16.42
 }
 
 /* ══════════ TAB CLIENTES ══════════ */
@@ -26657,6 +27127,16 @@ window.addEventListener('popstate',e=>{
     <p class="pbk-modal-nota">Cada botón abre WhatsApp con el mensaje listo; tú decides si lo envías.</p>
   </div>
 </div>
+<!-- v16.41: lista de pedidos con cobro descuadrado (Caja vs. pagos del pedido) -->
+<div class="modal-bg" id="m-descuadres" role="dialog" aria-modal="true">
+  <div class="modal" tabindex="-1" style="max-width:600px">
+    <button class="modal-close" onclick="closeModal('m-descuadres')">✕</button>
+    <div class="modal-title">Pedidos con cobro descuadrado</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Pedidos de los últimos 30 días donde lo registrado en Caja no coincide con los pagos del pedido, o que tienen el pago final pero no están entregados. Toca uno para abrirlo y corregirlo.</div>
+    <div id="descuadres-lista"></div>
+  </div>
+</div>
+
 <div class="modal-bg" id="m-ped-bulk-estado" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:540px">
     <button class="modal-close" onclick="closeModal('m-ped-bulk-estado')">✕</button>
@@ -26780,7 +27260,7 @@ window.addEventListener('popstate',e=>{
   const btnCheck = document.getElementById('btn_pwa_check_updates');
   const btnApply = document.getElementById('btn_pwa_apply_update');
   const statusEl = document.getElementById('pwa_update_status');
-  const APP_VERSION = 'v16_40';
+  const APP_VERSION = 'v16_43';
 
   function setStatus(t){ if(statusEl) statusEl.textContent = t; }
   function hasSW(){ return ('serviceWorker' in navigator); }
@@ -26789,7 +27269,7 @@ window.addEventListener('popstate',e=>{
   let _regPromise = null;
   function registerSW(){
     if(!hasSW()) return;
-    _regPromise = navigator.serviceWorker.register('./sw.js?v=v16_40', { updateViaCache: 'none' })
+    _regPromise = navigator.serviceWorker.register('./sw.js?v=v16_43', { updateViaCache: 'none' })
       .then(function(reg){
         console.log('[PWA] SW registrado scope:', reg.scope);
         return reg;

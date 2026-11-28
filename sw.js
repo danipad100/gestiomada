@@ -1,4 +1,4 @@
-const VERSION = 'v16_40';
+const VERSION = 'v16_43';
 const CACHE_NAME = 'gestiomada-' + VERSION;
 
 const URLS_TO_CACHE = [
