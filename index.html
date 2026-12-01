@@ -6365,17 +6365,18 @@ body.dark .dtp-spark rect{fill:rgba(234,141,185,.55)}
           <!-- v16.42: historial de cambios de estado (lo graba Supabase automáticamente) -->
           <div class="card" style="margin-top:14px">
             <div class="card-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-              <span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;margin-right:4px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Historial de cambios de estado</span>
+              <span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;margin-right:4px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Historial de cambios de estado y notas</span>
               <span style="display:flex;gap:6px;flex-wrap:wrap">
                 <input type="text" id="rep_ph_q" placeholder="Buscar pedido o cliente" oninput="renderRepPedHistorial(true)" style="font-size:12px;padding:6px 10px;min-width:170px"/>
                 <select id="rep_ph_estado" onchange="renderRepPedHistorial(true)" style="font-size:12px;padding:6px 10px">
-                  <option value="">Pasó a: todos</option>
+                  <option value="">Todos los cambios</option>
+                  <option value="__nota">Solo cambios de nota</option>
                   <option value="pendiente">Pendiente</option><option value="produccion">En producción</option><option value="impresion">Impresión</option>
                   <option value="listo">Listo</option><option value="entregado">Entregado</option><option value="cancelado">Cancelado</option>
                 </select>
               </span>
             </div>
-            <div style="font-size:11px;color:var(--muted);margin:-4px 0 8px">Se registra solo cada vez que un pedido cambia de estado, desde cualquier dispositivo (desde el 28/11/2026). Usa el rango de fechas de Reportes.</div>
+            <div style="font-size:11px;color:var(--muted);margin:-4px 0 8px">Se registra solo cada vez que un pedido cambia de estado (desde el 28/11/2026) o de nota (desde el 30/11/2026), desde cualquier dispositivo. Usa el rango de fechas de Reportes.</div>
             <div id="rep-ped-historial"></div>
           </div>
         </div>
@@ -7208,7 +7209,7 @@ body.dark .dtp-spark rect{fill:rgba(234,141,185,.55)}
       <div class="fg"><label>Fecha de envío</label><input type="date" id="menv_fecha_envio"/></div>
     </div>
     <p class="muted" id="menv_fecha_creado_txt" style="margin:-4px 0 8px;font-size:11px"></p>
-    <div class="fg"><label>Contenido / descripción (para etiqueta)</label><input type="text" id="menv_contenido" placeholder="Ej. Tazas personalizadas, 2 unidades"/></div>
+    <div class="fg"><label>Contenido / descripción (para etiqueta)</label><textarea id="menv_contenido" placeholder="Ej. Tazas personalizadas, 2 unidades" style="width:100%;min-height:64px;border-radius:10px;border:1.5px solid var(--border);padding:8px 10px;font-size:13px;font-family:inherit;resize:vertical"></textarea></div>
     <div class="fg" style="margin-top:4px">
       <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
         <input type="checkbox" id="menv_fragil" checked/>
@@ -7219,6 +7220,10 @@ body.dark .dtp-spark rect{fill:rgba(234,141,185,.55)}
       <button class="btn btn-brand" onclick="guardarEnvio()">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
         Guardar
+      </button>
+      <button class="btn btn-brand" onclick="guardarEImprimirEnvio()">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        Guardar e imprimir
       </button>
       <button class="btn btn-sm" onclick="imprimirEtiquetaEnvio('_actual')">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
@@ -8973,7 +8978,7 @@ async function _limpiarFotosBase64Manual(){
 }
 
 function _gmChangelogRaw(){
-  return 'v16.43: NUEVO (Reportes → Textiles) «Pedido al proveedor»: arma el texto del pedido de pijamas con tu formato (Pedido N.8, un bloque por franela y por mono con las tallas en orden: meses, niños, dama y caballero). Se puede editar antes de copiar o imprimir (por ejemplo, las medidas de las mascotas). Al pasar a producción se guarda con su número en el historial y el número sube solo. En ese texto «Bota ancha» sale como «bota recta»; en el sistema no se cambia nada.'+'\n'+
+  return 'v16.44: Pedidos y Envíos. (1) NUEVO Historial de notas: cada vez que cambia la nota de un pedido, Supabase guarda la nota anterior, la nueva, la fecha y quién la cambió (tabla pedidos_notas_historial, trigger trg_pedidos_notas_historial; solo lectura para los usuarios y nunca bloquea el guardado). Se ve junto a los cambios de estado al final del detalle del pedido («Historial del pedido») y en Reportes → Pedidos (filtro «Solo cambios de nota»). Empieza el 30/11/2026; los cambios anteriores no se pueden recuperar. (2) FIX Envíos: al vincular un pedido, el contenido solo copiaba los 3 primeros productos (ej. PED-0319 sin la pijama de mascota, PED-0318 sin la talla XXLC); ahora copia todos, y el campo Contenido es un cuadro de varias líneas. (3) NUEVO Envíos: botón «Guardar e imprimir», que guarda el envío y abre la etiqueta de una vez. \nv16.43: NUEVO (Reportes → Textiles) «Pedido al proveedor»: arma el texto del pedido de pijamas con tu formato (Pedido N.8, un bloque por franela y por mono con las tallas en orden: meses, niños, dama y caballero). Se puede editar antes de copiar o imprimir (por ejemplo, las medidas de las mascotas). Al pasar a producción se guarda con su número en el historial y el número sube solo. En ese texto «Bota ancha» sale como «bota recta»; en el sistema no se cambia nada.'+'\n'+
   'v16.42: NUEVO (Pedidos) Cada cambio de estado pide confirmación antes de guardarse, tanto en el selector del detalle como en el menú ⋮ de la lista. NUEVO (Reportes → Pedidos y detalle del pedido) Historial de cambios de estado: fecha y hora, de qué estado a cuál y quién lo hizo. Lo graba la base de datos automáticamente desde cualquier dispositivo, así que no se puede saltar ni editar.'+'\n'+
   'v16.41: FIX (Cobros y entregas) «Cobrar y entregar», la entrega simple, la entrega masiva y los cobros de pedidos desde Ventas, POS y Caja ahora esperan a que la nube confirme el pedido ANTES de registrar Caja y Venta: si no hay conexión o falla, no se registra nada y sale un aviso (antes podía quedar el dinero en Caja y el pedido sin el pago o sin entregar). FIX (Pedidos) Un dispositivo con una copia atrasada ya no puede devolver a otro estado un pedido entregado ni borrarle pagos: se carga la versión de la nube y se avisa. AJUSTE (Ventas/Caja) Cada venta de abono o pago restante queda enlazada a su pedido también en la base de datos, y el movimiento de Caja muestra el número de pedido. NUEVO (Dashboard) Alerta «pedido(s) con cobro descuadrado»: lista los pedidos de los últimos 30 días donde Caja y los pagos del pedido no coinciden, o que tienen el pago final y no están entregados.'+'\n'+
   'v16.40: AJUSTE (Pedidos \u2192 Imprimir) En la lista impresa de pedidos (seleccionados, filtrados, por rango o por estado) y en el detalle de los KPI de Pedidos, la talla, color, estampado y caracter\u00edstica de cada producto se ven en rosa, igual que en la tarjeta del pedido. NUEVO (Conflictos de sincronizaci\u00f3n) Cuando un pedido queda con datos distintos entre el dispositivo y Supabase, ahora sale una alerta en pantalla (en cualquier m\u00f3dulo) con los n\u00fameros de pedido y un bot\u00f3n \u00abRevisar\u00bb que lleva a la tarjeta Conflictos de sincronizaci\u00f3n de Configuraci\u00f3n. Sale una vez por cada conflicto nuevo; si se resuelve y el pedido vuelve a tener conflicto, avisa otra vez. Quien no tiene acceso a Configuraci\u00f3n ve el aviso sin el bot\u00f3n, con la indicaci\u00f3n de avisar al administrador. AJUSTE (Configuraci\u00f3n \u2192 Tasas) Al tocar \u00abActualizar ahora\u00bb el resultado tambi\u00e9n sale como aviso en pantalla.\n' +
@@ -22789,6 +22794,33 @@ async function _cargarPedHist(pedidoId){
   if(!local){ try{ local = JSON.parse(localStorage.getItem(LS_PED_HIST)||'[]'); }catch(e){ local = []; } }
   return pedidoId ? local.filter(h=>String(h.pedido_id)===String(pedidoId)) : local;
 }
+/* v16.44: historial de cambios de nota (tabla pedidos_notas_historial, trigger trg_pedidos_notas_historial) */
+const LS_PED_NOTAS_HIST = 'POS.pedNotasHist';
+let _pedNotasHistCache = null;
+async function _cargarPedNotasHist(pedidoId){
+  if(window._supaConectado){
+    try{
+      let q = SUPA.from('pedidos_notas_historial').select('*');
+      if(pedidoId) q = q.eq('pedido_id', pedidoId);
+      const { data, error } = await q.order('fecha', { ascending:false }).limit(pedidoId ? 200 : 1000);
+      if(!error && Array.isArray(data)){
+        if(!pedidoId){ _pedNotasHistCache = data; try{ localStorage.setItem(LS_PED_NOTAS_HIST, JSON.stringify(data)); }catch(e){} }
+        return data;
+      }
+    }catch(e){ console.warn('[historial notas]', e.message); }
+  }
+  let local = _pedNotasHistCache;
+  if(!local){ try{ local = JSON.parse(localStorage.getItem(LS_PED_NOTAS_HIST)||'[]'); }catch(e){ local = []; } }
+  return pedidoId ? local.filter(h=>String(h.pedido_id)===String(pedidoId)) : local;
+}
+function _phNotaHtml(h){
+  const ant = (h.nota_anterior||'').trim(), nue = (h.nota_nueva||'').trim();
+  const caja = (t,tach) => '<span style="display:inline-block;max-width:100%;white-space:pre-wrap;word-break:break-word;padding:2px 7px;border-radius:6px;background:var(--bg);'+(tach?'color:var(--muted);text-decoration:line-through':'')+'">'+esc(t)+'</span>';
+  const tit = !nue ? 'Nota borrada' : (!ant ? 'Nota agregada' : 'Nota cambiada');
+  return '<span style="font-weight:600;font-size:11px;color:var(--brand)">'+tit+':</span> '
+    + (ant ? caja(ant,true)+' <span style="color:var(--muted)">→</span> ' : '')
+    + (nue ? caja(nue,false) : '<span style="color:var(--muted)">(vacía)</span>');
+}
 function _phChip(est){
   if(!est) return '<span class="chip" style="font-size:10px">Creado</span>';
   return '<span class="chip '+(CHIP_EST[est]||'')+'" style="font-size:10px">'+esc(PED_ESTADOS[est]||est)+'</span>';
@@ -22796,18 +22828,25 @@ function _phChip(est){
 let _phSoloFiltro = false;
 async function renderRepPedHistorial(soloFiltro){
   const ct = qs('#rep-ped-historial'); if(!ct) return;
-  let data;
-  if(soloFiltro && _pedHistCache) data = _pedHistCache;
-  else { ct.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:8px 0">Cargando historial…</div>'; data = await _cargarPedHist(); }
+  let data, notas;
+  if(soloFiltro && _pedHistCache){ data = _pedHistCache; notas = _pedNotasHistCache || []; }
+  else {
+    ct.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:8px 0">Cargando historial…</div>';
+    [data, notas] = await Promise.all([_cargarPedHist(), _cargarPedNotasHist()]);
+  }
+  // v16.44: los cambios de nota se mezclan con los de estado, ordenados por fecha
+  data = data.map(h=>Object.assign({_tipo:'estado'}, h))
+    .concat((notas||[]).map(h=>Object.assign({_tipo:'nota'}, h)))
+    .sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
   const fEst = qs('#rep_ph_estado')?.value || '';
   const q = (qs('#rep_ph_q')?.value || '').toLowerCase().trim();
   const fil = data.filter(h =>
     repInRango(_phFechaLocal(h.fecha)) &&
-    (!fEst || h.estado_nuevo === fEst) &&
+    (!fEst || (fEst==='__nota' ? h._tipo==='nota' : (h._tipo==='estado' && h.estado_nuevo === fEst))) &&
     (!q || String(h.pedido_num||'').toLowerCase().includes(q) || String(h.cliente||'').toLowerCase().includes(q))
   );
   if(!fil.length){
-    ct.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:10px 0;text-align:center">'+(data.length?'Ningún cambio de estado con estos filtros.':'Todavía no hay cambios de estado registrados. Aparecerán aquí desde el próximo cambio.')+'</div>';
+    ct.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:10px 0;text-align:center">'+(data.length?'Ningún cambio con estos filtros.':'Todavía no hay cambios registrados. Aparecerán aquí desde el próximo cambio.')+'</div>';
     return;
   }
   const MAX = 300;
@@ -22817,7 +22856,9 @@ async function renderRepPedHistorial(soloFiltro){
         + '<td style="padding:6px 8px;white-space:nowrap">'+esc(_fmtFechaHora(h.fecha))+'</td>'
         + '<td style="padding:6px 8px"><span onclick="texAbrirPedido(\''+String(h.pedido_id).replace(/'/g,"\\'")+'\')" style="cursor:pointer;color:var(--brand);font-weight:700">'+esc(h.pedido_num||'')+'</span></td>'
         + '<td style="padding:6px 8px">'+esc(h.cliente||'')+'</td>'
-        + '<td style="padding:6px 8px;white-space:nowrap">'+_phChip(h.estado_anterior)+' <span style="color:var(--muted)">→</span> '+_phChip(h.estado_nuevo)+'</td>'
+        + (h._tipo==='nota'
+            ? '<td style="padding:6px 8px;min-width:220px">'+_phNotaHtml(h)+'</td>'
+            : '<td style="padding:6px 8px;white-space:nowrap">'+_phChip(h.estado_anterior)+' <span style="color:var(--muted)">→</span> '+_phChip(h.estado_nuevo)+'</td>')
         + '<td style="padding:6px 8px;color:var(--muted)">'+esc(h.usuario_nom||'')+'</td>'
       + '</tr>').join('')
     + '</tbody></table></div>'
@@ -22827,16 +22868,21 @@ async function _pedHistEnModal(pedidoId){
   const body = qs('#mvped-body'); if(!body) return;
   let box = qs('#mvped-hist');
   if(!box){ box = document.createElement('div'); box.id = 'mvped-hist'; box.className = 'card'; box.style.cssText = 'padding:12px;margin-bottom:10px'; body.appendChild(box); }
-  box.innerHTML = '<div style="font-weight:700;font-size:12px;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em">Historial de estados</div><div style="font-size:12px;color:var(--muted)">Cargando…</div>';
-  const data = await _cargarPedHist(pedidoId);
+  const _tit = '<div style="font-weight:700;font-size:12px;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em">Historial del pedido</div>';
+  box.innerHTML = _tit + '<div style="font-size:12px;color:var(--muted)">Cargando…</div>';
+  const [data, notas] = await Promise.all([_cargarPedHist(pedidoId), _cargarPedNotasHist(pedidoId)]);
   if(!qs('#m-ver-ped')?.classList.contains('open')) return;
-  const ord = data.slice().sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)));
-  box.innerHTML = '<div style="font-weight:700;font-size:12px;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em">Historial de estados</div>'
+  const ord = data.map(h=>Object.assign({_tipo:'estado'}, h))
+    .concat((notas||[]).map(h=>Object.assign({_tipo:'nota'}, h)))
+    .sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)));
+  box.innerHTML = _tit
     + (ord.length ? ord.map(h => '<div style="padding:6px 0;border-top:1px solid var(--border);font-size:12px">'
         + '<div style="display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:11px;margin-bottom:3px"><span>'+esc(_fmtFechaHora(h.fecha))+'</span><span>'+esc(h.usuario_nom||'')+'</span></div>'
-        + '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'+_phChip(h.estado_anterior)+' <span style="color:var(--muted)">→</span> '+_phChip(h.estado_nuevo)+'</div>'
+        + (h._tipo==='nota'
+            ? '<div>'+_phNotaHtml(h)+'</div>'
+            : '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'+_phChip(h.estado_anterior)+' <span style="color:var(--muted)">→</span> '+_phChip(h.estado_nuevo)+'</div>')
       + '</div>').join('')
-      : '<div style="font-size:12px;color:var(--muted)">Sin cambios registrados todavía (el historial empezó el 28/11/2026).</div>');
+      : '<div style="font-size:12px;color:var(--muted)">Sin cambios registrados todavía (estados desde el 28/11/2026, notas desde el 30/11/2026).</div>');
 }
 
 /* ── Render principal ── */
@@ -27260,7 +27306,7 @@ window.addEventListener('popstate',e=>{
   const btnCheck = document.getElementById('btn_pwa_check_updates');
   const btnApply = document.getElementById('btn_pwa_apply_update');
   const statusEl = document.getElementById('pwa_update_status');
-  const APP_VERSION = 'v16_43';
+  const APP_VERSION = 'v16_44';
 
   function setStatus(t){ if(statusEl) statusEl.textContent = t; }
   function hasSW(){ return ('serviceWorker' in navigator); }
@@ -27762,8 +27808,8 @@ function menvCargarDesdePedido(){
   if(cli.nombre) qs('#menv_nombre').value=cli.nombre;
   if(cli.cedula) qs('#menv_cedula').value=cli.cedula;
   if(cli.telefono) qs('#menv_telefono').value=cli.telefono;
-  // Contenido: primeros items
-  const items=(ped.items||[]).slice(0,3).map(it=>`${it.cant}× ${nombreConVariante(it)}`).join(', ');
+  // Contenido: todos los ítems del pedido (v16.44: antes solo los 3 primeros)
+  const items=(ped.items||[]).map(it=>`${it.cant}× ${nombreConVariante(it)}`).join(', ');
   if(items && !qs('#menv_contenido').value) qs('#menv_contenido').value=items;
 }
 
@@ -27793,12 +27839,21 @@ function guardarEnvio(){
     fecha_envio: fechaEnvio||null
   };
   const all=loadEnv();
-  if(_envIdx!==null){ all[_envIdx]=envio; } else { all.push(envio); }
+  let idxGuardado;
+  if(_envIdx!==null){ all[_envIdx]=envio; idxGuardado=_envIdx; } else { all.push(envio); idxGuardado=all.length-1; }
   saveEnv(all);
   upsertEnvio(envio);
   toast('Envío guardado','ok');
   closeModal('m-envio');
   renderEnvios();
+  return idxGuardado;
+}
+
+// ── v16.44: Guardar y abrir de una vez la etiqueta para imprimir ──
+function guardarEImprimirEnvio(){
+  const idx = guardarEnvio();
+  if(idx===undefined || idx===null) return; // faltó un dato: guardarEnvio ya avisó
+  imprimirEtiquetaEnvio(idx);
 }
 
 // ── Eliminar envío ──
@@ -27888,7 +27943,7 @@ function imprimirEtiquetaEnvio(idx){
     ${envio.cedula?`<tr><td>Cédula:</td><td>${esc(envio.cedula)}</td></tr>`:''}
     ${envio.telefono?`<tr><td>Teléfono:</td><td>${esc(envio.telefono)}</td></tr>`:''}
     <tr><td>Dirección:</td><td>${esc(envio.direccion||'—').replace(/\n/g,'<br/>')}</td></tr>
-    ${envio.contenido?`<tr><td>Contenido:</td><td>${esc(envio.contenido)}</td></tr>`:''}
+    ${envio.contenido?`<tr><td>Contenido:</td><td>${esc(envio.contenido).replace(/\n/g,'<br/>')}</td></tr>`:''}
   </table>
   ${envio.guia?`<div class="guia">Guía: ${esc(envio.guia)}</div>`:''}
   ${fragHtml}
