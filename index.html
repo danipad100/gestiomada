@@ -7277,7 +7277,7 @@ body.dark .kpi-ico>svg{background:rgba(255,255,255,.08);color:#e5e7eb}
       </div>
       <div class="frow">
         <div class="fg"><label>Descuento ($)</label><input type="text" id="mp_descuento" placeholder="0,00" oninput="recalcPedido()"/></div>
-        <div class="fg"><label id="mp_abono_lbl">Abono inicial ($) <button type="button" onclick="mpSugerir50()" style="font-size:10px;padding:2px 7px;border-radius:10px;border:1px solid var(--brand);color:var(--brand);background:transparent;cursor:pointer;font-weight:700;vertical-align:middle;margin-left:4px">50%</button></label><input type="text" id="mp_abono" placeholder="0,00" oninput="recalcPedido()"/></div>
+        <div class="fg"><label id="mp_abono_lbl">Abono inicial ($) <button type="button" onclick="mpSugerirAbono(0.5)" style="font-size:10px;padding:2px 7px;border-radius:10px;border:1px solid var(--brand);color:var(--brand);background:transparent;cursor:pointer;font-weight:700;vertical-align:middle;margin-left:4px">50%</button><button type="button" onclick="mpSugerirAbono(1)" style="font-size:10px;padding:2px 7px;border-radius:10px;border:1px solid var(--brand);color:var(--brand);background:transparent;cursor:pointer;font-weight:700;vertical-align:middle;margin-left:4px">100%</button></label><input type="text" id="mp_abono" placeholder="0,00" inputmode="decimal" oninput="this.dataset.manual='1';recalcPedido()"/></div>
         <div class="fg"><label>Método pago abono</label>
           <select id="mp_metodo" class="metodo-pago-sel" onchange="recalcPedido()">
             <option value="efectivo_bs">Efectivo Bs</option>
@@ -8883,6 +8883,54 @@ function parseEU(s){
   const v=parseFloat(s.trim().replace(/\./g,'').replace(',','.'));
   return isNaN(v)?0:v;
 }
+/* ═══ v16.47: PUNTO DE MILES MIENTRAS ESCRIBES (campos de montos) ═══
+   «5145,14» se ve «5.145,14» al escribir. El punto es solo visual: todos estos
+   campos se leen con parseEU(), que ya ignora los puntos de miles.
+   • La coma es el decimal. Los puntos los pone el sistema: si tecleas uno, se
+     reacomoda solo (igual que antes, un punto nunca se tomó como decimal).
+   • El cursor se queda donde estaba aunque aparezcan o desaparezcan puntos.
+   Solo se aplica a los campos de la lista (todos revisados: se leen con parseEU). */
+const GM_CAMPOS_MONTO = new Set(['mp_abono','mp_descuento','mp_item_precio','mmov_monto','mvped_monto',
+  'mv_descuento','mv_item_precio','mv_recibido','pos_descuento','pos_recibido','caj_monto','ccj_monto',
+  'cta_saldo','ctr_sale','ctr_llega','cxp_monto','cxppago_monto','mgrec_monto','cfg_capital_inicial',
+  'apertura_bs','apertura_usd','mc_costo','mc_pv','mc_sugerido','mpm_costo','mpm_pv','pers_precio_manual']);
+function gmFormatearMonto(txt){
+  txt = String(txt == null ? '' : txt);
+  const neg = /^\s*-/.test(txt);
+  let t = txt.replace(/[^\d,]/g, '');
+  const c = t.indexOf(',');
+  let ent = c >= 0 ? t.slice(0, c) : t;
+  const dec = c >= 0 ? t.slice(c + 1).replace(/,/g, '') : null;
+  ent = ent.replace(/^0+(?=\d)/, '');
+  if(ent === '' && dec !== null) ent = '0';
+  ent = ent.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return (neg ? '-' : '') + ent + (dec !== null ? ',' + dec : '');
+}
+(function(){
+  const esMonto = el => el && el.tagName === 'INPUT' && GM_CAMPOS_MONTO.has(el.id);
+  // En fase de captura: corre ANTES del oninput del campo, que ya ve el número con puntos
+  document.addEventListener('input', e => {
+    const el = e.target;
+    if(!esMonto(el)) return;
+    const v = el.value;
+    const nuevo = gmFormatearMonto(v);
+    if(nuevo === v) return;
+    // Mantener el cursor: contar dígitos/coma/signo a la izquierda del cursor
+    const pos = el.selectionStart ?? v.length;
+    const cuenta = v.slice(0, pos).replace(/[^\d,-]/g, '').length;
+    el.value = nuevo;
+    let k = 0, i = 0;
+    while(i < nuevo.length && k < cuenta){ if(/[\d,-]/.test(nuevo[i])) k++; i++; }
+    try{ el.setSelectionRange(i, i); }catch(_){}
+  }, true);
+  // Al salir del campo también se formatea (por si el valor lo puso el sistema)
+  document.addEventListener('blur', e => {
+    const el = e.target;
+    if(!esMonto(el) || !el.value) return;
+    const nuevo = gmFormatearMonto(el.value);
+    if(nuevo !== el.value) el.value = nuevo;
+  }, true);
+})();
 function safeNum(v,fallback){ const n=typeof v==='string'?parseEU(v):Number(v); return isNaN(n)||!isFinite(n)?(fallback??0):n; }
 function euro(n){ return (CFG.moneda||'$')+' '+Number(n||0).toFixed(2).replace('.',','); }
 function fmtBs(n){ const v=Number(n||0).toFixed(2); const [ent,dec]=v.split('.'); return ent.replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+dec; }
@@ -9212,7 +9260,7 @@ async function _limpiarFotosBase64Manual(){
 }
 
 function _gmChangelogRaw(){
-  return 'v16.46: FIX SINCRONIZACIÓN — una PC con Pedidos abierto por horas dejaba de ver los pedidos que cargaban otros. Causa: la conexión en tiempo real (Realtime) se corta sola (la PC se suspende, el wifi parpadea, el navegador duerme la pestaña o vence el token de sesión); nadie volvía a abrir los canales y lo que pasó mientras estuvo cortada nunca se pedía de nuevo. Ahora hay un vigía: (1) con la app visible revisa cada minuto, sin usar internet, que la conexión siga abierta; si se cayó, renueva la sesión, reabre los canales y trae de Supabase solo las tablas que cambian a menudo (pedidos, envíos, ventas, caja, clientes, cotizaciones y cuentas por pagar). Si un canal avisa que se cayó, se reabre en segundos (5 s, 10 s, 20 s… hasta 1 min). Cada 10 min hace además esa misma puesta al día como red de seguridad. (2) Al volver a la app (encender la pantalla, volver a la pestaña o recuperar internet) se pone al día una vez. (3) Batería: con la app oculta (pantalla apagada, otra app, ventana minimizada) no corre ningún temporizador del vigía, y a los 2 min se cierra la conexión en tiempo real; se reabre sola al volver. (4) Si hay una ventana abierta (por ejemplo editando un pedido) la puesta al día espera a que se cierre, para no cambiar los datos debajo del formulario. Primero se sube lo pendiente de este dispositivo y después se trae lo nuevo. Solo se vuelve a dibujar la pantalla si algo cambió. (5) El botón «Sincronizar» ahora también refresca el módulo que tienes abierto (antes solo actualizaba los datos y el Dashboard). \nv16.45: DISEÑO — KPIs iguales en todo el sistema, con el estilo de Pedidos. (1) Envíos, Cuentas por pagar, Inventario, Finanzas (resumen, Cuentas por cobrar, Flujo, Cambiario y Balance), Caja, Ventas y todas las pestañas de Reportes usan ahora la misma tarjeta compacta de Pedidos: ícono con fondo de color a la izquierda, nombre arriba y número abajo. Las tarjetas que traen detalle (por ejemplo Finanzas: «Margen 45%», «12 pedidos · 8 clientes») lo muestran en una tercera línea pequeña debajo del número. (2) En el celular ya no se apila una tarjeta por fila: van 2 por fila (la última ocupa todo el ancho si queda sola); Envíos va 3 por fila como Pedidos. (3) Íconos: los que no tenían fondo de color (Reportes → Ventas, Caja «Ingresos hoy», Inventario «Valor en stock», Pedidos «Entregar hoy») ahora lo tienen; Reportes → Bambalinas y Textiles pasan de tarjetas sin ícono al mismo KPI con ícono. (4) FIX Inventario: la tarjeta «Alertas de stock» mostraba dos comillas sueltas en vez del ícono; ahora muestra una alerta (ámbar) o un check (verde). (5) Si un monto largo no cabe en su tarjeta (ej. «Bs 239.919,97» en el celular), la letra se achica sola lo justo para verse completo; antes algunos valores tenían un tamaño fijo más chico escrito a mano. No cambia ningún cálculo. \nv16.44: Pedidos y Envíos. (1) NUEVO Historial de notas: cada vez que cambia la nota de un pedido, Supabase guarda la nota anterior, la nueva, la fecha y quién la cambió (tabla pedidos_notas_historial, trigger trg_pedidos_notas_historial; solo lectura para los usuarios y nunca bloquea el guardado). Se ve junto a los cambios de estado al final del detalle del pedido («Historial del pedido») y en Reportes → Pedidos (filtro «Solo cambios de nota»). Empieza el 30/11/2026; los cambios anteriores no se pueden recuperar. (2) FIX Envíos: al vincular un pedido, el contenido solo copiaba los 3 primeros productos (ej. PED-0319 sin la pijama de mascota, PED-0318 sin la talla XXLC); ahora copia todos, y el campo Contenido es un cuadro de varias líneas. (3) NUEVO Envíos: botón «Guardar e imprimir», que guarda el envío y abre la etiqueta de una vez. \nv16.43: NUEVO (Reportes → Textiles) «Pedido al proveedor»: arma el texto del pedido de pijamas con tu formato (Pedido N.8, un bloque por franela y por mono con las tallas en orden: meses, niños, dama y caballero). Se puede editar antes de copiar o imprimir (por ejemplo, las medidas de las mascotas). Al pasar a producción se guarda con su número en el historial y el número sube solo. En ese texto «Bota ancha» sale como «bota recta»; en el sistema no se cambia nada.'+'\n'+
+  return 'v16.47: PEDIDOS — abono inicial y montos. (1) Junto al botón «50%» del abono inicial ahora está «100%», para cobrar el pedido completo de una vez. (2) FIX: al borrar el último número del abono volvía a aparecer el 50%. El relleno automático ahora solo actúa en pedidos nuevos y solo mientras no hayas escrito en el campo ni usado los botones; si lo borras, se queda vacío. Mientras no lo toques, la sugerencia sigue al total (si agregas productos, se actualiza). (3) FIX: al editar un pedido ya guardado que no tenía abono, el sistema le rellenaba un 50% y al guardar lo registraba como pago aunque no lo hubieras pedido. Ya no rellena nada al editar. (4) FIX: en pagos en dólares, el relleno automático sugería el 50% del total con diferencial (más de la mitad real); ahora usa la misma cuenta que el botón. (4b) FIX: con el 50% puesto solo, «Abonado» seguía en Bs 0,00 y «Restante» mostraba el total completo hasta que tocabas otra cosa; ahora se actualizan al instante. (5) Punto de miles mientras escribes en los campos de montos (abono, descuento, precios, Caja, ventas, cuentas, cuentas por pagar, catálogo…): «5145,14» se ve «5.145,14». La coma sigue siendo el decimal y los puntos los pone el sistema (si escribes uno, se reacomoda solo). No cambia ningún cálculo. \nv16.46: FIX SINCRONIZACIÓN — una PC con Pedidos abierto por horas dejaba de ver los pedidos que cargaban otros. Causa: la conexión en tiempo real (Realtime) se corta sola (la PC se suspende, el wifi parpadea, el navegador duerme la pestaña o vence el token de sesión); nadie volvía a abrir los canales y lo que pasó mientras estuvo cortada nunca se pedía de nuevo. Ahora hay un vigía: (1) con la app visible revisa cada minuto, sin usar internet, que la conexión siga abierta; si se cayó, renueva la sesión, reabre los canales y trae de Supabase solo las tablas que cambian a menudo (pedidos, envíos, ventas, caja, clientes, cotizaciones y cuentas por pagar). Si un canal avisa que se cayó, se reabre en segundos (5 s, 10 s, 20 s… hasta 1 min). Cada 10 min hace además esa misma puesta al día como red de seguridad. (2) Al volver a la app (encender la pantalla, volver a la pestaña o recuperar internet) se pone al día una vez. (3) Batería: con la app oculta (pantalla apagada, otra app, ventana minimizada) no corre ningún temporizador del vigía, y a los 2 min se cierra la conexión en tiempo real; se reabre sola al volver. (4) Si hay una ventana abierta (por ejemplo editando un pedido) la puesta al día espera a que se cierre, para no cambiar los datos debajo del formulario. Primero se sube lo pendiente de este dispositivo y después se trae lo nuevo. Solo se vuelve a dibujar la pantalla si algo cambió. (5) El botón «Sincronizar» ahora también refresca el módulo que tienes abierto (antes solo actualizaba los datos y el Dashboard). \nv16.45: DISEÑO — KPIs iguales en todo el sistema, con el estilo de Pedidos. (1) Envíos, Cuentas por pagar, Inventario, Finanzas (resumen, Cuentas por cobrar, Flujo, Cambiario y Balance), Caja, Ventas y todas las pestañas de Reportes usan ahora la misma tarjeta compacta de Pedidos: ícono con fondo de color a la izquierda, nombre arriba y número abajo. Las tarjetas que traen detalle (por ejemplo Finanzas: «Margen 45%», «12 pedidos · 8 clientes») lo muestran en una tercera línea pequeña debajo del número. (2) En el celular ya no se apila una tarjeta por fila: van 2 por fila (la última ocupa todo el ancho si queda sola); Envíos va 3 por fila como Pedidos. (3) Íconos: los que no tenían fondo de color (Reportes → Ventas, Caja «Ingresos hoy», Inventario «Valor en stock», Pedidos «Entregar hoy») ahora lo tienen; Reportes → Bambalinas y Textiles pasan de tarjetas sin ícono al mismo KPI con ícono. (4) FIX Inventario: la tarjeta «Alertas de stock» mostraba dos comillas sueltas en vez del ícono; ahora muestra una alerta (ámbar) o un check (verde). (5) Si un monto largo no cabe en su tarjeta (ej. «Bs 239.919,97» en el celular), la letra se achica sola lo justo para verse completo; antes algunos valores tenían un tamaño fijo más chico escrito a mano. No cambia ningún cálculo. \nv16.44: Pedidos y Envíos. (1) NUEVO Historial de notas: cada vez que cambia la nota de un pedido, Supabase guarda la nota anterior, la nueva, la fecha y quién la cambió (tabla pedidos_notas_historial, trigger trg_pedidos_notas_historial; solo lectura para los usuarios y nunca bloquea el guardado). Se ve junto a los cambios de estado al final del detalle del pedido («Historial del pedido») y en Reportes → Pedidos (filtro «Solo cambios de nota»). Empieza el 30/11/2026; los cambios anteriores no se pueden recuperar. (2) FIX Envíos: al vincular un pedido, el contenido solo copiaba los 3 primeros productos (ej. PED-0319 sin la pijama de mascota, PED-0318 sin la talla XXLC); ahora copia todos, y el campo Contenido es un cuadro de varias líneas. (3) NUEVO Envíos: botón «Guardar e imprimir», que guarda el envío y abre la etiqueta de una vez. \nv16.43: NUEVO (Reportes → Textiles) «Pedido al proveedor»: arma el texto del pedido de pijamas con tu formato (Pedido N.8, un bloque por franela y por mono con las tallas en orden: meses, niños, dama y caballero). Se puede editar antes de copiar o imprimir (por ejemplo, las medidas de las mascotas). Al pasar a producción se guarda con su número en el historial y el número sube solo. En ese texto «Bota ancha» sale como «bota recta»; en el sistema no se cambia nada.'+'\n'+
   'v16.42: NUEVO (Pedidos) Cada cambio de estado pide confirmación antes de guardarse, tanto en el selector del detalle como en el menú ⋮ de la lista. NUEVO (Reportes → Pedidos y detalle del pedido) Historial de cambios de estado: fecha y hora, de qué estado a cuál y quién lo hizo. Lo graba la base de datos automáticamente desde cualquier dispositivo, así que no se puede saltar ni editar.'+'\n'+
   'v16.41: FIX (Cobros y entregas) «Cobrar y entregar», la entrega simple, la entrega masiva y los cobros de pedidos desde Ventas, POS y Caja ahora esperan a que la nube confirme el pedido ANTES de registrar Caja y Venta: si no hay conexión o falla, no se registra nada y sale un aviso (antes podía quedar el dinero en Caja y el pedido sin el pago o sin entregar). FIX (Pedidos) Un dispositivo con una copia atrasada ya no puede devolver a otro estado un pedido entregado ni borrarle pagos: se carga la versión de la nube y se avisa. AJUSTE (Ventas/Caja) Cada venta de abono o pago restante queda enlazada a su pedido también en la base de datos, y el movimiento de Caja muestra el número de pedido. NUEVO (Dashboard) Alerta «pedido(s) con cobro descuadrado»: lista los pedidos de los últimos 30 días donde Caja y los pagos del pedido no coinciden, o que tienen el pago final y no están entregados.'+'\n'+
   'v16.40: AJUSTE (Pedidos \u2192 Imprimir) En la lista impresa de pedidos (seleccionados, filtrados, por rango o por estado) y en el detalle de los KPI de Pedidos, la talla, color, estampado y caracter\u00edstica de cada producto se ven en rosa, igual que en la tarjeta del pedido. NUEVO (Conflictos de sincronizaci\u00f3n) Cuando un pedido queda con datos distintos entre el dispositivo y Supabase, ahora sale una alerta en pantalla (en cualquier m\u00f3dulo) con los n\u00fameros de pedido y un bot\u00f3n \u00abRevisar\u00bb que lleva a la tarjeta Conflictos de sincronizaci\u00f3n de Configuraci\u00f3n. Sale una vez por cada conflicto nuevo; si se resuelve y el pedido vuelve a tener conflicto, avisa otra vez. Quien no tiene acceso a Configuraci\u00f3n ve el aviso sin el bot\u00f3n, con la indicaci\u00f3n de avisar al administrador. AJUSTE (Configuraci\u00f3n \u2192 Tasas) Al tocar \u00abActualizar ahora\u00bb el resultado tambi\u00e9n sale como aviso en pantalla.\n' +
@@ -17020,6 +17068,7 @@ function abrirNuevoPedido(){
   qs('#mp_items_list').innerHTML = '';
   qs('#mp_descuento').value = '';
   qs('#mp_abono').value = '';
+  delete qs('#mp_abono').dataset.manual;
   qs('#mp_notas').value = '';
   qs('#mp_estado').value = 'pendiente';
   const mpCanal=qs('#mp_canal'); if(mpCanal){ mpCanal.value='whatsapp'; mpCanal.dispatchEvent(new Event('gmsync')); }
@@ -17080,7 +17129,7 @@ function abrirEditarPedido(idx){
     } else {
       abonoMostrar = primerPago.monto;
     }
-    qs('#mp_abono').value = abonoMostrar.toFixed(2).replace('.',',');
+    qs('#mp_abono').value = fmtBs(abonoMostrar);   // v16.47: con punto de miles
     qs('#mp_metodo').value = _metPrimer;
   } else {
     qs('#mp_abono').value = '';
@@ -17509,8 +17558,10 @@ function pedSetCant(i,v){ if(_pedItems[i]){ _pedItems[i].cant=Math.max(1,parseIn
 function cambiarPrecio(i,v){ if(_pedItems[i]){ _pedItems[i].precio_unit=parseEU(v); recalcPedido(); } }
 function quitarItem(i){ _pedItems.splice(i,1); renderItemsFormulario(); recalcPedido(); }
 
-function mpSugerir50(){
-  // Usa exactamente la misma lógica que recalcPedido para garantizar coherencia
+// v16.47: sugerencia de abono (50% o 100%). Misma cuenta para los botones y para el
+// relleno automático: en Bs se usa el total c/dif a BCV; en USD el total en dólares
+// (antes el relleno automático en USD usaba el total c/dif y sugería de más).
+function _mpAbonoSugerido(pct){
   const sub       = _pedItems.reduce((a,it)=>a+(it.precio_unit*it.cant),0);
   const desc      = parseEU(qs("#mp_descuento")?.value||"0,00");
   const _del      = (qs("#mp_delivery_chk")?.checked ? (parseFloat(qs("#mp_delivery_monto")?.value)||0) : 0);
@@ -17520,31 +17571,30 @@ function mpSugerir50(){
   const extras    = _del + _env + _dis + _ext;
   const subNeta   = Math.max(0, sub - desc);
   const metodo    = qs("#mp_metodo")?.value || "pago_movil";
-  const esUsd     = metodoEsUsd(metodo);
-  const esBs      = !esUsd;
+  const esBs      = !metodoEsUsd(metodo);
   const bcv       = getTasaBCV();
   const dif       = getDiferencial();
   const subCDif   = round2(subNeta * (dif>0?dif:1));
   const totalCDif = round2(subCDif + extras);
   const totalBs   = bcv>0 ? usdToBs(totalCDif, bcv) : 0;
-
-  let sugerido, label;
+  const pctTxt    = Math.round(pct*100) + "%";
   if(esBs && bcv>0){
-    // El campo espera Bs (así lo lee recalcPedido cuando esBs)
-    sugerido = round2(totalBs * 0.5);
-    label = "50% = Bs " + fmtBs(sugerido);
-  } else {
-    // El campo espera USD base
-    sugerido = round2((subNeta + extras) * 0.5);
-    label = "50% = $" + sugerido.toFixed(2).replace(".",",");
+    const valor = round2(totalBs * pct);              // el campo espera Bs
+    return { valor, label: pctTxt + " = Bs " + fmtBs(valor) };
   }
-  const abonoEl = qs("#mp_abono");
-  if(abonoEl){
-    abonoEl.value = sugerido.toFixed(2).replace(".",",");
-    recalcPedido();
-    toast("Abono sugerido: " + label, "ok");
-  }
+  const valor = round2((subNeta + extras) * pct);     // el campo espera USD
+  return { valor, label: pctTxt + " = $" + fmtBs(valor) };
 }
+function mpSugerirAbono(pct){
+  const abonoEl = qs("#mp_abono");
+  if(!abonoEl) return;
+  const sug = _mpAbonoSugerido(pct);
+  abonoEl.value = fmtBs(sug.valor);
+  abonoEl.dataset.manual = '1';   // elegido por ti: ya no se cambia solo
+  recalcPedido();
+  toast("Abono: " + sug.label, "ok");
+}
+function mpSugerir50(){ mpSugerirAbono(0.5); }
 function recalcPedido(){
   const sub = _pedItems.reduce((a,it)=>a+(it.precio_unit*it.cant),0);
   const desc = parseEU(qs('#mp_descuento')?.value||'0,00');
@@ -17644,22 +17694,19 @@ function recalcPedido(){
 
   const mpAbono = qs('#mp_abono');
   // ── Auto-abono: 100% si hay envío, 50% en cualquier otro caso ──
-  // Solo actúa en pedidos nuevos (_pedIdx===null) o cuando el campo está vacío.
-  // Envío activado fuerza 100% solo en pedidos nuevos (no sobreescribe abonos ya registrados).
+  // v16.47: solo en pedidos NUEVOS y solo mientras no hayas escrito en el campo ni usado
+  // los botones 50%/100%. Antes se volvía a rellenar cada vez que el campo quedaba vacío:
+  // al borrar el último número reaparecía el 50%, y al editar un pedido viejo sin abono
+  // se le sugería un 50% que se guardaba como pago aunque no lo hubieras pedido.
+  // Mientras no lo toques, la sugerencia sigue al total (si agregas productos, se actualiza).
   const _abonoEl = qs('#mp_abono');
   const _envioActivo = qs('#mp_envio_chk')?.checked || false;
-  const _abonoVacio = !_abonoEl || _abonoEl.value.trim() === '' || _abonoEl.value.trim() === '0,00';
-  const _esPedidoNuevo = _pedIdx === null;
-  const _debeAutoAbono = _abonoVacio || (_esPedidoNuevo && _envioActivo);
-  if(_abonoEl && totalCDif > 0 && _debeAutoAbono){
-    const _pct = _envioActivo ? 1.0 : 0.5;
-    let _sugeridoAb;
-    if(esBs && bcv > 0){
-      _sugeridoAb = round2(totalBs * _pct);
-    } else {
-      _sugeridoAb = round2(totalCDif * _pct);
-    }
-    if(_sugeridoAb > 0) _abonoEl.value = _sugeridoAb.toFixed(2).replace('.',',');
+  if(_abonoEl && _pedIdx === null && _abonoEl.dataset.manual !== '1' && totalCDif > 0){
+    const _sugAb = _mpAbonoSugerido(_envioActivo ? 1 : 0.5).valor;
+    const _sugTxt = _sugAb > 0 ? fmtBs(_sugAb) : '';
+    // Si cambió, recalcular otra vez para que «Abonado» y «Restante» ya lo tomen en cuenta
+    // (antes mostraban Bs 0,00 aunque el campo tuviera el 50%).
+    if(_sugTxt && _abonoEl.value !== _sugTxt){ _abonoEl.value = _sugTxt; return recalcPedido(); }
   }
 
   if(mpAbono) mpAbono.dataset.abonoUsd = abonoUsd.toFixed(4);
@@ -27590,7 +27637,7 @@ window.addEventListener('popstate',e=>{
   const btnCheck = document.getElementById('btn_pwa_check_updates');
   const btnApply = document.getElementById('btn_pwa_apply_update');
   const statusEl = document.getElementById('pwa_update_status');
-  const APP_VERSION = 'v16_46';
+  const APP_VERSION = 'v16_47';
 
   function setStatus(t){ if(statusEl) statusEl.textContent = t; }
   function hasSW(){ return ('serviceWorker' in navigator); }
