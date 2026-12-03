@@ -451,33 +451,49 @@ function iniciarRealtime(){
   // hace que Supabase lance "cannot add postgres_changes callbacks ... after subscribe()".
   // Los canales solo necesitan suscribirse una vez por sesión; los syncs posteriores solo
   // deben refrescar datos, no volver a abrir el listener.
+  // v16.46: cada canal queda guardado en _rtCanales y avisa al vigía (_rtVigia) si se cae
+  // (CHANNEL_ERROR / TIMED_OUT / CLOSED), para volver a abrirlo y ponerse al día.
   if(window._realtimeIniciado) return;
   window._realtimeIniciado = true;
   const tablasRealtime = ['ventas','pedidos','productos','clientes','caja_movimientos','inventario_insumos','inventario_terminados','inventario_movimientos','productos_pers','usuarios','comisiones','cotizaciones','cuentas_pagar','cuentas','cuentas_movimientos','costos_materiales'];
-  tablasRealtime.forEach(tabla => {
-    SUPA.channel('rt-' + tabla)
-      .on('postgres_changes', { event: '*', schema: 'public', table: tabla },
-        payload => {
-          const registro = payload.new || payload.old;
-          if(registro) aplicarCambioRealtime(tabla, payload.eventType, registro);
-        }
-      )
-      .subscribe(status => {
-        if(status === 'SUBSCRIBED') console.log('[Realtime] Escuchando:', tabla);
-      });
-  });
-  // ── Realtime para tabla config — sincroniza configuraciones entre dispositivos ──
-  SUPA.channel('rt-config')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'config' },
+  tablasRealtime.forEach(tabla => _rtSuscribir(tabla));
+  _rtSuscribir('config');
+}
+
+window._rtCanales = window._rtCanales || {};   // v16.46: { tabla: canal }
+window._rtEstado  = window._rtEstado  || {};   // v16.46: { tabla: 'SUBSCRIBED' | 'CHANNEL_ERROR' | ... }
+function _rtSuscribir(tabla){
+  const ch = SUPA.channel('rt-' + tabla);
+  if(tabla === 'config'){
+    // ── Realtime para tabla config — sincroniza configuraciones entre dispositivos ──
+    ch.on('postgres_changes', { event: '*', schema: 'public', table: 'config' },
       payload => {
         const reg = payload.new;
         if(!reg || !reg.clave) return;
         _aplicarConfigRemota(reg.clave, reg.valor);
       }
-    )
-    .subscribe(status => {
-      if(status === 'SUBSCRIBED') console.log('[Realtime] Escuchando: config');
-    });
+    );
+  } else {
+    ch.on('postgres_changes', { event: '*', schema: 'public', table: tabla },
+      payload => {
+        const registro = payload.new || payload.old;
+        if(registro) aplicarCambioRealtime(tabla, payload.eventType, registro);
+      }
+    );
+  }
+  ch.subscribe(status => {
+    if(window._rtCanales[tabla] !== ch) return;   // canal viejo ya reemplazado
+    window._rtEstado[tabla] = status;
+    if(status === 'SUBSCRIBED') console.log('[Realtime] Escuchando:', tabla);
+    else if(status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED'){
+      if(window._rtEnPausa) return;      // lo cerramos nosotros (app en segundo plano)
+      console.warn('[Realtime] Canal caído:', tabla, status);
+      if(window._rtVigia) window._rtVigia.canalCaido(tabla);
+    }
+  });
+  window._rtCanales[tabla] = ch;
+  window._rtEstado[tabla] = 'JOINING';
+  return ch;
 }
 
 // ── Sync inicial al cargar la app ──
@@ -1408,8 +1424,15 @@ async function loadFromSupabase(tabla){
   } catch(e){ return null; }
 }
 
-async function initSupabaseSync(){
+async function initSupabaseSync(soloTablas){
+  // v16.46: con soloTablas (ej. ['pedidos','envios']) solo se traen esas tablas y se
+  // devuelve la lista de las que cambiaron; lo usa el vigía para ponerse al día sin
+  // descargar todo el sistema.
+  const _parcial = Array.isArray(soloTablas) && soloTablas.length > 0;
+  const _cambiadas = [];
   for(const t of SUPA_TABLAS){
+    if(_parcial && !soloTablas.includes(t.supa)) continue;
+    const _lsAntes = localStorage.getItem(t.ls);
     const remoto = await loadFromSupabase(t.supa);
 
     // Error de red → remoto es null → no tocar localStorage bajo ninguna circunstancia
@@ -1492,6 +1515,15 @@ async function initSupabaseSync(){
       _lsSet(t.ls, JSON.stringify(mergeado));
       console.log(`[Supabase] Sync ${t.supa}: ${mergeado.length} registros`);
     }
+    if(localStorage.getItem(t.ls) !== _lsAntes) _cambiadas.push(t.supa);
+  }
+  if(_parcial){
+    if(_cambiadas.length){
+      if(typeof renderDash==='function') renderDash();
+      if(typeof updateBadges==='function') updateBadges();
+      _gmRerenderVistaActiva();
+    }
+    return _cambiadas;
   }
   if(typeof renderDash==='function') renderDash();
   if(typeof updateBadges==='function') updateBadges();
@@ -1502,6 +1534,22 @@ async function initSupabaseSync(){
   // Re-render lock screen con usuarios reales recién cargados de Supabase
   if(typeof renderLockScreen==='function' && qs('#lock-screen')?.classList.contains('visible')) renderLockScreen();
   iniciarRealtime();
+  if(_cambiadas.length) _gmRerenderVistaActiva(); // v16.46: «Sincronizar» también refresca la pantalla abierta
+  return _cambiadas;
+}
+
+// v16.46: vuelve a dibujar el módulo que está abierto (sin moverlo de lugar)
+function _gmRerenderVistaActiva(){
+  try{
+    const v = document.querySelector('.view.active');
+    const id = v ? v.id.replace('view-','') : '';
+    const fn = {
+      pedidos:'renderPedidos', envios:'renderEnvios', ventas:'renderVentas', caja:'renderCaja',
+      cuentas:'renderCuentas', clientes:'renderClientes', catalogo:'renderCatalogo',
+      inventario:'renderInsumos', cxp:'renderVistaCxP', reportes:'renderReportes', finanzas:'renderFinanzas'
+    }[id];
+    if(fn && typeof window[fn] === 'function') window[fn]();
+  }catch(e){ console.warn('[Sync] No se pudo refrescar la vista', e); }
 }
 
 
@@ -1542,6 +1590,162 @@ async function _verificarReconexion(){
   }catch(e){ /* sigue offline — se reintenta en el próximo ciclo o evento 'online' */ }
 }
 window.addEventListener('online', _verificarReconexion);
+
+/* ═══════════════════════════════════════════════════════════════════════
+   v16.46 — VIGÍA DE SINCRONIZACIÓN (Realtime que se cae y nadie lo reabre)
+   Problema: una PC con Pedidos abierto por horas dejaba de recibir los pedidos
+   nuevos. La conexión en tiempo real (Realtime) se corta sola (la PC se suspende,
+   el wifi parpadea, el navegador duerme la pestaña, vence el token de sesión) y
+   (a) nadie volvía a abrir el canal y (b) lo que pasó mientras estuvo cortado
+   nunca se pedía de nuevo.
+   Ahora:
+   • Con la app VISIBLE: cada 60 s se revisa (sin internet, solo mirando el estado
+     local) que la conexión y los canales sigan abiertos; si alguno se cayó, se
+     reabre y se piden a Supabase solo las tablas que cambian a menudo.
+     Además, cada 10 min se hace esa misma puesta al día como red de seguridad.
+   • Al VOLVER a la app (encender la pantalla, volver a la pestaña, reconectar
+     internet): se reabre lo caído y se pone al día una vez.
+   • Con la app OCULTA (pantalla apagada, otra app, ventana minimizada): no hay
+     temporizadores. Tras 2 min oculta se cierra la conexión en tiempo real para
+     no gastar batería ni datos; se reabre sola al volver.
+   • Si hay una ventana abierta (ej. editando un pedido) la puesta al día espera a
+     que se cierre, para no cambiarte los datos debajo del formulario.
+   ═══════════════════════════════════════════════════════════════════════ */
+const _rtVigia = (function(){
+  const TABLAS_AL_DIA   = ['pedidos','envios','ventas','caja_movimientos','clientes','cotizaciones','cuentas_pagar'];
+  const REVISION_MS     = 60 * 1000;        // revisión local (no usa internet)
+  const RED_SEGURIDAD_MS= 10 * 60 * 1000;   // puesta al día periódica con la app visible
+  const MIN_ENTRE_PUESTAS = 45 * 1000;      // nunca dos puestas al día seguidas
+  const APAGAR_OCULTA_MS = 2 * 60 * 1000;   // cerrar Realtime tras 2 min oculta
+  let timerRevision = null, timerApagar = null, timerReparar = null, timerEspera = null;
+  let ultimaPuesta = Date.now(), ocultaDesde = 0, poniendoAlDia = false, reparando = false;
+  let intentos = 0;
+
+  const visible = () => document.visibilityState === 'visible';
+  const listo = () => window._realtimeIniciado && window._supaConectado && typeof SUPA !== 'undefined';
+  const hayVentanaAbierta = () => !!document.querySelector('.modal-bg.open');
+
+  function canalesSanos(){
+    try{
+      if(!SUPA.realtime.isConnected()) return false;
+      for(const t in window._rtCanales){
+        const ch = window._rtCanales[t];
+        if(!ch || ch.state !== 'joined') return false;
+      }
+      return true;
+    }catch(e){ return true; } // si la librería cambia, no forzar reconexiones
+  }
+
+  async function refrescarToken(){
+    try{
+      const { data } = await SUPA.auth.getSession();       // renueva el token si venció
+      const tok = data && data.session && data.session.access_token;
+      if(tok && SUPA.realtime && typeof SUPA.realtime.setAuth === 'function') SUPA.realtime.setAuth(tok);
+    }catch(e){}
+  }
+
+  async function reabrir(motivo){
+    if(reparando || !listo()) return;
+    reparando = true;
+    try{
+      await refrescarToken();
+      window._rtEnPausa = false;
+      const tablas = Object.keys(window._rtCanales);
+      for(const t of tablas){
+        const ch = window._rtCanales[t];
+        if(ch && ch.state === 'joined' && SUPA.realtime.isConnected()) continue;
+        window._rtCanales[t] = null;            // así el aviso de cierre del canal viejo se ignora
+        try{ if(ch) await SUPA.removeChannel(ch); }catch(e){}
+        _rtSuscribir(t);
+      }
+      console.log('[Vigía] Canales reabiertos (' + motivo + ')');
+    }finally{ reparando = false; }
+  }
+
+  async function ponerAlDia(motivo, forzar){
+    if(!listo() || !visible() || !navigator.onLine) return;
+    if(poniendoAlDia) return;
+    if(!forzar && Date.now() - ultimaPuesta < MIN_ENTRE_PUESTAS) return;
+    if(hayVentanaAbierta()){                 // esperar a que cierre la ventana
+      clearTimeout(timerEspera);
+      timerEspera = setTimeout(() => ponerAlDia(motivo, forzar), 20000);
+      return;
+    }
+    poniendoAlDia = true; ultimaPuesta = Date.now();
+    try{
+      // Primero subir lo pendiente de este dispositivo, después traer (mismo orden que la reconexión)
+      if(typeof _procesarColaUpsertsPendientes === 'function') await _procesarColaUpsertsPendientes();
+      const cambiadas = await initSupabaseSync(TABLAS_AL_DIA);
+      console.log('[Vigía] Al día (' + motivo + ')', cambiadas && cambiadas.length ? '— cambió: ' + cambiadas.join(', ') : '— sin cambios');
+    }catch(e){ console.warn('[Vigía] No se pudo poner al día', e); }
+    finally{ poniendoAlDia = false; }
+  }
+
+  async function revisar(motivo){
+    if(!listo() || !visible()) return;
+    if(!canalesSanos()){
+      await reabrir(motivo);
+      await ponerAlDia(motivo, true);        // lo que llegó mientras estaba caído
+    } else if(Date.now() - ultimaPuesta >= RED_SEGURIDAD_MS){
+      await ponerAlDia('red de seguridad');
+    }
+  }
+
+  function canalCaido(tabla){
+    if(!visible()) return;                   // se arregla al volver a la app
+    clearTimeout(timerReparar);
+    const espera = Math.min(60000, 5000 * Math.pow(2, intentos++)); // 5s, 10s, 20s, 40s, 60s
+    timerReparar = setTimeout(async () => {
+      if(!visible()) return;
+      await reabrir('canal ' + tabla + ' caído');
+      await ponerAlDia('canal ' + tabla + ' caído', true);
+      if(canalesSanos()) intentos = 0;
+    }, espera);
+  }
+
+  function arrancarRevision(){
+    if(timerRevision) return;
+    timerRevision = setInterval(() => revisar('revisión'), REVISION_MS);
+  }
+  function pararRevision(){ clearInterval(timerRevision); timerRevision = null; }
+
+  function alOcultar(){
+    ocultaDesde = Date.now();
+    pararRevision();
+    clearTimeout(timerReparar); clearTimeout(timerEspera);
+    clearTimeout(timerApagar);
+    timerApagar = setTimeout(() => {
+      if(visible() || !listo()) return;
+      try{
+        window._rtEnPausa = true;
+        SUPA.realtime.disconnect();
+        console.log('[Vigía] App oculta: Realtime en pausa para ahorrar batería');
+      }catch(e){}
+    }, APAGAR_OCULTA_MS);
+  }
+
+  async function alMostrar(){
+    clearTimeout(timerApagar);
+    arrancarRevision();
+    if(!listo()) return;
+    const estuvoOculta = ocultaDesde ? Date.now() - ocultaDesde : 0;
+    ocultaDesde = 0;
+    if(window._rtEnPausa || !canalesSanos()){
+      await reabrir('volvió a la app');
+      await ponerAlDia('volvió a la app', true);
+    } else if(estuvoOculta > 30000){
+      await ponerAlDia('volvió a la app');
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => { visible() ? alMostrar() : alOcultar(); });
+  window.addEventListener('online', () => setTimeout(() => { if(visible()){ reabrir('internet volvió').then(() => ponerAlDia('internet volvió', true)); } }, 3000));
+  window.addEventListener('pageshow', e => { if(e.persisted && visible()) alMostrar(); });
+  if(visible()) arrancarRevision();
+
+  return { canalCaido, ponerAlDia, revisar, estado: () => ({ sanos: canalesSanos(), canales: { ...window._rtEstado }, ultimaPuesta: new Date(ultimaPuesta).toLocaleTimeString() }) };
+})();
+window._rtVigia = _rtVigia;
 
 // Verificar conexión con la tabla 'productos' — más confiable que 'config'
 SUPA.from('productos').select('id').limit(1)
@@ -2913,10 +3117,6 @@ body.dark .pos-prod-img-ph{background:#3a3a3c}
   #view-reportes .grid>*{min-width:0}
   #view-reportes [id$="-kpis"]{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
   #view-reportes [id$="-kpis"]>:last-child:nth-child(odd){grid-column:1/-1}
-  #view-reportes [id$="-kpis"] .kpi{padding:12px}
-  #view-reportes [id$="-kpis"] .kpi-ico{margin-bottom:6px}
-  #view-reportes [id$="-kpis"] .kpi-val{font-size:18px!important;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-  #view-reportes [id$="-kpis"] .kpi-sub{font-size:10.5px;line-height:1.3}
   #view-reportes select{max-width:100%;min-height:40px}
   #view-reportes .card-title{flex-wrap:wrap}
   /* Período: 4 botones en una fila, fechas lado a lado, exportar en dos columnas */
@@ -3187,8 +3387,6 @@ body.dark :is(#view-pedidos,#view-catalogo,#pos-panel-hist) .ped-bar .ped-acts .
   #ped-kpis .kpi-sub{display:none}
   #ped-kpis .kpi:nth-child(3) .kpi-val{color:#534ab7}
   body.dark #ped-kpis .kpi:nth-child(3) .kpi-val{color:#b9a7ff}
-  #ped-kpis .kpi.pink .kpi-ico svg{box-sizing:border-box;width:36px;height:36px;padding:8px;border-radius:11px;background:#fbeaf0;color:#993556}
-  body.dark #ped-kpis .kpi.pink .kpi-ico svg{background:rgba(255,255,255,.08);color:#f4a3c4}
 }
 .ped-panel-link{border:0;background:none;color:var(--brand-ink);font-family:inherit;font-size:17px;font-weight:500;min-height:44px;padding:0;cursor:pointer}
 .ped-panel-done{justify-self:end;font-weight:600}
@@ -3634,13 +3832,6 @@ body.dark #m-pedido #mp_cli_sel .list-item{background:var(--fill)!important}
 #ven-kpis .kpi-val{letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 @media(max-width:640px){
   #ven-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
-  #ven-kpis .kpi{padding:12px;display:grid;grid-template-columns:30px minmax(0,1fr);grid-template-rows:auto auto auto;align-items:center;column-gap:10px;row-gap:0;text-align:left}
-  #ven-kpis .kpi-ico{grid-row:1/4;grid-column:1;margin-bottom:0}
-  #ven-kpis .kpi-ico-pill{width:30px;height:30px;border-radius:9px}
-  #ven-kpis .kpi-ico svg{width:16px;height:16px}
-  #ven-kpis .kpi-lbl{grid-column:2;grid-row:1;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #ven-kpis .kpi-val{grid-column:2;grid-row:2;font-size:16px!important;margin:0;line-height:1.2}
-  #ven-kpis .kpi-sub{grid-column:2;grid-row:3;font-size:10px;margin:0}
 }
 #ven-container .list-item{padding:16px 20px;gap:10px 16px!important;border-radius:22px;margin-bottom:10px!important}
 #ven-container .li-name{font-size:17px;font-weight:600;letter-spacing:-.01em}
@@ -4090,6 +4281,49 @@ body.dark .dtp-spark rect{fill:rgba(234,141,185,.55)}
   .dtp-row{grid-template-columns:20px minmax(0,1fr) 41px 52px 48px;gap:6px}
   .dtp-chip{height:32px;padding:0 12px;font-size:12px}
   .dtp-seg button{height:30px;font-size:12px}
+}
+/* ═══ v16.45: KPIs con el mismo diseño de Pedidos en todo el sistema ═══
+   Ícono con fondo de color a la izquierda; nombre arriba, número abajo y,
+   si la tarjeta tiene detalle (Finanzas, Reportes, Cuentas por pagar…), una
+   tercera línea pequeña debajo del número. Pedidos conserva sus reglas propias. */
+.kpi:has(>.kpi-ico){display:grid;grid-template-columns:36px minmax(0,1fr);grid-template-rows:auto auto auto;align-items:center;column-gap:12px;row-gap:0;padding:14px 16px;text-align:left}
+.kpi:has(>.kpi-ico)>*{grid-column:2;min-width:0}
+.kpi:has(>.kpi-ico)>.kpi-ico{grid-column:1;grid-row:1/4;margin:0;align-self:center}
+.kpi:has(>.kpi-ico)>.kpi-lbl{grid-row:1;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi:has(>.kpi-ico)>.kpi-val{grid-row:2;font-size:24px;line-height:1.15;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi:has(>.kpi-ico)>.kpi-val.kpi-val-txt{font-size:14px;line-height:1.3;white-space:normal;overflow:visible}
+.kpi:has(>.kpi-ico)>.kpi-sub{grid-row:3;margin-top:2px;line-height:1.3}
+.kpi-ico-pill{width:36px;height:36px;border-radius:11px}
+.kpi-ico-pill svg{width:20px;height:20px}
+/* Íconos que lleguen sin su fondo: se les pone el mismo fondo de color */
+.kpi-ico>svg{box-sizing:border-box;width:36px;height:36px;padding:8px;border-radius:11px;background:#FBEAF0;color:#993556}
+.kpi.green .kpi-ico>svg,.kpi.c-green .kpi-ico>svg{background:#EAF3DE;color:#3B6D11}
+.kpi.blue .kpi-ico>svg,.kpi.c-blue .kpi-ico>svg{background:#E6F1FB;color:#185FA5}
+.kpi.warn .kpi-ico>svg,.kpi.c-amber .kpi-ico>svg{background:#FAEEDA;color:#854F0B}
+body.dark .kpi-ico>svg{background:rgba(255,255,255,.08);color:#e5e7eb}
+/* Si un número no cabe, el sistema achica la letra lo justo (ver gmKpiFit) */
+.kpi>.kpi-val[data-fit],.kpi:has(>.kpi-ico)>.kpi-val[data-fit]{font-size:var(--kpi-fit)!important}
+@media(max-width:640px){
+  /* Dos tarjetas por fila (la última, si queda sola, ocupa todo el ancho) */
+  .grid:has(>.kpi){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+  .grid:has(>.kpi)>.kpi:last-child:nth-child(odd){grid-column:1/-1}
+  .kpi:has(>.kpi-ico){grid-template-columns:28px minmax(0,1fr);column-gap:8px;padding:10px 12px}
+  .kpi:has(>.kpi-ico) .kpi-ico-pill{width:28px;height:28px;border-radius:8px}
+  .kpi:has(>.kpi-ico) .kpi-ico-pill svg{width:15px;height:15px}
+  .kpi:has(>.kpi-ico) .kpi-ico>svg{width:28px;height:28px;padding:6px;border-radius:8px}
+  .kpi:has(>.kpi-ico)>.kpi-lbl{font-size:9.5px}
+  .kpi:has(>.kpi-ico)>.kpi-val{font-size:17px!important}
+  .kpi:has(>.kpi-ico)>.kpi-val.kpi-val-txt{font-size:12px!important}
+  .kpi:has(>.kpi-ico)>.kpi-sub{font-size:10px}
+  /* Envíos: solo cantidades, así que van 3 por fila como en Pedidos */
+  #env-kpis{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  #env-kpis>.kpi:last-child:nth-child(odd){grid-column:auto}
+  #env-kpis .kpi{padding:8px 10px}
+  #env-kpis .kpi-ico-pill{width:26px;height:26px}
+  #env-kpis .kpi-ico-pill svg{width:14px;height:14px}
+  #env-kpis .kpi-lbl{font-size:9px}
+  /* Pedidos: sus íconos de 26px siguen igual */
+  #ped-kpis .kpi-ico-pill svg{width:14px;height:14px}
 }
 </style>
 </head>
@@ -8978,7 +9212,7 @@ async function _limpiarFotosBase64Manual(){
 }
 
 function _gmChangelogRaw(){
-  return 'v16.44: Pedidos y Envíos. (1) NUEVO Historial de notas: cada vez que cambia la nota de un pedido, Supabase guarda la nota anterior, la nueva, la fecha y quién la cambió (tabla pedidos_notas_historial, trigger trg_pedidos_notas_historial; solo lectura para los usuarios y nunca bloquea el guardado). Se ve junto a los cambios de estado al final del detalle del pedido («Historial del pedido») y en Reportes → Pedidos (filtro «Solo cambios de nota»). Empieza el 30/11/2026; los cambios anteriores no se pueden recuperar. (2) FIX Envíos: al vincular un pedido, el contenido solo copiaba los 3 primeros productos (ej. PED-0319 sin la pijama de mascota, PED-0318 sin la talla XXLC); ahora copia todos, y el campo Contenido es un cuadro de varias líneas. (3) NUEVO Envíos: botón «Guardar e imprimir», que guarda el envío y abre la etiqueta de una vez. \nv16.43: NUEVO (Reportes → Textiles) «Pedido al proveedor»: arma el texto del pedido de pijamas con tu formato (Pedido N.8, un bloque por franela y por mono con las tallas en orden: meses, niños, dama y caballero). Se puede editar antes de copiar o imprimir (por ejemplo, las medidas de las mascotas). Al pasar a producción se guarda con su número en el historial y el número sube solo. En ese texto «Bota ancha» sale como «bota recta»; en el sistema no se cambia nada.'+'\n'+
+  return 'v16.46: FIX SINCRONIZACIÓN — una PC con Pedidos abierto por horas dejaba de ver los pedidos que cargaban otros. Causa: la conexión en tiempo real (Realtime) se corta sola (la PC se suspende, el wifi parpadea, el navegador duerme la pestaña o vence el token de sesión); nadie volvía a abrir los canales y lo que pasó mientras estuvo cortada nunca se pedía de nuevo. Ahora hay un vigía: (1) con la app visible revisa cada minuto, sin usar internet, que la conexión siga abierta; si se cayó, renueva la sesión, reabre los canales y trae de Supabase solo las tablas que cambian a menudo (pedidos, envíos, ventas, caja, clientes, cotizaciones y cuentas por pagar). Si un canal avisa que se cayó, se reabre en segundos (5 s, 10 s, 20 s… hasta 1 min). Cada 10 min hace además esa misma puesta al día como red de seguridad. (2) Al volver a la app (encender la pantalla, volver a la pestaña o recuperar internet) se pone al día una vez. (3) Batería: con la app oculta (pantalla apagada, otra app, ventana minimizada) no corre ningún temporizador del vigía, y a los 2 min se cierra la conexión en tiempo real; se reabre sola al volver. (4) Si hay una ventana abierta (por ejemplo editando un pedido) la puesta al día espera a que se cierre, para no cambiar los datos debajo del formulario. Primero se sube lo pendiente de este dispositivo y después se trae lo nuevo. Solo se vuelve a dibujar la pantalla si algo cambió. (5) El botón «Sincronizar» ahora también refresca el módulo que tienes abierto (antes solo actualizaba los datos y el Dashboard). \nv16.45: DISEÑO — KPIs iguales en todo el sistema, con el estilo de Pedidos. (1) Envíos, Cuentas por pagar, Inventario, Finanzas (resumen, Cuentas por cobrar, Flujo, Cambiario y Balance), Caja, Ventas y todas las pestañas de Reportes usan ahora la misma tarjeta compacta de Pedidos: ícono con fondo de color a la izquierda, nombre arriba y número abajo. Las tarjetas que traen detalle (por ejemplo Finanzas: «Margen 45%», «12 pedidos · 8 clientes») lo muestran en una tercera línea pequeña debajo del número. (2) En el celular ya no se apila una tarjeta por fila: van 2 por fila (la última ocupa todo el ancho si queda sola); Envíos va 3 por fila como Pedidos. (3) Íconos: los que no tenían fondo de color (Reportes → Ventas, Caja «Ingresos hoy», Inventario «Valor en stock», Pedidos «Entregar hoy») ahora lo tienen; Reportes → Bambalinas y Textiles pasan de tarjetas sin ícono al mismo KPI con ícono. (4) FIX Inventario: la tarjeta «Alertas de stock» mostraba dos comillas sueltas en vez del ícono; ahora muestra una alerta (ámbar) o un check (verde). (5) Si un monto largo no cabe en su tarjeta (ej. «Bs 239.919,97» en el celular), la letra se achica sola lo justo para verse completo; antes algunos valores tenían un tamaño fijo más chico escrito a mano. No cambia ningún cálculo. \nv16.44: Pedidos y Envíos. (1) NUEVO Historial de notas: cada vez que cambia la nota de un pedido, Supabase guarda la nota anterior, la nueva, la fecha y quién la cambió (tabla pedidos_notas_historial, trigger trg_pedidos_notas_historial; solo lectura para los usuarios y nunca bloquea el guardado). Se ve junto a los cambios de estado al final del detalle del pedido («Historial del pedido») y en Reportes → Pedidos (filtro «Solo cambios de nota»). Empieza el 30/11/2026; los cambios anteriores no se pueden recuperar. (2) FIX Envíos: al vincular un pedido, el contenido solo copiaba los 3 primeros productos (ej. PED-0319 sin la pijama de mascota, PED-0318 sin la talla XXLC); ahora copia todos, y el campo Contenido es un cuadro de varias líneas. (3) NUEVO Envíos: botón «Guardar e imprimir», que guarda el envío y abre la etiqueta de una vez. \nv16.43: NUEVO (Reportes → Textiles) «Pedido al proveedor»: arma el texto del pedido de pijamas con tu formato (Pedido N.8, un bloque por franela y por mono con las tallas en orden: meses, niños, dama y caballero). Se puede editar antes de copiar o imprimir (por ejemplo, las medidas de las mascotas). Al pasar a producción se guarda con su número en el historial y el número sube solo. En ese texto «Bota ancha» sale como «bota recta»; en el sistema no se cambia nada.'+'\n'+
   'v16.42: NUEVO (Pedidos) Cada cambio de estado pide confirmación antes de guardarse, tanto en el selector del detalle como en el menú ⋮ de la lista. NUEVO (Reportes → Pedidos y detalle del pedido) Historial de cambios de estado: fecha y hora, de qué estado a cuál y quién lo hizo. Lo graba la base de datos automáticamente desde cualquier dispositivo, así que no se puede saltar ni editar.'+'\n'+
   'v16.41: FIX (Cobros y entregas) «Cobrar y entregar», la entrega simple, la entrega masiva y los cobros de pedidos desde Ventas, POS y Caja ahora esperan a que la nube confirme el pedido ANTES de registrar Caja y Venta: si no hay conexión o falla, no se registra nada y sale un aviso (antes podía quedar el dinero en Caja y el pedido sin el pago o sin entregar). FIX (Pedidos) Un dispositivo con una copia atrasada ya no puede devolver a otro estado un pedido entregado ni borrarle pagos: se carga la versión de la nube y se avisa. AJUSTE (Ventas/Caja) Cada venta de abono o pago restante queda enlazada a su pedido también en la base de datos, y el movimiento de Caja muestra el número de pedido. NUEVO (Dashboard) Alerta «pedido(s) con cobro descuadrado»: lista los pedidos de los últimos 30 días donde Caja y los pagos del pedido no coinciden, o que tienen el pago final y no están entregados.'+'\n'+
   'v16.40: AJUSTE (Pedidos \u2192 Imprimir) En la lista impresa de pedidos (seleccionados, filtrados, por rango o por estado) y en el detalle de los KPI de Pedidos, la talla, color, estampado y caracter\u00edstica de cada producto se ven en rosa, igual que en la tarjeta del pedido. NUEVO (Conflictos de sincronizaci\u00f3n) Cuando un pedido queda con datos distintos entre el dispositivo y Supabase, ahora sale una alerta en pantalla (en cualquier m\u00f3dulo) con los n\u00fameros de pedido y un bot\u00f3n \u00abRevisar\u00bb que lleva a la tarjeta Conflictos de sincronizaci\u00f3n de Configuraci\u00f3n. Sale una vez por cada conflicto nuevo; si se resuelve y el pedido vuelve a tener conflicto, avisa otra vez. Quien no tiene acceso a Configuraci\u00f3n ve el aviso sin el bot\u00f3n, con la indicaci\u00f3n de avisar al administrador. AJUSTE (Configuraci\u00f3n \u2192 Tasas) Al tocar \u00abActualizar ahora\u00bb el resultado tambi\u00e9n sale como aviso en pantalla.\n' +
@@ -15795,7 +16029,7 @@ function renderKpisVentas(){
   const wrap=qs('#ven-kpis'); if(!wrap) return;
   wrap.innerHTML=`
     <div class="kpi c-pink"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#FBEAF0"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#993556" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></div></div><div class="kpi-lbl">Ventas hoy</div><div class="kpi-val">${hoyV.length}</div><div class="kpi-sub">transacciones</div></div>
-    <div class="kpi c-green"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#EAF3DE"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3B6D11" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg></div></div><div class="kpi-lbl">Ingresos hoy</div><div class="kpi-val" style="font-size:13px">${totalLabel}</div><div class="kpi-sub">total cobrado</div></div>
+    <div class="kpi c-green"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#EAF3DE"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3B6D11" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg></div></div><div class="kpi-lbl">Ingresos hoy</div><div class="kpi-val" style="">${totalLabel}</div><div class="kpi-sub">total cobrado</div></div>
     <div class="kpi c-purple"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#EEEDFE"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#534AB7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/></svg></div></div><div class="kpi-lbl">Utilidad hoy</div><div class="kpi-val" style="">${euro(utilHoy)}</div><div class="kpi-sub">ganancia neta</div></div>
     <div class="kpi c-amber"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#FAEEDA"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#854F0B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1z"/><line x1="9" y1="9" x2="15" y2="9"/><line x1="9" y1="13" x2="15" y2="13"/></svg></div></div><div class="kpi-lbl">Total ventas</div><div class="kpi-val">${all.filter(v=>v.estado!=='anulada').length}</div><div class="kpi-sub">historial</div></div>`;
 }
@@ -16564,7 +16798,7 @@ function renderKpisCaja(fil, INGRESOS){
   const utilHoy=venHoy.reduce((a,v)=>a+(v.utilidad||0),0);
   const fmt=n=>Number(n||0).toFixed(2).replace('.',',');
   wrap.innerHTML=`
-    <div class="kpi green"><div class="kpi-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/></svg></div><div class="kpi-lbl">Ingresos hoy</div><div class="kpi-val" style="">Bs ${fmt(ingBs)}</div><div class="kpi-sub">${ingUsd>0?'$ '+fmt(ingUsd)+' USD':'entradas del día'}</div></div>
+    <div class="kpi green"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#EAF3DE"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3B6D11" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/></svg></div></div><div class="kpi-lbl">Ingresos hoy</div><div class="kpi-val" style="">Bs ${fmt(ingBs)}</div><div class="kpi-sub">${ingUsd>0?'$ '+fmt(ingUsd)+' USD':'entradas del día'}</div></div>
     <div class="kpi c-red"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#FCEBEB"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#A32D2D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg></div></div><div class="kpi-lbl">Egresos hoy</div><div class="kpi-val" style="">Bs ${fmt(gasBs)}</div><div class="kpi-sub">${gasUsd>0?'$ '+fmt(gasUsd)+' USD':'salidas del día'}</div></div>
     <div class="kpi c-purple"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#EEEDFE"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#534AB7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="9" y1="18" x2="15" y2="18"/><line x1="10" y1="22" x2="14" y2="22"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg></div></div><div class="kpi-lbl">Utilidad ventas</div><div class="kpi-val" style="">${euro(utilHoy)}</div><div class="kpi-sub">ganancia neta hoy</div></div>
     <div class="kpi c-blue"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#E6F1FB"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#185FA5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div></div><div class="kpi-lbl">Mov. en período</div><div class="kpi-val">${fil.length}</div><div class="kpi-sub">registros</div></div>`;
@@ -18391,7 +18625,7 @@ function renderKpisPedidos(){
     <div class="kpi c-blue" style="cursor:pointer" onclick="mostrarKpiDetalle('produccion','En producción')"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#E6F1FB"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#185FA5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div></div><div class="kpi-lbl">En producción</div><div class="kpi-val">${pedProd.length}</div><div class="kpi-sub">en proceso</div></div>
     <div class="kpi" style="cursor:pointer;--kpi-accent:#8b5cf6" onclick="mostrarKpiDetalle('impresion','Impresión')"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#ede9fe"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#7c3aed" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></div></div><div class="kpi-lbl">Impresión</div><div class="kpi-val">${pedImpr.length}</div><div class="kpi-sub">imprimiendo</div></div>
     <div class="kpi c-teal" style="cursor:pointer" onclick="mostrarKpiDetalle('listo','Listos')"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#E1F5EE"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#0F6E56" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div></div><div class="kpi-lbl">Listos</div><div class="kpi-val">${pedListo.length}</div><div class="kpi-sub">para entregar</div></div>
-    <div class="kpi pink" style="cursor:pointer" onclick="mostrarKpiDetalle('entrega_hoy','Entregar hoy')"><div class="kpi-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div><div class="kpi-lbl">Entregar hoy</div><div class="kpi-val">${pedHoyEnt.length}</div><div class="kpi-sub">${pedHoyEnt.length===1?'pedido':'pedidos'}</div></div>`;
+    <div class="kpi pink" style="cursor:pointer" onclick="mostrarKpiDetalle('entrega_hoy','Entregar hoy')"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#FBEAF0"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#993556" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div></div><div class="kpi-lbl">Entregar hoy</div><div class="kpi-val">${pedHoyEnt.length}</div><div class="kpi-sub">${pedHoyEnt.length===1?'pedido':'pedidos'}</div></div>`;
 }
 
 function mostrarKpiDetalle(grupo, titulo){
@@ -20639,8 +20873,8 @@ function renderKpisInsumos(){
   const valorTotal=all.reduce((a,i)=>a+(stockTotal(i))*(i.costo_ref||0),0);
   w.innerHTML=`
     <div class="kpi c-pink"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#FBEAF0"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#993556" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M9 3v7l-4 9h14L15 10V3"/><line x1="6" y1="14" x2="18" y2="14"/></svg></div></div><div class="kpi-lbl">Total insumos</div><div class="kpi-val">${totalItems}</div><div class="kpi-sub">registrados</div></div>
-    <div class="kpi ${alertas?'warn':'green'}"><div class="kpi-ico">''</div><div class="kpi-lbl">Alertas de stock</div><div class="kpi-val">${alertas}</div><div class="kpi-sub">${alertas?'requieren reposición':'todo en orden'}</div></div>
-    <div class="kpi blue"><div class="kpi-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg></div><div class="kpi-lbl">Valor en stock</div><div class="kpi-val" style="font-size:16px">${euro(valorTotal)}</div><div class="kpi-sub">costo referencial</div></div>
+    <div class="kpi ${alertas?'warn':'green'}"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:${alertas?'#FAEEDA':'#EAF3DE'}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="${alertas?'#854F0B':'#3B6D11'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${alertas?'<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>':'<polyline points="20 6 9 17 4 12"/>'}</svg></div></div><div class="kpi-lbl">Alertas de stock</div><div class="kpi-val">${alertas}</div><div class="kpi-sub">${alertas?'requieren reposición':'todo en orden'}</div></div>
+    <div class="kpi blue"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#E6F1FB"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#185FA5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg></div></div><div class="kpi-lbl">Valor en stock</div><div class="kpi-val" style="">${euro(valorTotal)}</div><div class="kpi-sub">costo referencial</div></div>
     <div class="kpi c-amber"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#FAEEDA"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#854F0B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg></div></div><div class="kpi-lbl">Movimientos</div><div class="kpi-val">${loadIMov().filter(m=>{const ins=loadIns().find(i=>i.id===m.item_id); return !!ins;}).length}</div><div class="kpi-sub">histórico</div></div>`;
 }
 
@@ -21986,14 +22220,11 @@ function renderRepBambalinas(){
 
   const kpiWrap=qs('#rep-bamb-kpis');
   if(kpiWrap) kpiWrap.innerHTML=[
-    {label:'Unidades vendidas',val:totalUnids,color:'var(--brand)'},
-    {label:'Ingresos USD',val:fmtUsd(totalIng),color:'#0F6E56'},
-    {label:'Variante más vendida',val:top?`${esc(top.color||top.nombre)}${top.caract?' · '+esc(top.caract):''}`:'-',color:'#7C3AED',small:true},
-    {label:'Stock crítico / agotado',val:`${criticas} / ${agotadas}`,color:agotadas>0?'#dc2626':'#f59e0b'}
-  ].map(k=>`<div class="card" style="text-align:center;padding:12px 8px">
-    <div style="font-size:11px;color:var(--muted);margin-bottom:4px">${k.label}</div>
-    <div style="font-size:${k.small?'13':'18'}px;font-weight:700;color:${k.color}">${k.val}</div>
-  </div>`).join('');
+    {label:'Unidades vendidas',val:totalUnids,color:'#993556',bg:'#FBEAF0',fg:'#993556',ico:'M12 2l9 4.5v11L12 22 3 17.5V6.5L12 2z'},
+    {label:'Ingresos USD',val:fmtUsd(totalIng),color:'#0F6E56',bg:'#E1F5EE',fg:'#0F6E56',ico:'M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6'},
+    {label:'Variante más vendida',val:top?`${esc(top.color||top.nombre)}${top.caract?' · '+esc(top.caract):''}`:'-',color:'#534AB7',bg:'#EEEDFE',fg:'#534AB7',small:true,ico:'M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z'},
+    {label:'Stock crítico / agotado',val:`${criticas} / ${agotadas}`,color:agotadas>0?'#A32D2D':'#854F0B',bg:agotadas>0?'#FCEBEB':'#FAEEDA',fg:agotadas>0?'#A32D2D':'#854F0B',ico:'M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01'}
+  ].map(k=>`<div class="kpi"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:${k.bg}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="${k.fg}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${k.ico}"/></svg></div></div><div class="kpi-lbl">${k.label}</div><div class="kpi-val${k.small?' kpi-val-txt':''}" style="color:${k.color}">${k.val}</div></div>`).join('');
 
   const pill=(txt,bg,fg)=>`<span style="background:${bg};color:${fg};font-size:11px;padding:1px 8px;border-radius:999px;font-weight:600;white-space:nowrap">${txt}</span>`;
   const varTxt=(color,caract,caja)=>[color,caract,caja?'Con caja':''].filter(Boolean).map(esc).join(' · ');
@@ -22200,14 +22431,11 @@ function renderRepTextiles(){
 
   const kpiWrap=qs('#rep-tex-kpis');
   if(kpiWrap) kpiWrap.innerHTML=[
-    {label:'Unidades vendidas',val:totalUnids,color:'var(--brand)',ico:'M12 2l9 4.5v11L12 22 3 17.5V6.5L12 2z'},
-    {label:'Ingresos USD',val:'$'+round2(totalIngresos).toFixed(2).replace('.',','),color:'#0F6E56',ico:'M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6'},
-    {label:'Variante más vendida',val:top?`${tallaVisible(top.talla)} · ${top.color}${top.caract?' · '+top.caract:''}`:'-',color:'#7C3AED',small:true,ico:'M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z'},
-    {label:'Stock crítico / agotado',val:`${stockCritico} / ${stockAgotado}`,color:stockAgotado>0?'#dc2626':'#f59e0b',ico:'M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z'},
-  ].map(k=>`<div class="card" style="text-align:center;padding:12px 8px">
-    <div style="font-size:11px;color:var(--muted);margin-bottom:4px">${k.label}</div>
-    <div style="font-size:${k.small?'13':'18'}px;font-weight:700;color:${k.color}">${k.val}</div>
-  </div>`).join('');
+    {label:'Unidades vendidas',val:totalUnids,color:'#993556',bg:'#FBEAF0',fg:'#993556',ico:'M12 2l9 4.5v11L12 22 3 17.5V6.5L12 2z'},
+    {label:'Ingresos USD',val:'$'+round2(totalIngresos).toFixed(2).replace('.',','),color:'#0F6E56',bg:'#E1F5EE',fg:'#0F6E56',ico:'M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6'},
+    {label:'Variante más vendida',val:top?`${esc(tallaVisible(top.talla))} · ${esc(top.color)}${top.caract?' · '+esc(top.caract):''}`:'-',color:'#534AB7',bg:'#EEEDFE',fg:'#534AB7',small:true,ico:'M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z'},
+    {label:'Stock crítico / agotado',val:`${stockCritico} / ${stockAgotado}`,color:stockAgotado>0?'#A32D2D':'#854F0B',bg:stockAgotado>0?'#FCEBEB':'#FAEEDA',fg:stockAgotado>0?'#A32D2D':'#854F0B',ico:'M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01'},
+  ].map(k=>`<div class="kpi"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:${k.bg}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="${k.fg}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${k.ico}"/></svg></div></div><div class="kpi-lbl">${k.label}</div><div class="kpi-val${k.small?' kpi-val-txt':''}" style="color:${k.color}">${k.val}</div></div>`).join('');
 
   // ── Tabla ventas ──
   const tbody=qs('#rep-tex-ventas-body');
@@ -22926,27 +23154,27 @@ function renderRepKpis(){
   const wrap = qs('#rep-kpis'); if(!wrap) return;
   wrap.innerHTML = `
     <div class="kpi pink">
-      <div class="kpi-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></div>
+      <div class="kpi-ico"><div class="kpi-ico-pill" style="background:#FBEAF0"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#993556" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></div></div>
       <div class="kpi-lbl">Ventas USD</div>
       <div class="kpi-val">${euro(totalVen)}</div>
       <div class="kpi-sub">${ven.length} ventas${venAnul.length?' · '+venAnul.length+' anuladas':''}</div>
     </div>
     <div class="kpi green">
-      <div class="kpi-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/></svg></div>
+      <div class="kpi-ico"><div class="kpi-ico-pill" style="background:#EAF3DE"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3B6D11" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/></svg></div></div>
       <div class="kpi-lbl">Utilidad neta</div>
       <div class="kpi-val">${euro(totalUtil)}</div>
       <div class="kpi-sub">${totalVen>0?((totalUtil/totalVen)*100).toFixed(1):0}% margen · ${euro(ticketProm)} ticket</div>
     </div>
     <div class="kpi blue">
-      <div class="kpi-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg></div>
+      <div class="kpi-ico"><div class="kpi-ico-pill" style="background:#E6F1FB"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#185FA5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg></div></div>
       <div class="kpi-lbl">Pedidos</div>
       <div class="kpi-val">${pedActivos.length}</div>
       <div class="kpi-sub">${euro(pedPorCobrar)} por cobrar</div>
     </div>
     <div class="kpi warn">
-      <div class="kpi-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+      <div class="kpi-ico"><div class="kpi-ico-pill" style="background:#FAEEDA"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#854F0B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div></div>
       <div class="kpi-lbl">Equivalente en Bs</div>
-      <div class="kpi-val" style="font-size:15px">Bs ${bcvR>0?fmtBs(totalVenBs):'—'}</div>
+      <div class="kpi-val" style="">Bs ${bcvR>0?fmtBs(totalVenBs):'—'}</div>
       <div class="kpi-sub">${bcvR>0?`${euro(totalVenBsOnly)} en Bs · ${euro(totalVenUsdOnly)} en USD`:'Configure tasa BCV'}</div>
     </div>`;
 }
@@ -23261,9 +23489,9 @@ function renderRepPedidos(){
   const kwp = qs('#rep-ped-kpis');
   if(kwp) kwp.innerHTML = `
     <div class="kpi c-pink"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#FBEAF0"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#993556" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg></div></div><div class="kpi-lbl">Total pedidos</div><div class="kpi-val">${all.length}</div><div class="kpi-sub">en período</div></div>
-    <div class="kpi c-green"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#EAF3DE"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3B6D11" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg></div></div><div class="kpi-lbl">Facturado</div><div class="kpi-val" style="font-size:16px">${euro(totalFact)}</div><div class="kpi-sub">${euro(ticketPed)} ticket prom.</div></div>
-    <div class="kpi c-teal"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#E1F5EE"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#0F6E56" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div></div><div class="kpi-lbl">Cobrado</div><div class="kpi-val" style="font-size:16px">${euro(totalPagado)}</div><div class="kpi-sub">${totalFact>0?((totalPagado/totalFact)*100).toFixed(0):0}% del total</div></div>
-    <div class="kpi c-red"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#FEE2E2"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#B91C1C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div></div><div class="kpi-lbl">Por cobrar</div><div class="kpi-val" style="font-size:16px">${euro(totalPorCobrar)}</div><div class="kpi-sub">${bcvR>0?'Bs '+fmtBs(usdToBs(totalPorCobrar,bcvR)):''} ${totalPend} pedidos</div></div>
+    <div class="kpi c-green"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#EAF3DE"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3B6D11" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg></div></div><div class="kpi-lbl">Facturado</div><div class="kpi-val" style="">${euro(totalFact)}</div><div class="kpi-sub">${euro(ticketPed)} ticket prom.</div></div>
+    <div class="kpi c-teal"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#E1F5EE"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#0F6E56" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div></div><div class="kpi-lbl">Cobrado</div><div class="kpi-val" style="">${euro(totalPagado)}</div><div class="kpi-sub">${totalFact>0?((totalPagado/totalFact)*100).toFixed(0):0}% del total</div></div>
+    <div class="kpi c-red"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#FEE2E2"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#B91C1C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div></div><div class="kpi-lbl">Por cobrar</div><div class="kpi-val" style="">${euro(totalPorCobrar)}</div><div class="kpi-sub">${bcvR>0?'Bs '+fmtBs(usdToBs(totalPorCobrar,bcvR)):''} ${totalPend} pedidos</div></div>
     <div class="kpi c-amber"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#FAEEDA"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#854F0B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div></div><div class="kpi-lbl">Pendientes</div><div class="kpi-val">${totalPend}</div><div class="kpi-sub">pedidos activos (global)</div></div>`;
 
   // Por estado
@@ -23429,7 +23657,7 @@ function renderRepClientes(){
     <div class="kpi c-blue"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#E6F1FB"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#185FA5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div></div><div class="kpi-lbl">Clientes activos</div><div class="kpi-val">${totalCli}</div><div class="kpi-sub">en el período</div></div>
     <div class="kpi c-green"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#EAF3DE"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3B6D11" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg></div></div><div class="kpi-lbl">Clientes nuevos</div><div class="kpi-val">${totalNuevos}</div><div class="kpi-sub">primera compra en período</div></div>
     <div class="kpi c-teal"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#E1F5EE"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#0F6E56" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></div></div><div class="kpi-lbl">Recurrentes</div><div class="kpi-val">${totalRecurrentes}</div><div class="kpi-sub">ya compraron antes</div></div>
-    <div class="kpi c-amber"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#FAEEDA"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#854F0B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div></div><div class="kpi-lbl">Ticket promedio</div><div class="kpi-val" style="font-size:15px">${euro(ticketCli)}</div><div class="kpi-sub">por cliente</div></div>`;
+    <div class="kpi c-amber"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#FAEEDA"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#854F0B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div></div><div class="kpi-lbl">Ticket promedio</div><div class="kpi-val" style="">${euro(ticketCli)}</div><div class="kpi-sub">por cliente</div></div>`;
 
   // Top clientes
   const topClis = Object.values(byCli).sort((a,b)=>(b.total+b.totalPed)-(a.total+a.totalPed)).slice(0,10);
@@ -23513,10 +23741,10 @@ function renderRepCaja(){
 
   const kpiCaja = qs('#rep-caja-kpis');
   if(kpiCaja) kpiCaja.innerHTML = `
-    <div class="kpi c-green"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#EAF3DE"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3B6D11" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div></div><div class="kpi-lbl">Ingresos</div><div class="kpi-val" style="font-size:15px">${euro(ingUsd)}</div><div class="kpi-sub">${fmtBsR(ingBs)} · ${nIng} mov.</div></div>
-    <div class="kpi c-red"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#FCEBEB"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#A32D2D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg></div></div><div class="kpi-lbl">Gastos</div><div class="kpi-val" style="font-size:15px">${euro(gasUsd)}</div><div class="kpi-sub">${fmtBsR(gasBs)} · ${nGas} mov.</div></div>
-    <div class="kpi ${saldoUsd>=0?'c-teal':'c-amber'}"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:${saldoUsd>=0?'#E1F5EE':'#FAEEDA'}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="${saldoUsd>=0?'#0F6E56':'#854F0B'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div></div><div class="kpi-lbl">Saldo USD</div><div class="kpi-val" style="font-size:16px;color:${saldoUsd>=0?'var(--ok)':'var(--danger)'}">${euro(saldoUsd)}</div><div class="kpi-sub">${saldoUsd>=0?'Superávit':'Déficit'}</div></div>
-    <div class="kpi ${saldoBs>=0?'c-teal':'c-amber'}"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:${saldoBs>=0?'#E1F5EE':'#FAEEDA'}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="${saldoBs>=0?'#0F6E56':'#854F0B'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div></div><div class="kpi-lbl">Saldo Bs</div><div class="kpi-val" style="font-size:16px;color:${saldoBs>=0?'var(--ok)':'var(--danger)'}">${fmtBsR(saldoBs)}</div><div class="kpi-sub">${movs.length} movimientos</div></div>`;
+    <div class="kpi c-green"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#EAF3DE"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3B6D11" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div></div><div class="kpi-lbl">Ingresos</div><div class="kpi-val" style="">${euro(ingUsd)}</div><div class="kpi-sub">${fmtBsR(ingBs)} · ${nIng} mov.</div></div>
+    <div class="kpi c-red"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#FCEBEB"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#A32D2D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg></div></div><div class="kpi-lbl">Gastos</div><div class="kpi-val" style="">${euro(gasUsd)}</div><div class="kpi-sub">${fmtBsR(gasBs)} · ${nGas} mov.</div></div>
+    <div class="kpi ${saldoUsd>=0?'c-teal':'c-amber'}"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:${saldoUsd>=0?'#E1F5EE':'#FAEEDA'}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="${saldoUsd>=0?'#0F6E56':'#854F0B'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div></div><div class="kpi-lbl">Saldo USD</div><div class="kpi-val" style="color:${saldoUsd>=0?'var(--ok)':'var(--danger)'}">${euro(saldoUsd)}</div><div class="kpi-sub">${saldoUsd>=0?'Superávit':'Déficit'}</div></div>
+    <div class="kpi ${saldoBs>=0?'c-teal':'c-amber'}"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:${saldoBs>=0?'#E1F5EE':'#FAEEDA'}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="${saldoBs>=0?'#0F6E56':'#854F0B'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div></div><div class="kpi-lbl">Saldo Bs</div><div class="kpi-val" style="color:${saldoBs>=0?'var(--ok)':'var(--danger)'}">${fmtBsR(saldoBs)}</div><div class="kpi-sub">${movs.length} movimientos</div></div>`;
 
   // Balance por día — separado Bs y USD, graficar equivalente USD para comparar
   const bcvR = getTasaBCV();
@@ -26223,6 +26451,62 @@ function renderDashFinanzas(){
   if(dFluSub) dFluSub.textContent = proyectado < 0 ? '⚠ déficit en 15d' : 'en 15 días';
 }
 
+
+/* ═══ v16.45: KPIs — si un número no cabe en su tarjeta (ej. «Bs 239.919,97» en el
+   celular), se achica la letra lo justo para que se vea completo, nunca se corta.
+   Revisa cuando cambian las tarjetas, al rotar el celular y al abrir una pestaña. */
+(function(){
+  const MIN = 11;
+  function fitVal(el){
+    if(el.classList.contains('kpi-val-txt')) return;
+    el.removeAttribute('data-fit');
+    el.style.removeProperty('--kpi-fit');
+    if(!el.clientWidth) return;                       // pestaña oculta: se revisa al mostrarse
+    if(el.scrollWidth <= el.clientWidth + 1) return;
+    let fs = parseFloat(getComputedStyle(el).fontSize) || 16;
+    el.setAttribute('data-fit','');
+    while(fs > MIN && el.scrollWidth > el.clientWidth + 1){
+      fs -= 0.5;
+      el.style.setProperty('--kpi-fit', fs + 'px');
+    }
+  }
+  function fitIn(root){
+    try{ (root || document).querySelectorAll('.kpi > .kpi-val').forEach(fitVal); }catch(e){}
+  }
+  window.gmKpiFit = fitIn;
+  let raf = 0;
+  const pend = new Set();
+  function programar(root){
+    pend.add(root || document);
+    if(raf) return;
+    raf = requestAnimationFrame(()=>{
+      raf = 0;
+      const lista = pend.has(document) ? [document] : Array.from(pend);
+      pend.clear();
+      lista.forEach(fitIn);
+    });
+  }
+  function iniciar(){
+    const grids = Array.from(document.querySelectorAll('[id$="-kpis"], [id^="inv-kpis"], #fin-cxc-aging'));
+    if('ResizeObserver' in window){
+      const ro = new ResizeObserver(ents => ents.forEach(e => programar(e.target)));
+      grids.forEach(g => ro.observe(g));
+    }
+    const mo = new MutationObserver(muts => {
+      for(const m of muts){
+        const t = m.target;
+        if(t && t.nodeType === 1 && (t.closest('.kpi') || t.querySelector(':scope > .kpi'))) programar(t.closest('.grid') || t);
+      }
+    });
+    mo.observe(document.body, { childList:true, subtree:true });
+    window.addEventListener('resize', () => programar(document));
+    if(document.fonts && document.fonts.ready) document.fonts.ready.then(() => programar(document));
+    programar(document);
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
+  else iniciar();
+})();
+
 </script>
 
 <!-- ══ MODAL: Insumo ══ -->
@@ -27306,7 +27590,7 @@ window.addEventListener('popstate',e=>{
   const btnCheck = document.getElementById('btn_pwa_check_updates');
   const btnApply = document.getElementById('btn_pwa_apply_update');
   const statusEl = document.getElementById('pwa_update_status');
-  const APP_VERSION = 'v16_44';
+  const APP_VERSION = 'v16_46';
 
   function setStatus(t){ if(statusEl) statusEl.textContent = t; }
   function hasSW(){ return ('serviceWorker' in navigator); }
