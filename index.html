@@ -3713,6 +3713,55 @@ body.dark #m-pedido #mp_cli_sel .list-item{background:var(--fill)!important}
 /* ═══ v16.22 · Ventas: productos dentro de una tarjeta con su propio scroll (como antes) ═══ */
 #view-ventas .pos-prod-grid{grid-auto-rows:1fr}
 #pos_textil_picker{scroll-margin-top:76px}
+/* v16.48: pila de variantes (Ventas y Pedidos) */
+.var-pila{flex-shrink:0;margin:4px 0 0}
+.var-pila-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.var-pila-tit{font-size:11px;font-weight:600;color:var(--muted)}
+.var-todas{display:none;border:none;background:var(--brand2);color:#fff;border-radius:8px;font-size:11px;font-weight:600;padding:5px 10px;cursor:pointer;flex-shrink:0}
+.var-fila{border-left:2px solid var(--brand);padding:8px 8px 6px 12px;background:var(--bg);border-radius:0 10px 10px 0;margin-bottom:6px}
+.var-fila.var-err{border-left-color:var(--danger-ink,#c0392b)}
+.var-fila-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.var-fila-tit{font-size:12px;font-weight:600;color:var(--text,inherit);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.var-fila-acc{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.var-omitir{border:none;background:none;font-size:11px;color:var(--muted);cursor:pointer;text-decoration:underline;padding:0}
+.var-x{width:24px;height:24px;border-radius:50%;border:1px solid var(--border);background:var(--card,#fff);color:var(--danger-ink,#c0392b);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;font-size:13px;line-height:1}
+.var-x:hover{background:rgba(192,57,43,.1)}
+.var-fila-campos{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end}
+.var-fila-campos > div{flex:1;min-width:80px}
+.var-fila-campos label{font-size:11px}
+.var-fila-campos select{font-size:12px;padding:5px 6px;width:100%}
+.var-add{flex-shrink:0;padding:6px 14px;background:var(--brand);color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer}
+.var-fila-msg{font-size:11px;color:var(--danger-ink,#c0392b);margin-top:4px}
+.var-fila-msg:empty{display:none}
+/* v16.48: miniatura en el buscador de productos del pedido */
+.mp-res-mini{width:38px;height:38px;border-radius:8px;object-fit:cover;flex-shrink:0;background-color:var(--bg);border:1px solid var(--border)}
+.mp-res-mini-ph{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b9a3b0' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 8l-9-5-9 5v8l9 5 9-5V8z'/%3E%3Cpolyline points='3.27 6.96 12 12.01 20.73 6.96'/%3E%3C/svg%3E") center/20px no-repeat}
+/* v16.48: barra «Aplicar a todas» — en pantalla grande va en una línea; en el celular es un botón que se despliega */
+.var-aplicar{display:none;background:rgba(234,141,185,.14);border-radius:10px;padding:8px 10px;margin-bottom:8px;color:var(--brand2)}
+.var-aplicar.on{display:block}
+.var-aplicar-tg{display:none;width:100%;border:none;background:none;color:var(--brand2);font-size:12px;font-weight:600;padding:2px 0;cursor:pointer;justify-content:space-between;align-items:center}
+.var-aplicar-body{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.var-aplicar-lbl{font-size:12px;font-weight:600;padding-bottom:7px;white-space:nowrap}
+.var-aplicar-f{flex:1;min-width:110px}
+.var-aplicar-f label{font-size:11px;color:var(--brand2)}
+.var-aplicar-f select{font-size:12px;padding:5px 6px;width:100%}
+.var-aplicar-btns{display:flex;gap:6px}
+.var-aplicar-btn{border:1px solid var(--brand-light);background:var(--card);color:var(--brand2);border-radius:8px;font-size:11px;font-weight:600;padding:6px 10px;cursor:pointer}
+.var-aplicar-listo{display:none}
+@media(max-width:700px){
+  .var-aplicar-tg{display:flex}
+  .var-aplicar-lbl{display:none}
+  .var-aplicar-body{display:none;margin-top:8px}
+  .var-aplicar.abierto .var-aplicar-body{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .var-aplicar-f{min-width:0}
+  .var-aplicar-f.ancho{grid-column:1/-1}
+  .var-aplicar-btns{grid-column:1/-1;justify-content:space-between}
+  .var-aplicar-listo{display:inline-block}
+  /* filas en el celular: 2 campos por línea y «＋ Agregar» a lo ancho */
+  .var-fila-campos{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .var-fila-campos > div{min-width:0!important}
+  .var-add{grid-column:1/-1;padding:8px 14px}
+}
 @media(max-width:900px){
   #view-ventas .pos-productos-area{flex:none;max-height:52vh!important;max-height:52dvh!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--card);border-radius:22px;padding:10px}
 }
@@ -5992,33 +6041,23 @@ body.dark .kpi-ico>svg{background:rgba(255,255,255,.08);color:#e5e7eb}
                   <option value="detal">Solo al detal</option><option value="mayor">Solo al mayor</option>
                 </select>
               </div>
-              <!-- Panel de variante textil POS -->
-              <div id="pos_textil_picker" style="display:none;border-left:2px solid var(--brand);padding:8px 0 4px 12px;margin:4px 0 0;background:var(--bg2);border-radius:10px;flex-shrink:0">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;padding-right:8px">
-                  <div style="font-size:11px;font-weight:600;color:var(--muted)" id="pos_textil_picker_titulo">Selecciona variante</div>
-                  <button type="button" onclick="posAgregarSinVariante()" style="border:none;background:none;font-size:11px;color:var(--muted);cursor:pointer;text-decoration:underline;padding:0">Omitir</button>
+              <!-- v16.48: Pila de variantes POS — una fila por cada vez que tocas el producto -->
+              <div id="pos_textil_picker" class="var-pila" style="display:none">
+                <div class="var-pila-head">
+                  <div class="var-pila-tit" id="pos_textil_picker_titulo">Variantes por agregar</div>
+                  <button type="button" class="var-todas" id="pos_var_todas" onclick="varPilaAgregarTodas('pos')">＋ Agregar todas</button>
                 </div>
-                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end">
-                  <div style="flex:1;min-width:80px"><label style="font-size:11px">Talla *</label>
-                    <select id="pos_textil_talla" style="font-size:12px;padding:5px 6px;width:100%"><option value="">— —</option></select>
+                <div class="var-aplicar" id="pos_var_aplicar">
+                  <button type="button" class="var-aplicar-tg" onclick="varAplicarToggle('pos')"><span><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:-2px;margin-right:4px"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Aplicar a todas</span><span class="var-aplicar-ch">▾</span></button>
+                  <div class="var-aplicar-body">
+                    <span class="var-aplicar-lbl"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:-2px;margin-right:4px"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Aplicar a todas</span>
+                    <div class="var-aplicar-f"><label>Color</label><select id="pos_va_color" onchange="varAplicarTodas('pos','color')"></select></div>
+                    <div class="var-aplicar-f"><label>Característica</label><select id="pos_va_caract" onchange="varAplicarTodas('pos','caract')"></select></div>
+                    <div class="var-aplicar-f"><label>Estampado</label><select id="pos_va_estampado" onchange="varAplicarTodas('pos','estampado')"></select></div>
+                    <div class="var-aplicar-btns"><button type="button" class="var-aplicar-btn" onclick="varAplicarLimpiar('pos')">Limpiar</button><button type="button" class="var-aplicar-btn var-aplicar-listo" onclick="varAplicarToggle('pos',false)">Listo</button></div>
                   </div>
-                  <div style="flex:1;min-width:80px"><label style="font-size:11px">Color *</label>
-                    <select id="pos_textil_color" style="font-size:12px;padding:5px 6px;width:100%"><option value="">— —</option></select>
-                  </div>
-                  <div style="flex:1;min-width:90px"><label style="font-size:11px">Característica</label>
-                    <select id="pos_textil_caract" style="font-size:12px;padding:5px 6px;width:100%">
-                    </select>
-                  </div>
-                  <div style="flex:1;min-width:100px"><label style="font-size:11px">Estampado</label>
-                    <select id="pos_textil_estampado" style="font-size:12px;padding:5px 6px;width:100%">
-                    </select>
-                  </div>
-                  <div style="flex:1;min-width:135px;display:none"><label style="font-size:11px">Caja</label>
-                    <select id="pos_textil_caja" style="font-size:12px;padding:5px 6px;width:100%">
-                    </select>
-                  </div>
-                  <button type="button" onclick="posConfirmarVariante()" style="flex-shrink:0;padding:6px 14px;background:var(--brand);color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer">＋ Agregar</button>
                 </div>
+                <div id="pos_var_stack"></div>
               </div>
 
               <!-- Categorías -->
@@ -7175,38 +7214,29 @@ body.dark .kpi-ico>svg{background:rgba(255,255,255,.08);color:#e5e7eb}
         <div style="display:flex;gap:8px;align-items:flex-start">
           <div style="flex:1;position:relative">
             <input type="text" id="mp_prod_q" placeholder="Ej. Taza, TAZA-001…" oninput="mpBuscarProducto()" autocomplete="off" style="width:100%"/>
-            <div id="mp_prod_results" style="position:absolute;left:0;right:0;top:100%;z-index:99;background:var(--card);border:1px solid var(--border);border-radius:10px;max-height:200px;overflow-y:auto;display:none;box-shadow:0 4px 16px rgba(0,0,0,.1)"></div>
+            <div id="mp_prod_results" style="position:absolute;left:0;right:0;top:100%;z-index:99;background:var(--card);border:1px solid var(--border);border-radius:10px;max-height:260px;overflow-y:auto;display:none;box-shadow:0 4px 16px rgba(0,0,0,.1)"></div>
           </div>
           <input type="hidden" id="mp_prod_sel" value=""/>
           <button class="btn btn-ok btn-sm" onclick="agregarProductoPedido()" style="flex-shrink:0;margin-top:2px">＋</button>
         </div>
         <div id="mp_prod_sel_nombre" style="display:none;font-size:11px;color:var(--brand);margin-top:4px;padding:3px 8px;background:#f0f9ff;border-radius:6px"></div>
-        <!-- Panel de variante textil -->
-        <div id="mp_textil_picker" style="display:none;border-left:2px solid var(--brand);padding:8px 0 4px 12px;margin-top:8px">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-            <div style="font-size:11px;font-weight:600;color:var(--muted)">Selecciona la variante antes de agregar</div>
-            <button type="button" onclick="mpAgregarSinVariante()" style="border:none;background:none;font-size:11px;color:var(--muted);cursor:pointer;text-decoration:underline;padding:0;flex-shrink:0">Omitir variante</button>
+        <!-- v16.48: Pila de variantes del pedido — una fila por cada vez que eliges el producto -->
+        <div id="mp_textil_picker" class="var-pila" style="display:none;margin-top:8px">
+          <div class="var-pila-head">
+            <div class="var-pila-tit">Variantes por agregar</div>
+            <button type="button" class="var-todas" id="mp_var_todas" onclick="varPilaAgregarTodas('mp')">＋ Agregar todas</button>
           </div>
-          <div class="frow" style="gap:6px">
-            <div class="fg" style="min-width:90px"><label style="font-size:11px">Talla *</label>
-              <select id="mp_textil_talla" style="font-size:12px;padding:5px 6px"><option value="">— —</option></select>
-            </div>
-            <div class="fg" style="min-width:90px"><label style="font-size:11px">Color *</label>
-              <select id="mp_textil_color" style="font-size:12px;padding:5px 6px"><option value="">— —</option></select>
-            </div>
-            <div class="fg" style="min-width:100px"><label style="font-size:11px">Característica</label>
-              <select id="mp_textil_caract" style="font-size:12px;padding:5px 6px">
-              </select>
-            </div>
-            <div class="fg" style="min-width:110px"><label style="font-size:11px">Estampado</label>
-              <select id="mp_textil_estampado" style="font-size:12px;padding:5px 6px">
-              </select>
-            </div>
-            <div class="fg" style="min-width:135px;display:none"><label style="font-size:11px">Caja</label>
-              <select id="mp_textil_caja" style="font-size:12px;padding:5px 6px">
-              </select>
-            </div>
-          </div>
+          <div class="var-aplicar" id="mp_var_aplicar">
+                  <button type="button" class="var-aplicar-tg" onclick="varAplicarToggle('mp')"><span><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:-2px;margin-right:4px"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Aplicar a todas</span><span class="var-aplicar-ch">▾</span></button>
+                  <div class="var-aplicar-body">
+                    <span class="var-aplicar-lbl"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:-2px;margin-right:4px"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Aplicar a todas</span>
+                    <div class="var-aplicar-f"><label>Color</label><select id="mp_va_color" onchange="varAplicarTodas('mp','color')"></select></div>
+                    <div class="var-aplicar-f"><label>Característica</label><select id="mp_va_caract" onchange="varAplicarTodas('mp','caract')"></select></div>
+                    <div class="var-aplicar-f"><label>Estampado</label><select id="mp_va_estampado" onchange="varAplicarTodas('mp','estampado')"></select></div>
+                    <div class="var-aplicar-btns"><button type="button" class="var-aplicar-btn" onclick="varAplicarLimpiar('mp')">Limpiar</button><button type="button" class="var-aplicar-btn var-aplicar-listo" onclick="varAplicarToggle('mp',false)">Listo</button></div>
+                  </div>
+                </div>
+          <div id="mp_var_stack"></div>
         </div>
       </div>
       <div class="frow" style="margin-bottom:8px">
@@ -9260,7 +9290,7 @@ async function _limpiarFotosBase64Manual(){
 }
 
 function _gmChangelogRaw(){
-  return 'v16.47: PEDIDOS — abono inicial y montos. (1) Junto al botón «50%» del abono inicial ahora está «100%», para cobrar el pedido completo de una vez. (2) FIX: al borrar el último número del abono volvía a aparecer el 50%. El relleno automático ahora solo actúa en pedidos nuevos y solo mientras no hayas escrito en el campo ni usado los botones; si lo borras, se queda vacío. Mientras no lo toques, la sugerencia sigue al total (si agregas productos, se actualiza). (3) FIX: al editar un pedido ya guardado que no tenía abono, el sistema le rellenaba un 50% y al guardar lo registraba como pago aunque no lo hubieras pedido. Ya no rellena nada al editar. (4) FIX: en pagos en dólares, el relleno automático sugería el 50% del total con diferencial (más de la mitad real); ahora usa la misma cuenta que el botón. (4b) FIX: con el 50% puesto solo, «Abonado» seguía en Bs 0,00 y «Restante» mostraba el total completo hasta que tocabas otra cosa; ahora se actualizan al instante. (5) Punto de miles mientras escribes en los campos de montos (abono, descuento, precios, Caja, ventas, cuentas, cuentas por pagar, catálogo…): «5145,14» se ve «5.145,14». La coma sigue siendo el decimal y los puntos los pone el sistema (si escribes uno, se reacomoda solo). No cambia ningún cálculo. \nv16.46: FIX SINCRONIZACIÓN — una PC con Pedidos abierto por horas dejaba de ver los pedidos que cargaban otros. Causa: la conexión en tiempo real (Realtime) se corta sola (la PC se suspende, el wifi parpadea, el navegador duerme la pestaña o vence el token de sesión); nadie volvía a abrir los canales y lo que pasó mientras estuvo cortada nunca se pedía de nuevo. Ahora hay un vigía: (1) con la app visible revisa cada minuto, sin usar internet, que la conexión siga abierta; si se cayó, renueva la sesión, reabre los canales y trae de Supabase solo las tablas que cambian a menudo (pedidos, envíos, ventas, caja, clientes, cotizaciones y cuentas por pagar). Si un canal avisa que se cayó, se reabre en segundos (5 s, 10 s, 20 s… hasta 1 min). Cada 10 min hace además esa misma puesta al día como red de seguridad. (2) Al volver a la app (encender la pantalla, volver a la pestaña o recuperar internet) se pone al día una vez. (3) Batería: con la app oculta (pantalla apagada, otra app, ventana minimizada) no corre ningún temporizador del vigía, y a los 2 min se cierra la conexión en tiempo real; se reabre sola al volver. (4) Si hay una ventana abierta (por ejemplo editando un pedido) la puesta al día espera a que se cierre, para no cambiar los datos debajo del formulario. Primero se sube lo pendiente de este dispositivo y después se trae lo nuevo. Solo se vuelve a dibujar la pantalla si algo cambió. (5) El botón «Sincronizar» ahora también refresca el módulo que tienes abierto (antes solo actualizaba los datos y el Dashboard). \nv16.45: DISEÑO — KPIs iguales en todo el sistema, con el estilo de Pedidos. (1) Envíos, Cuentas por pagar, Inventario, Finanzas (resumen, Cuentas por cobrar, Flujo, Cambiario y Balance), Caja, Ventas y todas las pestañas de Reportes usan ahora la misma tarjeta compacta de Pedidos: ícono con fondo de color a la izquierda, nombre arriba y número abajo. Las tarjetas que traen detalle (por ejemplo Finanzas: «Margen 45%», «12 pedidos · 8 clientes») lo muestran en una tercera línea pequeña debajo del número. (2) En el celular ya no se apila una tarjeta por fila: van 2 por fila (la última ocupa todo el ancho si queda sola); Envíos va 3 por fila como Pedidos. (3) Íconos: los que no tenían fondo de color (Reportes → Ventas, Caja «Ingresos hoy», Inventario «Valor en stock», Pedidos «Entregar hoy») ahora lo tienen; Reportes → Bambalinas y Textiles pasan de tarjetas sin ícono al mismo KPI con ícono. (4) FIX Inventario: la tarjeta «Alertas de stock» mostraba dos comillas sueltas en vez del ícono; ahora muestra una alerta (ámbar) o un check (verde). (5) Si un monto largo no cabe en su tarjeta (ej. «Bs 239.919,97» en el celular), la letra se achica sola lo justo para verse completo; antes algunos valores tenían un tamaño fijo más chico escrito a mano. No cambia ningún cálculo. \nv16.44: Pedidos y Envíos. (1) NUEVO Historial de notas: cada vez que cambia la nota de un pedido, Supabase guarda la nota anterior, la nueva, la fecha y quién la cambió (tabla pedidos_notas_historial, trigger trg_pedidos_notas_historial; solo lectura para los usuarios y nunca bloquea el guardado). Se ve junto a los cambios de estado al final del detalle del pedido («Historial del pedido») y en Reportes → Pedidos (filtro «Solo cambios de nota»). Empieza el 30/11/2026; los cambios anteriores no se pueden recuperar. (2) FIX Envíos: al vincular un pedido, el contenido solo copiaba los 3 primeros productos (ej. PED-0319 sin la pijama de mascota, PED-0318 sin la talla XXLC); ahora copia todos, y el campo Contenido es un cuadro de varias líneas. (3) NUEVO Envíos: botón «Guardar e imprimir», que guarda el envío y abre la etiqueta de una vez. \nv16.43: NUEVO (Reportes → Textiles) «Pedido al proveedor»: arma el texto del pedido de pijamas con tu formato (Pedido N.8, un bloque por franela y por mono con las tallas en orden: meses, niños, dama y caballero). Se puede editar antes de copiar o imprimir (por ejemplo, las medidas de las mascotas). Al pasar a producción se guarda con su número en el historial y el número sube solo. En ese texto «Bota ancha» sale como «bota recta»; en el sistema no se cambia nada.'+'\n'+
+  return 'v16.48: NUEVO (Ventas → Nueva venta y Pedidos) Pila de variantes: cada vez que eliges un producto con variantes se agrega una fila aparte con su propia talla, color, característica, estampado y caja (4 pijamas = 4 filas). Cada fila tiene «Omitir» (la agrega sin variante), una ✕ para quitarla sin agregarla y «＋ Agregar». Con 2 o más filas aparece «＋ Agregar todas»; las que no tengan talla o color se quedan marcadas en rojo y las demás se agregan. En Pedidos, el botón ＋ junto al buscador agrega otra fila del mismo producto. NUEVO «Aplicar a todas»: con 2 o más filas aparece una barra para poner el mismo color, característica o estampado en todas las filas de una vez (después cada fila se puede cambiar sola); si un producto de la pila no tiene esa opción, se avisa cuál quedó sin cambiar. «Limpiar» borra esos tres campos en todas. En pantalla grande la barra va en una línea; en el celular es un botón que se despliega, y cada fila acomoda sus campos de dos en dos con «＋ Agregar» a lo ancho. NUEVO (Pedidos → buscador de productos) Miniatura de la foto al lado del nombre (un ícono si el producto no tiene foto). En el carrito o en el pedido solo se juntan como «2 ×» las líneas exactamente iguales (misma talla, color, característica, estampado y caja). Al terminar una venta o vaciar el carrito, las filas pendientes se borran. FIX (Pedidos → Copiar resumen) El «Restante» del texto no coincidía con el de la tarjeta (ej. PED-0388 decía $20,40 en vez de $23,75): restaba los pagos al total base y no tomaba en cuenta que el delivery, envío y diseño no llevan diferencial. Ahora usa la misma cuenta que la tarjeta y el detalle. En pedidos en Bs el resumen muestra el precio base y el total con diferencial, cada pago en Bs con su equivalente c/dif, y el restante en $ c/dif y en Bs (tasa BCV de hoy). Los pedidos pagados solo en divisas siguen mostrando solo el precio base. \n'+'v16.47: PEDIDOS — abono inicial y montos. (1) Junto al botón «50%» del abono inicial ahora está «100%», para cobrar el pedido completo de una vez. (2) FIX: al borrar el último número del abono volvía a aparecer el 50%. El relleno automático ahora solo actúa en pedidos nuevos y solo mientras no hayas escrito en el campo ni usado los botones; si lo borras, se queda vacío. Mientras no lo toques, la sugerencia sigue al total (si agregas productos, se actualiza). (3) FIX: al editar un pedido ya guardado que no tenía abono, el sistema le rellenaba un 50% y al guardar lo registraba como pago aunque no lo hubieras pedido. Ya no rellena nada al editar. (4) FIX: en pagos en dólares, el relleno automático sugería el 50% del total con diferencial (más de la mitad real); ahora usa la misma cuenta que el botón. (4b) FIX: con el 50% puesto solo, «Abonado» seguía en Bs 0,00 y «Restante» mostraba el total completo hasta que tocabas otra cosa; ahora se actualizan al instante. (5) Punto de miles mientras escribes en los campos de montos (abono, descuento, precios, Caja, ventas, cuentas, cuentas por pagar, catálogo…): «5145,14» se ve «5.145,14». La coma sigue siendo el decimal y los puntos los pone el sistema (si escribes uno, se reacomoda solo). No cambia ningún cálculo. \nv16.46: FIX SINCRONIZACIÓN — una PC con Pedidos abierto por horas dejaba de ver los pedidos que cargaban otros. Causa: la conexión en tiempo real (Realtime) se corta sola (la PC se suspende, el wifi parpadea, el navegador duerme la pestaña o vence el token de sesión); nadie volvía a abrir los canales y lo que pasó mientras estuvo cortada nunca se pedía de nuevo. Ahora hay un vigía: (1) con la app visible revisa cada minuto, sin usar internet, que la conexión siga abierta; si se cayó, renueva la sesión, reabre los canales y trae de Supabase solo las tablas que cambian a menudo (pedidos, envíos, ventas, caja, clientes, cotizaciones y cuentas por pagar). Si un canal avisa que se cayó, se reabre en segundos (5 s, 10 s, 20 s… hasta 1 min). Cada 10 min hace además esa misma puesta al día como red de seguridad. (2) Al volver a la app (encender la pantalla, volver a la pestaña o recuperar internet) se pone al día una vez. (3) Batería: con la app oculta (pantalla apagada, otra app, ventana minimizada) no corre ningún temporizador del vigía, y a los 2 min se cierra la conexión en tiempo real; se reabre sola al volver. (4) Si hay una ventana abierta (por ejemplo editando un pedido) la puesta al día espera a que se cierre, para no cambiar los datos debajo del formulario. Primero se sube lo pendiente de este dispositivo y después se trae lo nuevo. Solo se vuelve a dibujar la pantalla si algo cambió. (5) El botón «Sincronizar» ahora también refresca el módulo que tienes abierto (antes solo actualizaba los datos y el Dashboard). \nv16.45: DISEÑO — KPIs iguales en todo el sistema, con el estilo de Pedidos. (1) Envíos, Cuentas por pagar, Inventario, Finanzas (resumen, Cuentas por cobrar, Flujo, Cambiario y Balance), Caja, Ventas y todas las pestañas de Reportes usan ahora la misma tarjeta compacta de Pedidos: ícono con fondo de color a la izquierda, nombre arriba y número abajo. Las tarjetas que traen detalle (por ejemplo Finanzas: «Margen 45%», «12 pedidos · 8 clientes») lo muestran en una tercera línea pequeña debajo del número. (2) En el celular ya no se apila una tarjeta por fila: van 2 por fila (la última ocupa todo el ancho si queda sola); Envíos va 3 por fila como Pedidos. (3) Íconos: los que no tenían fondo de color (Reportes → Ventas, Caja «Ingresos hoy», Inventario «Valor en stock», Pedidos «Entregar hoy») ahora lo tienen; Reportes → Bambalinas y Textiles pasan de tarjetas sin ícono al mismo KPI con ícono. (4) FIX Inventario: la tarjeta «Alertas de stock» mostraba dos comillas sueltas en vez del ícono; ahora muestra una alerta (ámbar) o un check (verde). (5) Si un monto largo no cabe en su tarjeta (ej. «Bs 239.919,97» en el celular), la letra se achica sola lo justo para verse completo; antes algunos valores tenían un tamaño fijo más chico escrito a mano. No cambia ningún cálculo. \nv16.44: Pedidos y Envíos. (1) NUEVO Historial de notas: cada vez que cambia la nota de un pedido, Supabase guarda la nota anterior, la nueva, la fecha y quién la cambió (tabla pedidos_notas_historial, trigger trg_pedidos_notas_historial; solo lectura para los usuarios y nunca bloquea el guardado). Se ve junto a los cambios de estado al final del detalle del pedido («Historial del pedido») y en Reportes → Pedidos (filtro «Solo cambios de nota»). Empieza el 30/11/2026; los cambios anteriores no se pueden recuperar. (2) FIX Envíos: al vincular un pedido, el contenido solo copiaba los 3 primeros productos (ej. PED-0319 sin la pijama de mascota, PED-0318 sin la talla XXLC); ahora copia todos, y el campo Contenido es un cuadro de varias líneas. (3) NUEVO Envíos: botón «Guardar e imprimir», que guarda el envío y abre la etiqueta de una vez. \nv16.43: NUEVO (Reportes → Textiles) «Pedido al proveedor»: arma el texto del pedido de pijamas con tu formato (Pedido N.8, un bloque por franela y por mono con las tallas en orden: meses, niños, dama y caballero). Se puede editar antes de copiar o imprimir (por ejemplo, las medidas de las mascotas). Al pasar a producción se guarda con su número en el historial y el número sube solo. En ese texto «Bota ancha» sale como «bota recta»; en el sistema no se cambia nada.'+'\n'+
   'v16.42: NUEVO (Pedidos) Cada cambio de estado pide confirmación antes de guardarse, tanto en el selector del detalle como en el menú ⋮ de la lista. NUEVO (Reportes → Pedidos y detalle del pedido) Historial de cambios de estado: fecha y hora, de qué estado a cuál y quién lo hizo. Lo graba la base de datos automáticamente desde cualquier dispositivo, así que no se puede saltar ni editar.'+'\n'+
   'v16.41: FIX (Cobros y entregas) «Cobrar y entregar», la entrega simple, la entrega masiva y los cobros de pedidos desde Ventas, POS y Caja ahora esperan a que la nube confirme el pedido ANTES de registrar Caja y Venta: si no hay conexión o falla, no se registra nada y sale un aviso (antes podía quedar el dinero en Caja y el pedido sin el pago o sin entregar). FIX (Pedidos) Un dispositivo con una copia atrasada ya no puede devolver a otro estado un pedido entregado ni borrarle pagos: se carga la versión de la nube y se avisa. AJUSTE (Ventas/Caja) Cada venta de abono o pago restante queda enlazada a su pedido también en la base de datos, y el movimiento de Caja muestra el número de pedido. NUEVO (Dashboard) Alerta «pedido(s) con cobro descuadrado»: lista los pedidos de los últimos 30 días donde Caja y los pagos del pedido no coinciden, o que tienen el pago final y no están entregados.'+'\n'+
   'v16.40: AJUSTE (Pedidos \u2192 Imprimir) En la lista impresa de pedidos (seleccionados, filtrados, por rango o por estado) y en el detalle de los KPI de Pedidos, la talla, color, estampado y caracter\u00edstica de cada producto se ven en rosa, igual que en la tarjeta del pedido. NUEVO (Conflictos de sincronizaci\u00f3n) Cuando un pedido queda con datos distintos entre el dispositivo y Supabase, ahora sale una alerta en pantalla (en cualquier m\u00f3dulo) con los n\u00fameros de pedido y un bot\u00f3n \u00abRevisar\u00bb que lleva a la tarjeta Conflictos de sincronizaci\u00f3n de Configuraci\u00f3n. Sale una vez por cada conflicto nuevo; si se resuelve y el pedido vuelve a tener conflicto, avisa otra vez. Quien no tiene acceso a Configuraci\u00f3n ve el aviso sin el bot\u00f3n, con la indicaci\u00f3n de avisar al administrador. AJUSTE (Configuraci\u00f3n \u2192 Tasas) Al tocar \u00abActualizar ahora\u00bb el resultado tambi\u00e9n sale como aviso en pantalla.\n' +
@@ -14413,59 +14443,191 @@ function posBuscarProducto(){
 }
 
 // ── Agregar producto al carrito ──
-let _posProdTextilPendiente = null; // producto textil esperando selección de variante en POS
+/* ═══ v16.48: PILA DE VARIANTES (Ventas y Pedidos) ═══
+   Cada vez que eliges un producto con variantes se agrega una FILA nueva con su propia
+   talla / color / característica / estampado / caja. Cada fila tiene «Omitir» (agrega sin
+   variante), una ✕ (la quita sin agregar) y «＋ Agregar». Con 2 o más filas aparece
+   «＋ Agregar todas». En el carrito solo se juntan (2 ×) las líneas EXACTAMENTE iguales.
+   modo: 'pos' (Nueva venta) | 'mp' (pedido). */
+let _varPilaSeq = 0;
+function _varPilaStack(modo){ return qs('#'+modo+'_var_stack'); }
+function _varPilaFilas(modo){ const st=_varPilaStack(modo); return st ? Array.from(st.querySelectorAll('.var-fila')) : []; }
+function _varPilaRefrescar(modo){
+  const filas=_varPilaFilas(modo);
+  const cont=qs('#'+modo+'_textil_picker'); if(cont) cont.style.display = filas.length ? 'block' : 'none';
+  const btn=qs('#'+modo+'_var_todas'); if(btn){ btn.style.display = filas.length>1 ? 'inline-block' : 'none'; btn.textContent='＋ Agregar todas ('+filas.length+')'; }
+  const tit=cont && cont.querySelector('.var-pila-tit'); if(tit) tit.textContent = filas.length>1 ? 'Variantes por agregar ('+filas.length+')' : 'Selecciona la variante';
+  _varAplicarRefrescar(modo, filas);
+  // numerar por producto: «variante 1», «variante 2»…
+  const cuenta={}, totalPorProd={};
+  filas.forEach(f=>{ totalPorProd[f.dataset.prod]=(totalPorProd[f.dataset.prod]||0)+1; });
+  filas.forEach(f=>{
+    const k=f.dataset.prod; cuenta[k]=(cuenta[k]||0)+1;
+    const t=f.querySelector('.var-fila-tit');
+    if(t) t.textContent = f.dataset.nombre + (totalPorProd[k]>1 ? ' — variante '+cuenta[k] : ' — variante');
+  });
+}
+function varPilaAgregarFila(modo, prod){
+  const st=_varPilaStack(modo); if(!st || !prod) return;
+  const pre=modo+'_vf'+(++_varPilaSeq);
+  const fila=document.createElement('div');
+  fila.className='var-fila'; fila.id=pre; fila.dataset.prod=String(prod.id); fila.dataset.nombre=prod.nombre||'';
+  fila.innerHTML=
+    '<div class="var-fila-head"><div class="var-fila-tit"></div><div class="var-fila-acc">'+
+      '<button type="button" class="var-omitir" onclick="varPilaOmitir(\''+modo+'\',\''+pre+'\')">Omitir</button>'+
+      '<button type="button" class="var-x" title="Quitar esta fila" aria-label="Quitar esta fila" onclick="varPilaQuitar(\''+modo+'\',\''+pre+'\')">✕</button>'+
+    '</div></div>'+
+    '<div class="var-fila-campos">'+
+      '<div><label>Talla *</label><select id="'+pre+'_talla"></select></div>'+
+      '<div><label>Color *</label><select id="'+pre+'_color"></select></div>'+
+      '<div style="min-width:90px"><label>Característica</label><select id="'+pre+'_caract"></select></div>'+
+      '<div style="min-width:100px"><label>Estampado</label><select id="'+pre+'_estampado"></select></div>'+
+      '<div style="min-width:135px;display:none"><label>Caja</label><select id="'+pre+'_caja"></select></div>'+
+      '<button type="button" class="var-add" onclick="varPilaConfirmar(\''+modo+'\',\''+pre+'\')">＋ Agregar</button>'+
+    '</div><div class="var-fila-msg"></div>';
+  st.appendChild(fila);
+  const tallas=tallasParaGrupos(gruposTallaDeProducto(prod));
+  const tSel=qs('#'+pre+'_talla'); if(tSel){ tSel.innerHTML='<option value="">— Talla —</option>'+tallas.map(t=>`<option value="${esc(t)}">${esc(tallaOptLabel(prod,t))}</option>`).join(''); tSel.value=''; }
+  const cSel=qs('#'+pre+'_color'); if(cSel){ cSel.innerHTML='<option value="">— Color —</option>'+(prod.textil_colores||[]).map(c=>`<option value="${esc(c)}">${esc(colorOptLabel(prod,c))}</option>`).join(''); cSel.value=''; }
+  textilAjustarPicker(pre, prod);
+  fila.querySelectorAll('select').forEach(s=>s.addEventListener('change',()=>{ fila.classList.remove('var-err'); const m=fila.querySelector('.var-fila-msg'); if(m) m.textContent=''; }));
+  _varPilaRefrescar(modo);
+  requestAnimationFrame(()=>{ const r=fila.getBoundingClientRect(); if(r.top<70||r.bottom>window.innerHeight) fila.scrollIntoView({behavior:'smooth',block:'nearest'}); });
+}
+function _varPilaLeer(pre){
+  const fila=qs('#'+pre); if(!fila) return null;
+  const prod=loadCat().find(p=>String(p.id)===String(fila.dataset.prod));
+  if(!prod) return { fila, prod:null };
+  const v=id=>(qs('#'+pre+'_'+id)?.value||'').trim();
+  const talla=v('talla'), color=v('color'), caract=v('caract'), estamp=v('estampado');
+  const conCaja=prodTieneCaja(prod) && !!v('caja');
+  let err='';
+  if((prodTieneTallas(prod)&&!talla)||(prodTieneColores(prod)&&!color)) err = prodTieneTallas(prod)?'Selecciona talla y color':'Selecciona el color';
+  return { fila, prod, talla, color, caract, estamp, conCaja, err };
+}
+function _varPilaCommit(modo, d, sinVariante){
+  if(sinVariante) d={ prod:d.prod, talla:'', color:'', caract:'', estamp:'', conCaja:false };
+  if(modo==='pos') posAgregarProdDirecto(d.prod, d.talla, d.color, d.caract, d.estamp, d.conCaja);
+  else mpPushItemCatalogo(d.prod, d.talla, d.color, d.caract, d.estamp, d.conCaja);
+}
+function _varPilaMarcarError(d){ d.fila.classList.add('var-err'); const m=d.fila.querySelector('.var-fila-msg'); if(m) m.textContent=d.err; }
+function varPilaConfirmar(modo, pre){
+  const d=_varPilaLeer(pre); if(!d) return;
+  if(!d.prod){ toast('Producto no encontrado','warn'); d.fila.remove(); _varPilaRefrescar(modo); return; }
+  if(d.err){ _varPilaMarcarError(d); toast(d.err,'warn'); return; }
+  d.fila.remove(); _varPilaRefrescar(modo);
+  _varPilaCommit(modo, d, false);
+}
+function varPilaOmitir(modo, pre){
+  const d=_varPilaLeer(pre); if(!d) return;
+  d.fila.remove(); _varPilaRefrescar(modo);
+  if(d.prod) _varPilaCommit(modo, d, true);
+}
+function varPilaQuitar(modo, pre){
+  const f=qs('#'+pre); if(f) f.remove();
+  _varPilaRefrescar(modo);
+}
+function varPilaAgregarTodas(modo){
+  const filas=_varPilaFilas(modo); if(!filas.length) return;
+  let ok=0, faltan=0;
+  filas.forEach(f=>{
+    const d=_varPilaLeer(f.id); if(!d) return;
+    if(!d.prod){ f.remove(); return; }
+    if(d.err){ _varPilaMarcarError(d); faltan++; return; }
+    f.remove(); _varPilaCommit(modo, d, false); ok++;
+  });
+  _varPilaRefrescar(modo);
+  if(faltan) toast((ok?ok+' agregada'+(ok>1?'s':'')+'. ':'')+'Falta'+(faltan>1?'n ':' ')+faltan+' por completar (talla/color)','warn');
+  else if(ok) toast(ok+' producto'+(ok>1?'s':'')+' agregado'+(ok>1?'s':''),'ok');
+}
+// ── v16.48: «Aplicar a todas» (color, característica, estampado) ──
+const _VA_CAMPOS=['color','caract','estampado'];
+// Opciones de la barra = todas las que existen en alguna fila (filas visibles de ese campo)
+function _varAplicarRefrescar(modo, filas){
+  const bar=qs('#'+modo+'_var_aplicar'); if(!bar) return;
+  filas = filas || _varPilaFilas(modo);
+  let algun=false, visibles=[];
+  _VA_CAMPOS.forEach(campo=>{
+    const vals=[];
+    filas.forEach(f=>{
+      const s=qs('#'+f.id+'_'+campo); if(!s || !s.parentElement || s.parentElement.style.display==='none') return;
+      Array.from(s.options).forEach(o=>{ if(o.value && !vals.includes(o.value)) vals.push(o.value); });
+    });
+    const sel=qs('#'+modo+'_va_'+campo);
+    if(sel){
+      sel.innerHTML='<option value="">— Elegir —</option>'+vals.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
+      sel.value='';
+      const caja=sel.parentElement; if(caja){ caja.style.display = vals.length ? '' : 'none'; caja.classList.remove('ancho'); }
+      if(vals.length){ algun=true; visibles.push(caja); }
+    }
+  });
+  // en el celular, si quedan 1 o 3 campos el último ocupa el ancho completo
+  if(visibles.length%2===1) visibles[visibles.length-1].classList.add('ancho');
+  const on = filas.length>1 && algun;
+  bar.classList.toggle('on', on);
+  if(!on) bar.classList.remove('abierto');
+}
+function varAplicarToggle(modo, abrir){
+  const bar=qs('#'+modo+'_var_aplicar'); if(!bar) return;
+  const ab = (abrir===undefined) ? !bar.classList.contains('abierto') : !!abrir;
+  bar.classList.toggle('abierto', ab);
+  const ch=bar.querySelector('.var-aplicar-ch'); if(ch) ch.textContent = ab ? '▴' : '▾';
+}
+function varAplicarTodas(modo, campo){
+  const sel=qs('#'+modo+'_va_'+campo); if(!sel) return;
+  const v=sel.value; if(!v) return;
+  const filas=_varPilaFilas(modo);
+  let ok=0, sinOpcion=[];
+  filas.forEach(f=>{
+    const s=qs('#'+f.id+'_'+campo);
+    const usa = s && s.parentElement && s.parentElement.style.display!=='none';
+    if(!usa) return;
+    if(Array.from(s.options).some(o=>o.value===v)){ s.value=v; s.dispatchEvent(new Event('change')); ok++; }
+    else sinOpcion.push(f.dataset.nombre||'');
+  });
+  sel.value='';
+  const nomCampo={color:'Color',caract:'Característica',estampado:'Estampado'}[campo];
+  if(sinOpcion.length){
+    const unicos=[...new Set(sinOpcion)].join(', ');
+    toast(nomCampo+' «'+v+'» aplicado a '+ok+' de '+(ok+sinOpcion.length)+'. '+unicos+' no tiene'+(sinOpcion.length>1?'n':'')+' esa opción','warn');
+  } else toast(nomCampo+' «'+v+'» aplicado a '+ok+' fila'+(ok!==1?'s':''),'ok');
+}
+function varAplicarLimpiar(modo){
+  const filas=_varPilaFilas(modo);
+  filas.forEach(f=>_VA_CAMPOS.forEach(campo=>{ const s=qs('#'+f.id+'_'+campo); if(s && s.value){ s.value=''; s.dispatchEvent(new Event('change')); } }));
+  _VA_CAMPOS.forEach(campo=>{ const s=qs('#'+modo+'_va_'+campo); if(s) s.value=''; });
+  toast('Color, característica y estampado limpiados en todas las filas','ok');
+}
+function varPilaVaciar(modo){
+  const st=_varPilaStack(modo); if(st) st.innerHTML='';
+  _varPilaRefrescar(modo);
+}
+// Misma variante EXACTA: talla, color, característica, estampado y caja (v16.48)
+function _mismaVarianteExacta(it, talla, color, caract, estamp, conCaja){
+  return (it.talla||'')===(talla||'') && (it.color||'')===(color||'') && (it.caracteristica||'')===(caract||'') &&
+         (it.estampado||'')===(estamp||'') && (!!it.con_caja)===(!!conCaja);
+}
+
+// ── Agregar producto al carrito ──
 function posAgregarProd(idProd){
   const prod = loadCat().find(p => String(p.id) === String(idProd));
   if(!prod){ toast('Producto no encontrado','warn'); return; }
-  if(prodConVariantes(prod)){
-    _posProdTextilPendiente = prod;
-    const titulo = qs('#pos_textil_picker_titulo');
-    if(titulo) titulo.textContent = prod.nombre + ' — variante';
-    const tallas = tallasParaGrupos(gruposTallaDeProducto(prod));
-    const tSel = qs('#pos_textil_talla');
-    if(tSel){ tSel.innerHTML = '<option value="">— Talla —</option>' + tallas.map(t=>`<option value="${esc(t)}">${esc(tallaOptLabel(prod,t))}</option>`).join(''); tSel.value = ''; }
-    const cSel = qs('#pos_textil_color');
-    const colores = prod.textil_colores||[];
-    if(cSel){ cSel.innerHTML = '<option value="">— Color —</option>' + colores.map(c=>`<option value="${esc(c)}">${esc(colorOptLabel(prod,c))}</option>`).join(''); cSel.value = ''; }
-    const caSel = qs('#pos_textil_caract'); if(caSel) caSel.value = '';
-    textilAjustarPicker('pos_textil', prod);
-    const picker = qs('#pos_textil_picker'); if(picker){ picker.style.display = 'block'; requestAnimationFrame(()=>{ const r=picker.getBoundingClientRect(); if(r.top<70||r.bottom>window.innerHeight) picker.scrollIntoView({behavior:'smooth',block:'start'}); }); }
-    return; // esperar confirmación
-  }
+  if(prodConVariantes(prod)){ varPilaAgregarFila('pos', prod); return; }   // v16.48: una fila por toque
   posAgregarProdDirecto(prod, '', '', '');
-}
-function posConfirmarVariante(){
-  const prod = _posProdTextilPendiente; if(!prod) return;
-  const talla = (qs('#pos_textil_talla')?.value||'').trim();
-  const color = (qs('#pos_textil_color')?.value||'').trim();
-  const caract = (qs('#pos_textil_caract')?.value||'').trim();
-  const estamp = (qs('#pos_textil_estampado')?.value||'').trim();
-  const conCaja = prodTieneCaja(prod) && !!(qs('#pos_textil_caja')?.value);   // v16.11
-  if((prodTieneTallas(prod)&&!talla)||(prodTieneColores(prod)&&!color)){ toast(prodTieneTallas(prod)?'Selecciona talla y color':'Selecciona el color','warn'); return; }
-  posAgregarProdDirecto(prod, talla, color, caract, estamp, conCaja);
-  const picker = qs('#pos_textil_picker'); if(picker) picker.style.display = 'none';
-  _posProdTextilPendiente = null;
-}
-function posAgregarSinVariante(){
-  const prod = _posProdTextilPendiente; if(!prod) return;
-  posAgregarProdDirecto(prod, '', '', '');
-  const picker = qs('#pos_textil_picker'); if(picker) picker.style.display = 'none';
-  _posProdTextilPendiente = null;
 }
 function posAgregarProdDirecto(prod, talla, color, caracteristica, estampado, conCaja){
   estampado = estampado||'';
   conCaja = !!conCaja;   // v16.11
   const existe = _posItems.findIndex(it => {
     if(!it.id_prod || String(it.id_prod) !== String(prod.id)) return false;
-    if(prodConVariantes(prod) && (talla||color||caracteristica||conCaja)) return (it.talla||'')===talla && (it.color||'')===color && (it.caracteristica||'')===caracteristica && (it.estampado||'')===estampado && (!!it.con_caja)===conCaja;
-    if(prodConVariantes(prod) && !talla && !color && !caracteristica) return !it.talla && !it.color && !it.caracteristica && !it.con_caja;
+    if(prodConVariantes(prod)) return _mismaVarianteExacta(it, talla, color, caracteristica, estampado, conCaja);   // v16.48: solo si es exactamente igual
     return true;
   });
   if(existe >= 0){
     _posItems[existe].cant++;
   } else {
     const item = { tipo:'catalogo', nombre:prod.nombre, precio_unit:prod.precio_venta||0, precio_usd:prod.precio_venta||0, moneda_prod:'usd', costo_unit:prod.costo||0, alq_unit:_finAlqUnitDeProd(prod), cant:1, id_prod:prod.id, tipo_venta:prod.tipo_venta||'detal' };
-    if(talla||color||caracteristica||conCaja){ item.talla=talla; item.color=color; item.caracteristica=caracteristica; if(estampado) item.estampado=estampado; if(conCaja) item.con_caja=true; aplicarRecargoTallaItem(item, prod, talla, color); }
+    if(talla||color||caracteristica||estampado||conCaja){ item.talla=talla; item.color=color; item.caracteristica=caracteristica; if(estampado) item.estampado=estampado; if(conCaja) item.con_caja=true; aplicarRecargoTallaItem(item, prod, talla, color); }
     _posItems.push(item);
   }
   posRenderProductos(); posRenderCarrito(); posRecalc(); posWaActualizar();
@@ -14535,6 +14697,7 @@ function posQuitarItem(i){
 function posLimpiarCarrito(){
   if(!_posItems.length) return;
   _posItems = [];
+  varPilaVaciar('pos');   // v16.48
   _cotEditId = null;
   posRenderProductos();
   posRenderCarrito();
@@ -15639,6 +15802,7 @@ async function posCobrar(){
 
   // Limpiar POS
   _posItems = []; _posCliSel = null; _posPedidoVinculado = null;
+  varPilaVaciar('pos');   // v16.48
   posQuitarCliente();
   qs('#pos_descuento').value = '';
   qs('#pos_recibido').value = '';
@@ -17081,6 +17245,7 @@ function abrirNuevoPedido(){
   const _qEl=qs('#mp_prod_q'); if(_qEl) _qEl.value='';
   const _nomEl=qs('#mp_prod_sel_nombre'); if(_nomEl) _nomEl.style.display='none';
   const _selEl=qs('#mp_prod_sel'); if(_selEl) _selEl.value='';
+  varPilaVaciar('mp');   // v16.48
   // Resetear extras — desmarcar checkboxes pero NO deshabilitar inputs
   ['delivery','envio','diseno','extras'].forEach(t=>{
     const chk=qs('#mp_'+t+'_chk'); if(chk) chk.checked=false;
@@ -17152,6 +17317,7 @@ function abrirEditarPedido(idx){
   const _qElE=qs('#mp_prod_q'); if(_qElE) _qElE.value='';
   const _nomElE=qs('#mp_prod_sel_nombre'); if(_nomElE) _nomElE.style.display='none';
   const _selElE=qs('#mp_prod_sel'); if(_selElE) _selElE.value='';
+  varPilaVaciar('mp');   // v16.48
   // Restaurar extras — delivery_usd etc. están en dólar paralelo
   const _extMap={delivery:p.delivery_usd||0, envio:p.envio_usd||0, diseno:p.diseno_usd||0, extras:p.extras_usd||0};
   ['delivery','envio','diseno','extras'].forEach(t=>{
@@ -17186,12 +17352,21 @@ function mpBuscarProducto(){
     p.nombre.toLowerCase().includes(q)||(p.sku||'').toLowerCase().includes(q)
   ).slice(0,8);
   if(!fil.length){ res.innerHTML='<div style="padding:8px 12px;font-size:12px;color:var(--muted)">Sin resultados</div>'; res.style.display='block'; return; }
-  res.innerHTML = fil.map(p=>`
-    <div onclick="mpSelProducto('${p.id}')" style="padding:8px 12px;cursor:pointer;font-size:13px;border-bottom:1px solid var(--border)"
+  // v16.48: miniatura de la foto del producto al lado del nombre (o un ícono si no tiene foto)
+  res.innerHTML = fil.map(p=>{
+    const f=getFoto(p);
+    const mini = f
+      ? `<img class="mp-res-mini" src="${String(f).replace(/"/g,'&quot;')}" alt="" loading="lazy" onerror="this.outerHTML='<div class=&quot;mp-res-mini mp-res-mini-ph&quot;></div>'"/>`
+      : `<div class="mp-res-mini mp-res-mini-ph"></div>`;
+    return `
+    <div onclick="mpSelProducto('${p.id}')" style="padding:7px 12px;cursor:pointer;font-size:13px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px"
       onmouseover="this.style.background='var(--bg)'" onmouseout="this.style.background=''">
-      <div style="font-weight:600">${esc(p.nombre)}</div>
-      <div style="font-size:11px;color:var(--muted)">SKU: ${p.sku||'—'} · ${euro(p.precio_venta)}</div>
-    </div>`).join('');
+      ${mini}
+      <div style="min-width:0;flex:1">
+        <div style="font-weight:600">${esc(p.nombre)}</div>
+        <div style="font-size:11px;color:var(--muted)">SKU: ${esc(p.sku||'—')} · ${euro(p.precio_venta)}</div>
+      </div>
+    </div>`; }).join('');
   res.style.display='block';
 }
 // Agregar producto textil al pedido sin especificar variante (para pedidos masivos)
@@ -17238,22 +17413,11 @@ function pedLimpiarVariante(i){
   renderItemsFormulario(); recalcPedido();
 }
 
-function mpAgregarSinVariante(){
-  const sel=qs('#mp_prod_sel');
-  const prodId=sel?.value||'';
-  if(!prodId){ toast('Selecciona un producto primero','warn'); return; }
-  const prod=loadCat().find(p=>String(p.id)===String(prodId));
-  if(!prod){ toast('Producto no encontrado','warn'); return; }
-  // Limpiar picker
-  const qEl=qs('#mp_prod_q'); if(qEl) qEl.value='';
-  const nomEl=qs('#mp_prod_sel_nombre'); if(nomEl) nomEl.style.display='none';
-  const picker=qs('#mp_textil_picker'); if(picker) picker.style.display='none';
-  if(sel) sel.value='';
-  // Buscar si ya existe una línea SIN variante del mismo producto
-  const existe=_pedItems.findIndex(it=>it.id_prod&&String(it.id_prod)===String(prodId)&&!it.talla&&!it.color);
-  if(existe>=0){ _pedItems[existe].cant++; }
-  else { _pedItems.push({ tipo:'catalogo', nombre:prod.nombre, precio_unit:prod.precio_venta, costo_unit:prod.costo||0, alq_unit:_finAlqUnitDeProd(prod), cant:1, id_prod:prod.id, moneda_prod:'usd' }); }
-  sel.value=''; renderItemsFormulario(); recalcPedido();
+function mpAgregarSinVariante(){   // v16.48: se conserva por compatibilidad; la pila usa varPilaOmitir
+  const prodId=qs('#mp_prod_sel')?.value||'';
+  const prod=prodId?loadCat().find(p=>String(p.id)===String(prodId)):null;
+  if(!prod){ toast('Selecciona un producto primero','warn'); return; }
+  mpPushItemCatalogo(prod,'','','','',false);
 }
 
 function mpSelProducto(id){  const prod = loadCat().find(p=>String(p.id)===String(id));
@@ -17263,21 +17427,9 @@ function mpSelProducto(id){  const prod = loadCat().find(p=>String(p.id)===Strin
   qs('#mp_prod_results').style.display='none';
   const nom = qs('#mp_prod_sel_nombre');
   if(nom){ nom.textContent = prod.nombre+' · SKU: '+(prod.sku||'—')+' · '+euro(prod.precio_venta); nom.style.display='block'; }
-  // Mostrar panel de variante si es textil
-  const picker=qs('#mp_textil_picker');
-  if(prodConVariantes(prod) && picker){
-    picker.style.display='block';
-    const tallas=tallasParaGrupos(gruposTallaDeProducto(prod));
-    const tSel=qs('#mp_textil_talla');
-    if(tSel){ tSel.innerHTML='<option value="">— Talla —</option>'+tallas.map(t=>`<option value="${esc(t)}">${esc(tallaOptLabel(prod,t))}</option>`).join(''); tSel.value=''; }
-    const colores=prod.textil_colores||[];
-    const cSel=qs('#mp_textil_color');
-    if(cSel){ cSel.innerHTML='<option value="">— Color —</option>'+colores.map(c=>`<option value="${esc(c)}">${esc(colorOptLabel(prod,c))}</option>`).join(''); cSel.value=''; }
-    const caSel=qs('#mp_textil_caract'); if(caSel) caSel.value='';
-    textilAjustarPicker('mp_textil', prod);
-  } else if(picker){
-    picker.style.display='none';
-  }
+  // v16.48: si tiene variantes, cada vez que lo eliges se agrega una fila nueva a la pila
+  // (el botón ＋ junto al buscador agrega otra fila del mismo producto).
+  if(prodConVariantes(prod)) varPilaAgregarFila('mp', prod);
 }
 // Cerrar resultados al hacer clic fuera
 document.addEventListener('click', e=>{
@@ -17386,34 +17538,29 @@ function agregarProductoPedido(){
   if(!prodId){ toast('Busca y selecciona un producto del catálogo','warn'); return; }
   const prod = loadCat().find(p=>String(p.id)===String(prodId));
   if(!prod){ toast('Producto no encontrado en catálogo','warn'); return; }
-  let talla='', color='', caracteristica='', estampado='', conCaja=false;
-  if(prodConVariantes(prod)){
-    conCaja = prodTieneCaja(prod) && !!(qs('#mp_textil_caja')?.value);   // v16.11
-    estampado=(qs('#mp_textil_estampado')?.value||'').trim();
-    talla=(qs('#mp_textil_talla')?.value||'').trim();
-    color=(qs('#mp_textil_color')?.value||'').trim();
-    caracteristica=(qs('#mp_textil_caract')?.value||'').trim();
-    if((prodTieneTallas(prod)&&!talla)||(prodTieneColores(prod)&&!color)){ toast(prodTieneTallas(prod)?'Selecciona talla y color antes de agregar':'Selecciona el color antes de agregar','warn'); return; }
-  }
-  // Limpiar buscador tras agregar
+  // v16.48: con variantes, ＋ agrega OTRA fila del mismo producto (para 4 pijamas, 4 filas)
+  if(prodConVariantes(prod)){ varPilaAgregarFila('mp', prod); return; }
   const qEl=qs('#mp_prod_q'); if(qEl) qEl.value='';
   const nomEl=qs('#mp_prod_sel_nombre'); if(nomEl) nomEl.style.display='none';
-  const picker=qs('#mp_textil_picker'); if(picker) picker.style.display='none';
   if(sel) sel.value='';
-  // Coincidencia: mismo id_prod + misma variante (textil) o solo mismo id_prod
+  mpPushItemCatalogo(prod,'','','','',false);
+}
+// v16.48: agrega una línea de catálogo al pedido; solo suma cantidad si la variante es EXACTAMENTE igual
+function mpPushItemCatalogo(prod, talla, color, caracteristica, estampado, conCaja){
+  talla=talla||''; color=color||''; caracteristica=caracteristica||''; estampado=estampado||''; conCaja=!!conCaja;
   const existe = _pedItems.findIndex(it=>{
-    if(!it.id_prod || String(it.id_prod)!==String(prodId)) return false;
-    if(prodConVariantes(prod)) return (it.talla||'')===talla && (it.color||'')===color && (it.caracteristica||'')===caracteristica && (it.estampado||'')===estampado && (!!it.con_caja)===conCaja;
+    if(!it.id_prod || String(it.id_prod)!==String(prod.id)) return false;
+    if(prodConVariantes(prod)) return _mismaVarianteExacta(it, talla, color, caracteristica, estampado, conCaja);
     return true;
   });
   if(existe>=0){
     _pedItems[existe].cant++;
   } else {
     const item={ tipo:'catalogo', nombre:prod.nombre, precio_unit:prod.precio_venta, costo_unit:prod.costo||0, alq_unit:_finAlqUnitDeProd(prod), cant:1, id_prod:prod.id, moneda_prod:'usd' };
-    if(prodConVariantes(prod)){ item.talla=talla; item.color=color; item.caracteristica=caracteristica; if(estampado) item.estampado=estampado; if(conCaja) item.con_caja=true; aplicarRecargoTallaItem(item, prod, talla, color); }
+    if(prodConVariantes(prod) && (talla||color||caracteristica||estampado||conCaja)){ item.talla=talla; item.color=color; item.caracteristica=caracteristica; if(estampado) item.estampado=estampado; if(conCaja) item.con_caja=true; aplicarRecargoTallaItem(item, prod, talla, color); }
     _pedItems.push(item);
   }
-  sel.value=''; renderItemsFormulario(); recalcPedido();
+  renderItemsFormulario(); recalcPedido();
 }
 
 function agregarItemManual(){
@@ -19089,21 +19236,41 @@ function textoResumenPedido(p){
     if(p.descuento) L.push('🏷️ Descuento: -'+euro(p.descuento));
   }
   L.push('');
-  L.push('*Total: '+euro(p.total)+'*');
+  // v16.48: pedido en Bs → precio base + total con diferencial (como en la tarjeta y el detalle).
+  //         pedido pagado solo en divisas → solo precio base (igual que antes).
+  const _hayDif = !usdPuro && Math.abs(totalCDif-(p.total||0))>0.005;
+  if(usdPuro || !_hayDif){
+    L.push('*Total: '+euro(p.total)+'*');
+  } else {
+    L.push('💵 Precio base: '+euro(p.total));
+    L.push('*Total: '+euro(totalCDif)+' c/dif*');
+  }
   if(conBs) L.push('Total en Bs: Bs '+fmtBs(usdToBs(totalCDif,bcv))+' (tasa BCV '+fmtBs(bcv)+')');
   if((p.pagos||[]).length){
     L.push('');
     L.push('*Pagos registrados*');
     p.pagos.forEach(pg=>{
       const esBs=['efectivo_bs','pago_movil','transferencia'].includes(pg.metodo);
-      const monto=(esBs && pg.monto_bs_ingresado>0)?'Bs '+fmtBs(pg.monto_bs_ingresado):euro(pg.monto);
+      let monto=(esBs && pg.monto_bs_ingresado>0)?'Bs '+fmtBs(pg.monto_bs_ingresado):euro(pg.monto);
+      if(esBs && pg.monto_bs_ingresado>0 && !usdPuro){
+        const mc=parseFloat(pg.monto_cdif||0);
+        monto+=' ('+euro(round2(mc>0?mc:pg.monto*_m))+' c/dif)';
+      }
       L.push('✅ '+(pg.fecha?fmtFecha(String(pg.fecha).slice(0,10))+' · ':'')+(METODOS[pg.metodo]||pg.metodo||'')+': '+monto);
     });
   }
   L.push('');
-  if(restCDif>PED_SALDO_TOLERANCIA){
-    // El restante en Bs se calcula con la tasa BCV del día en que se pague, por eso solo va en $.
-    L.push('*Restante: '+euro(restUsd)+'*');
+  if(usdPuro){
+    if(restUsd>PED_SALDO_TOLERANCIA) L.push('*Restante: '+euro(restUsd)+'*');
+    else L.push('*✓ Pagado completo*');
+  } else if(restCDif>PED_SALDO_TOLERANCIA){
+    // v16.48: FIX — antes salía «Total base − pagos convertidos», que no cuadra porque el
+    // delivery/envío/diseño no lleva diferencial. Ahora es el mismo restante de la tarjeta.
+    L.push('*Restante: '+euro(restCDif)+(_hayDif?' c/dif':'')+'*');
+    if(conBs){
+      const restBs=Math.max(0,round2(usdToBs(totalCDif,bcv)-usdToBs(pagadoCDif,bcv)));
+      L.push('Restante en Bs: Bs '+fmtBs(restBs)+' (tasa BCV de hoy)');
+    }
   } else {
     L.push('*✓ Pagado completo*');
   }
@@ -27637,7 +27804,7 @@ window.addEventListener('popstate',e=>{
   const btnCheck = document.getElementById('btn_pwa_check_updates');
   const btnApply = document.getElementById('btn_pwa_apply_update');
   const statusEl = document.getElementById('pwa_update_status');
-  const APP_VERSION = 'v16_47';
+  const APP_VERSION = 'v16_48';
 
   function setStatus(t){ if(statusEl) statusEl.textContent = t; }
   function hasSW(){ return ('serviceWorker' in navigator); }
