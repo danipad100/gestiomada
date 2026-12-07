@@ -9298,7 +9298,8 @@ async function _limpiarFotosBase64Manual(){
 }
 
 function _gmChangelogRaw(){
-  return 'v16.50: FIX (Ventas, pantalla grande) Con muchas filas en la pila de variantes no se podía bajar a la cuadrícula de productos. Ahora la pila tiene su propio scroll (unas 3 filas a la vista) y los productos siempre quedan visibles debajo. FIX (Pedidos → Copiar resumen) Se quitó la línea «Restante en Bs»: el restante va solo en $ c/dif porque en Bs se calcula con la tasa BCV del día en que se pague. \n'+
+  return 'v16.51: AJUSTE (Pedidos → Copiar resumen) El texto para el cliente muestra un solo precio. Si el pedido es en Bs, cada producto, el descuento y el total salen ya con el diferencial, sin «c/dif» ni «precio base», y el pago en Bs lleva su equivalente en $; el restante sale en $. Delivery, envío, diseño y extras no llevan diferencial, igual que en el sistema. Si el redondeo deja céntimos de diferencia, se reparten entre los productos (ninguno se mueve más de $0,01) para que todo sume exacto el total. Si el pedido se pagó solo en divisas, todo sale en precio base, como antes. \n'+
+  'v16.50: FIX (Ventas, pantalla grande) Con muchas filas en la pila de variantes no se podía bajar a la cuadrícula de productos. Ahora la pila tiene su propio scroll (unas 3 filas a la vista) y los productos siempre quedan visibles debajo. FIX (Pedidos → Copiar resumen) Se quitó la línea «Restante en Bs»: el restante va solo en $ c/dif porque en Bs se calcula con la tasa BCV del día en que se pague. \n'+
   'v16.49: NUEVO (Ventas y Pedidos) «Aplicar a todas»: con 2 o más filas en la pila aparece una barra para poner el mismo color, característica o estampado en todas las filas de una vez (después cada fila se puede cambiar sola); si un producto de la pila no tiene esa opción, se avisa cuál quedó sin cambiar. «Limpiar» borra esos tres campos en todas. En pantalla grande la barra va en una línea; en el celular es un botón que se despliega, y cada fila acomoda sus campos de dos en dos con «＋ Agregar» a lo ancho. NUEVO (Pedidos → buscador de productos) Miniatura de la foto al lado del nombre (un ícono si el producto no tiene foto). FIX: el fondo del panel de variantes era transparente (usaba un color que no existe); ahora se ve en modo claro y oscuro. \n'+
   'v16.48: NUEVO (Ventas → Nueva venta y Pedidos) Pila de variantes: cada vez que eliges un producto con variantes se agrega una fila aparte con su propia talla, color, característica, estampado y caja (4 pijamas = 4 filas). Cada fila tiene «Omitir» (la agrega sin variante), una ✕ para quitarla sin agregarla y «＋ Agregar». Con 2 o más filas aparece «＋ Agregar todas»; las que no tengan talla o color se quedan marcadas en rojo y las demás se agregan. En Pedidos, el botón ＋ junto al buscador agrega otra fila del mismo producto. En el carrito o en el pedido solo se juntan como «2 ×» las líneas exactamente iguales (misma talla, color, característica, estampado y caja). Al terminar una venta o vaciar el carrito, las filas pendientes se borran. FIX (Pedidos → Copiar resumen) El «Restante» del texto no coincidía con el de la tarjeta (ej. PED-0388 decía $20,40 en vez de $23,75): restaba los pagos al total base y no tomaba en cuenta que el delivery, envío y diseño no llevan diferencial. Ahora usa la misma cuenta que la tarjeta y el detalle. En pedidos en Bs el resumen muestra el precio base y el total con diferencial, y cada pago en Bs con su equivalente c/dif. Los pedidos pagados solo en divisas siguen mostrando solo el precio base. \n'+'v16.47: PEDIDOS — abono inicial y montos. (1) Junto al botón «50%» del abono inicial ahora está «100%», para cobrar el pedido completo de una vez. (2) FIX: al borrar el último número del abono volvía a aparecer el 50%. El relleno automático ahora solo actúa en pedidos nuevos y solo mientras no hayas escrito en el campo ni usado los botones; si lo borras, se queda vacío. Mientras no lo toques, la sugerencia sigue al total (si agregas productos, se actualiza). (3) FIX: al editar un pedido ya guardado que no tenía abono, el sistema le rellenaba un 50% y al guardar lo registraba como pago aunque no lo hubieras pedido. Ya no rellena nada al editar. (4) FIX: en pagos en dólares, el relleno automático sugería el 50% del total con diferencial (más de la mitad real); ahora usa la misma cuenta que el botón. (4b) FIX: con el 50% puesto solo, «Abonado» seguía en Bs 0,00 y «Restante» mostraba el total completo hasta que tocabas otra cosa; ahora se actualizan al instante. (5) Punto de miles mientras escribes en los campos de montos (abono, descuento, precios, Caja, ventas, cuentas, cuentas por pagar, catálogo…): «5145,14» se ve «5.145,14». La coma sigue siendo el decimal y los puntos los pone el sistema (si escribes uno, se reacomoda solo). No cambia ningún cálculo. \nv16.46: FIX SINCRONIZACIÓN — una PC con Pedidos abierto por horas dejaba de ver los pedidos que cargaban otros. Causa: la conexión en tiempo real (Realtime) se corta sola (la PC se suspende, el wifi parpadea, el navegador duerme la pestaña o vence el token de sesión); nadie volvía a abrir los canales y lo que pasó mientras estuvo cortada nunca se pedía de nuevo. Ahora hay un vigía: (1) con la app visible revisa cada minuto, sin usar internet, que la conexión siga abierta; si se cayó, renueva la sesión, reabre los canales y trae de Supabase solo las tablas que cambian a menudo (pedidos, envíos, ventas, caja, clientes, cotizaciones y cuentas por pagar). Si un canal avisa que se cayó, se reabre en segundos (5 s, 10 s, 20 s… hasta 1 min). Cada 10 min hace además esa misma puesta al día como red de seguridad. (2) Al volver a la app (encender la pantalla, volver a la pestaña o recuperar internet) se pone al día una vez. (3) Batería: con la app oculta (pantalla apagada, otra app, ventana minimizada) no corre ningún temporizador del vigía, y a los 2 min se cierra la conexión en tiempo real; se reabre sola al volver. (4) Si hay una ventana abierta (por ejemplo editando un pedido) la puesta al día espera a que se cierre, para no cambiar los datos debajo del formulario. Primero se sube lo pendiente de este dispositivo y después se trae lo nuevo. Solo se vuelve a dibujar la pantalla si algo cambió. (5) El botón «Sincronizar» ahora también refresca el módulo que tienes abierto (antes solo actualizaba los datos y el Dashboard). \nv16.45: DISEÑO — KPIs iguales en todo el sistema, con el estilo de Pedidos. (1) Envíos, Cuentas por pagar, Inventario, Finanzas (resumen, Cuentas por cobrar, Flujo, Cambiario y Balance), Caja, Ventas y todas las pestañas de Reportes usan ahora la misma tarjeta compacta de Pedidos: ícono con fondo de color a la izquierda, nombre arriba y número abajo. Las tarjetas que traen detalle (por ejemplo Finanzas: «Margen 45%», «12 pedidos · 8 clientes») lo muestran en una tercera línea pequeña debajo del número. (2) En el celular ya no se apila una tarjeta por fila: van 2 por fila (la última ocupa todo el ancho si queda sola); Envíos va 3 por fila como Pedidos. (3) Íconos: los que no tenían fondo de color (Reportes → Ventas, Caja «Ingresos hoy», Inventario «Valor en stock», Pedidos «Entregar hoy») ahora lo tienen; Reportes → Bambalinas y Textiles pasan de tarjetas sin ícono al mismo KPI con ícono. (4) FIX Inventario: la tarjeta «Alertas de stock» mostraba dos comillas sueltas en vez del ícono; ahora muestra una alerta (ámbar) o un check (verde). (5) Si un monto largo no cabe en su tarjeta (ej. «Bs 239.919,97» en el celular), la letra se achica sola lo justo para verse completo; antes algunos valores tenían un tamaño fijo más chico escrito a mano. No cambia ningún cálculo. \nv16.44: Pedidos y Envíos. (1) NUEVO Historial de notas: cada vez que cambia la nota de un pedido, Supabase guarda la nota anterior, la nueva, la fecha y quién la cambió (tabla pedidos_notas_historial, trigger trg_pedidos_notas_historial; solo lectura para los usuarios y nunca bloquea el guardado). Se ve junto a los cambios de estado al final del detalle del pedido («Historial del pedido») y en Reportes → Pedidos (filtro «Solo cambios de nota»). Empieza el 30/11/2026; los cambios anteriores no se pueden recuperar. (2) FIX Envíos: al vincular un pedido, el contenido solo copiaba los 3 primeros productos (ej. PED-0319 sin la pijama de mascota, PED-0318 sin la talla XXLC); ahora copia todos, y el campo Contenido es un cuadro de varias líneas. (3) NUEVO Envíos: botón «Guardar e imprimir», que guarda el envío y abre la etiqueta de una vez. \nv16.43: NUEVO (Reportes → Textiles) «Pedido al proveedor»: arma el texto del pedido de pijamas con tu formato (Pedido N.8, un bloque por franela y por mono con las tallas en orden: meses, niños, dama y caballero). Se puede editar antes de copiar o imprimir (por ejemplo, las medidas de las mascotas). Al pasar a producción se guarda con su número en el historial y el número sube solo. En ese texto «Bota ancha» sale como «bota recta»; en el sistema no se cambia nada.'+'\n'+
   'v16.42: NUEVO (Pedidos) Cada cambio de estado pide confirmación antes de guardarse, tanto en el selector del detalle como en el menú ⋮ de la lista. NUEVO (Reportes → Pedidos y detalle del pedido) Historial de cambios de estado: fecha y hora, de qué estado a cuál y quién lo hizo. Lo graba la base de datos automáticamente desde cualquier dispositivo, así que no se puede saltar ni editar.'+'\n'+
@@ -19233,28 +19234,39 @@ function textoResumenPedido(p){
   L.push('📌 Estado: '+(PED_ESTADOS[p.estado]||p.estado||''));
   L.push('');
   L.push('*Productos*');
-  (p.items||[]).forEach(it=>{
-    const pu=it.precio_unit||0, cant=it.cant||0;
-    const vari=[tallaVisible(it.talla),it.color,it.estampado,it.caracteristica,cajaTxt(it)].filter(Boolean).join(' · ');
-    L.push('• '+cant+' × '+(it.nombre||'')+(vari?' ('+vari+')':'')+' — '+euro(pu*cant));
-  });
-  const extras=[['🛵 Delivery',p.delivery_usd],['📦 Envío',p.envio_usd],['🎨 Diseño',p.diseno_usd],['➕ Extras',p.extras_usd]]
+  // v16.51: el cliente solo ve UN precio. Pedido en Bs → todo ya con el diferencial (sin «c/dif» ni
+  // precio base). Pedido pagado solo en divisas → precio base, como siempre.
+  // Delivery, envío, diseño y extras no llevan diferencial (igual que el total del sistema).
+  const _mP = usdPuro ? 1 : _m;
+  const _items = p.items||[];
+  const _extras=[['🛵 Delivery',p.delivery_usd],['📦 Envío',p.envio_usd],['🎨 Diseño',p.diseno_usd],['➕ Extras',p.extras_usd]]
     .filter(x=>_numPedido(x[1])>0);
-  if(extras.length || p.descuento){
+  const _extrasTot = round2(_extras.reduce((a,x)=>a+_numPedido(x[1]),0));
+  const _totalCli = usdPuro ? round2(p.total||0) : totalCDif;
+  const _descCli = p.descuento ? round2(p.descuento*_mP) : 0;
+  // Las líneas tienen que sumar exactamente el total. Si el redondeo deja céntimos de diferencia,
+  // se reparten de a 1 céntimo entre las líneas más cercanas al medio céntimo (ninguna se mueve más de $0,01).
+  const _raw = _items.map(it=>(it.precio_unit||0)*(it.cant||0)*_mP*100);
+  const _cts = _raw.map(r=>Math.round(r));
+  const _meta = Math.round((_totalCli - _extrasTot + _descCli)*100);
+  let _falta = _meta - _cts.reduce((a,b)=>a+b,0);
+  if(_cts.length && _falta!==0 && Math.abs(_falta)<=_cts.length){
+    const orden = _cts.map((c,i)=>i).sort((a,b)=> _falta>0 ? (_raw[b]-_cts[b])-(_raw[a]-_cts[a]) : (_raw[a]-_cts[a])-(_raw[b]-_cts[b]));
+    for(let k=0;k<Math.abs(_falta);k++) _cts[orden[k]] += _falta>0 ? 1 : -1;
+  }
+  const _lineas = _cts.map(c=>c/100);
+  _items.forEach((it,i)=>{
+    const cant=it.cant||0;
+    const vari=[tallaVisible(it.talla),it.color,it.estampado,it.caracteristica,cajaTxt(it)].filter(Boolean).join(' · ');
+    L.push('• '+cant+' × '+(it.nombre||'')+(vari?' ('+vari+')':'')+' — '+euro(_lineas[i]));
+  });
+  if(_extras.length || p.descuento){
     L.push('');
-    extras.forEach(x=>L.push(x[0]+': '+euro(_numPedido(x[1]))));
-    if(p.descuento) L.push('🏷️ Descuento: -'+euro(p.descuento));
+    _extras.forEach(x=>L.push(x[0]+': '+euro(_numPedido(x[1]))));
+    if(p.descuento) L.push('🏷️ Descuento: -'+euro(_descCli));
   }
   L.push('');
-  // v16.48: pedido en Bs → precio base + total con diferencial (como en la tarjeta y el detalle).
-  //         pedido pagado solo en divisas → solo precio base (igual que antes).
-  const _hayDif = !usdPuro && Math.abs(totalCDif-(p.total||0))>0.005;
-  if(usdPuro || !_hayDif){
-    L.push('*Total: '+euro(p.total)+'*');
-  } else {
-    L.push('💵 Precio base: '+euro(p.total));
-    L.push('*Total: '+euro(totalCDif)+' c/dif*');
-  }
+  L.push('*Total: '+euro(_totalCli)+'*');
   if(conBs) L.push('Total en Bs: Bs '+fmtBs(usdToBs(totalCDif,bcv))+' (tasa BCV '+fmtBs(bcv)+')');
   if((p.pagos||[]).length){
     L.push('');
@@ -19264,7 +19276,7 @@ function textoResumenPedido(p){
       let monto=(esBs && pg.monto_bs_ingresado>0)?'Bs '+fmtBs(pg.monto_bs_ingresado):euro(pg.monto);
       if(esBs && pg.monto_bs_ingresado>0 && !usdPuro){
         const mc=parseFloat(pg.monto_cdif||0);
-        monto+=' ('+euro(round2(mc>0?mc:pg.monto*_m))+' c/dif)';
+        monto+=' ('+euro(round2(mc>0?mc:pg.monto*_m))+')';
       }
       L.push('✅ '+(pg.fecha?fmtFecha(String(pg.fecha).slice(0,10))+' · ':'')+(METODOS[pg.metodo]||pg.metodo||'')+': '+monto);
     });
@@ -19277,7 +19289,7 @@ function textoResumenPedido(p){
     // v16.48: FIX — antes salía «Total base − pagos convertidos», que no cuadra porque el
     // delivery/envío/diseño no lleva diferencial. Ahora es el mismo restante de la tarjeta.
     // El restante NO va en Bs: se calcula con la tasa BCV del día en que se pague (v16.50).
-    L.push('*Restante: '+euro(restCDif)+(_hayDif?' c/dif':'')+'*');
+    L.push('*Restante: '+euro(restCDif)+'*');
   } else {
     L.push('*✓ Pagado completo*');
   }
@@ -27811,7 +27823,7 @@ window.addEventListener('popstate',e=>{
   const btnCheck = document.getElementById('btn_pwa_check_updates');
   const btnApply = document.getElementById('btn_pwa_apply_update');
   const statusEl = document.getElementById('pwa_update_status');
-  const APP_VERSION = 'v16_50';
+  const APP_VERSION = 'v16_51';
 
   function setStatus(t){ if(statusEl) statusEl.textContent = t; }
   function hasSW(){ return ('serviceWorker' in navigator); }
