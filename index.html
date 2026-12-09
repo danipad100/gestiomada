@@ -3733,6 +3733,44 @@ body.dark #m-pedido #mp_cli_sel .list-item{background:var(--fill)!important}
 .var-add{flex-shrink:0;padding:6px 14px;background:var(--brand);color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer}
 .var-fila-msg{font-size:11px;color:var(--danger-ink,#c0392b);margin-top:4px}
 .var-fila-msg:empty{display:none}
+/* ═══ v16.53 · Aviso de actualización (mismo diseño que la Suite) ═══ */
+:root{--upd-bg:#CDEFE0;--upd-ink:#0F4A33}
+body.dark{--upd-bg:#1f4a3a;--upd-ink:#cdf3e2}
+.upd-veil{position:fixed;inset:0;z-index:2150;background:rgba(15,17,21,.45);opacity:0;transition:opacity .3s ease}
+.upd-veil.on{opacity:1}
+.upd-sheet{position:fixed;left:0;right:0;bottom:0;z-index:2151;background:var(--card);color:var(--ink);border-radius:28px 28px 0 0;padding:10px 20px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgba(0,0,0,.18);text-align:center;transform:translateY(105%);transition:transform .45s var(--spring,cubic-bezier(.2,.9,.3,1.05));touch-action:none;overscroll-behavior:contain;max-height:92dvh;overflow:auto;font-family:var(--font)}
+.upd-sheet.on{transform:translateY(0)}
+.upd-sheet:focus{outline:none}
+.upd-sheet.drag{transition:none}
+.upd-veil[hidden],.upd-sheet[hidden]{display:none}
+.upd-grab{width:38px;height:5px;border-radius:9px;background:var(--border,#e5e5ea);margin:0 auto 16px}
+.upd-big{width:64px;height:64px;border-radius:20px;margin:0 auto 12px;background:var(--upd-bg);color:var(--upd-ink);display:flex;align-items:center;justify-content:center}
+.upd-big svg{width:32px;height:32px}
+.upd-t{font-weight:700;font-size:19px;letter-spacing:-.02em;line-height:1.2}
+.upd-s{font-size:14px;color:var(--muted);line-height:1.4;margin:6px auto 0;max-width:300px}
+.upd-v{display:inline-block;background:var(--upd-bg);color:var(--upd-ink);border-radius:999px;padding:1px 8px;font-weight:600;font-size:12.5px;font-variant-numeric:tabular-nums}
+.upd-list{text-align:left;background:var(--bg);border-radius:15px;padding:10px 14px;margin:14px 0 0;font-size:13.5px;line-height:1.45;display:flex;flex-direction:column;gap:4px}
+.upd-list>div{display:flex;gap:8px;align-items:flex-start}
+.upd-list svg{width:15px;height:15px;flex:none;margin-top:2px;color:var(--upd-ink)}
+.upd-list b{font-weight:600}
+.upd-btns{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.upd-btns button{min-height:50px;border-radius:16px;font-weight:650;font-size:15px;border:0;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-family:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .45s var(--spring,ease),opacity .2s ease}
+.upd-btns button:active{transform:scale(.97);transition-duration:70ms}
+.upd-btns button:focus-visible{outline:3px solid rgba(232,126,176,.55);outline-offset:2px}
+.upd-btns button:disabled{opacity:.6}
+.upd-go{background:var(--upd-bg);color:var(--upd-ink)}
+.upd-go svg{width:17px;height:17px}
+.upd-later{background:transparent;color:var(--muted)}
+body.dark .upd-sheet{box-shadow:0 -10px 30px rgba(0,0,0,.5)}
+@media(min-width:841px){
+  .upd-veil{background:rgba(15,17,21,.38)}
+  .upd-sheet{left:50%;right:auto;bottom:auto;top:50%;width:min(420px,calc(100vw - 48px));border-radius:28px;padding:28px 28px 20px;transform:translate(-50%,-48%) scale(.96);opacity:0;transition:transform .4s var(--spring,ease),opacity .25s ease;box-shadow:0 24px 60px -12px rgba(40,20,35,.35);touch-action:auto}
+  .upd-sheet.on{transform:translate(-50%,-50%);opacity:1}
+  .upd-grab{display:none}
+  body.dark .upd-sheet{box-shadow:0 24px 60px -12px rgba(0,0,0,.7)}
+}
+@media(prefers-reduced-motion:reduce){.upd-sheet,.upd-veil,.upd-btns button{transition:none}}
+@media print{.upd-veil,.upd-sheet{display:none!important}}
 /* v16.48: en pantalla grande el panel de Ventas tiene alto fijo → la pila tiene su propio scroll
    (unas 3 filas a la vista) para que la cuadrícula de productos nunca quede tapada */
 @media(min-width:901px){
@@ -9298,7 +9336,9 @@ async function _limpiarFotosBase64Manual(){
 }
 
 function _gmChangelogRaw(){
-  return 'v16.51: AJUSTE (Pedidos → Copiar resumen) El texto para el cliente muestra un solo precio. Si el pedido es en Bs, cada producto, el descuento y el total salen ya con el diferencial, sin «c/dif» ni «precio base», y el pago en Bs lleva su equivalente en $; el restante sale en $. Delivery, envío, diseño y extras no llevan diferencial, igual que en el sistema. Si el redondeo deja céntimos de diferencia, se reparten entre los productos (ninguno se mueve más de $0,01) para que todo sume exacto el total. Si el pedido se pagó solo en divisas, todo sale en precio base, como antes. \n'+
+  return 'v16.53: NUEVO Aviso «Hay una actualización disponible», igual que en la Suite de Calculadoras. Sale solo cuando una versión nueva queda descargada, con el número de versión y los botones «Actualizar ahora» y «Más tarde». En el celular es una hoja que sube desde abajo y se cierra deslizándola; en pantalla grande es una ventana centrada. «Más tarde», tocar afuera, deslizar o Esc lo posponen 24 horas (Configuración → Buscar actualizaciones lo muestra siempre). Con la app abierta, busca actualizaciones cada 30 minutos y al volver a la app, solo si la pantalla está visible, para que las PCs que dejan GestioMada abierto horas también se enteren sin gastar batería en los celulares. \n'+
+  'v16.52: NUEVO (Pedidos → Ver pedido) Si el pedido va en Bs, debajo del precio base de cada producto sale su monto con diferencial (y el descuento también), para ver cómo se llega al total. Ahora también aparecen delivery, envío, diseño y extras, que antes no salían en la ventana, con la nota «sin diferencial». Los montos con diferencial son los mismos del resumen que se copia: si el redondeo deja céntimos de diferencia, se reparten entre los productos para que sumen exacto el total. \n'+
+  'v16.51: AJUSTE (Pedidos → Copiar resumen) El texto para el cliente muestra un solo precio. Si el pedido es en Bs, cada producto, el descuento y el total salen ya con el diferencial, sin «c/dif» ni «precio base», y el pago en Bs lleva su equivalente en $; el restante sale en $. Delivery, envío, diseño y extras no llevan diferencial, igual que en el sistema. Si el redondeo deja céntimos de diferencia, se reparten entre los productos (ninguno se mueve más de $0,01) para que todo sume exacto el total. Si el pedido se pagó solo en divisas, todo sale en precio base, como antes. \n'+
   'v16.50: FIX (Ventas, pantalla grande) Con muchas filas en la pila de variantes no se podía bajar a la cuadrícula de productos. Ahora la pila tiene su propio scroll (unas 3 filas a la vista) y los productos siempre quedan visibles debajo. FIX (Pedidos → Copiar resumen) Se quitó la línea «Restante en Bs»: el restante va solo en $ c/dif porque en Bs se calcula con la tasa BCV del día en que se pague. \n'+
   'v16.49: NUEVO (Ventas y Pedidos) «Aplicar a todas»: con 2 o más filas en la pila aparece una barra para poner el mismo color, característica o estampado en todas las filas de una vez (después cada fila se puede cambiar sola); si un producto de la pila no tiene esa opción, se avisa cuál quedó sin cambiar. «Limpiar» borra esos tres campos en todas. En pantalla grande la barra va en una línea; en el celular es un botón que se despliega, y cada fila acomoda sus campos de dos en dos con «＋ Agregar» a lo ancho. NUEVO (Pedidos → buscador de productos) Miniatura de la foto al lado del nombre (un ícono si el producto no tiene foto). FIX: el fondo del panel de variantes era transparente (usaba un color que no existe); ahora se ve en modo claro y oscuro. \n'+
   'v16.48: NUEVO (Ventas → Nueva venta y Pedidos) Pila de variantes: cada vez que eliges un producto con variantes se agrega una fila aparte con su propia talla, color, característica, estampado y caja (4 pijamas = 4 filas). Cada fila tiene «Omitir» (la agrega sin variante), una ✕ para quitarla sin agregarla y «＋ Agregar». Con 2 o más filas aparece «＋ Agregar todas»; las que no tengan talla o color se quedan marcadas en rojo y las demás se agregan. En Pedidos, el botón ＋ junto al buscador agrega otra fila del mismo producto. En el carrito o en el pedido solo se juntan como «2 ×» las líneas exactamente iguales (misma talla, color, característica, estampado y caja). Al terminar una venta o vaciar el carrito, las filas pendientes se borran. FIX (Pedidos → Copiar resumen) El «Restante» del texto no coincidía con el de la tarjeta (ej. PED-0388 decía $20,40 en vez de $23,75): restaba los pagos al total base y no tomaba en cuenta que el delivery, envío y diseño no llevan diferencial. Ahora usa la misma cuenta que la tarjeta y el detalle. En pedidos en Bs el resumen muestra el precio base y el total con diferencial, y cada pago en Bs con su equivalente c/dif. Los pedidos pagados solo en divisas siguen mostrando solo el precio base. \n'+'v16.47: PEDIDOS — abono inicial y montos. (1) Junto al botón «50%» del abono inicial ahora está «100%», para cobrar el pedido completo de una vez. (2) FIX: al borrar el último número del abono volvía a aparecer el 50%. El relleno automático ahora solo actúa en pedidos nuevos y solo mientras no hayas escrito en el campo ni usado los botones; si lo borras, se queda vacío. Mientras no lo toques, la sugerencia sigue al total (si agregas productos, se actualiza). (3) FIX: al editar un pedido ya guardado que no tenía abono, el sistema le rellenaba un 50% y al guardar lo registraba como pago aunque no lo hubieras pedido. Ya no rellena nada al editar. (4) FIX: en pagos en dólares, el relleno automático sugería el 50% del total con diferencial (más de la mitad real); ahora usa la misma cuenta que el botón. (4b) FIX: con el 50% puesto solo, «Abonado» seguía en Bs 0,00 y «Restante» mostraba el total completo hasta que tocabas otra cosa; ahora se actualizan al instante. (5) Punto de miles mientras escribes en los campos de montos (abono, descuento, precios, Caja, ventas, cuentas, cuentas por pagar, catálogo…): «5145,14» se ve «5.145,14». La coma sigue siendo el decimal y los puntos los pone el sistema (si escribes uno, se reacomoda solo). No cambia ningún cálculo. \nv16.46: FIX SINCRONIZACIÓN — una PC con Pedidos abierto por horas dejaba de ver los pedidos que cargaban otros. Causa: la conexión en tiempo real (Realtime) se corta sola (la PC se suspende, el wifi parpadea, el navegador duerme la pestaña o vence el token de sesión); nadie volvía a abrir los canales y lo que pasó mientras estuvo cortada nunca se pedía de nuevo. Ahora hay un vigía: (1) con la app visible revisa cada minuto, sin usar internet, que la conexión siga abierta; si se cayó, renueva la sesión, reabre los canales y trae de Supabase solo las tablas que cambian a menudo (pedidos, envíos, ventas, caja, clientes, cotizaciones y cuentas por pagar). Si un canal avisa que se cayó, se reabre en segundos (5 s, 10 s, 20 s… hasta 1 min). Cada 10 min hace además esa misma puesta al día como red de seguridad. (2) Al volver a la app (encender la pantalla, volver a la pestaña o recuperar internet) se pone al día una vez. (3) Batería: con la app oculta (pantalla apagada, otra app, ventana minimizada) no corre ningún temporizador del vigía, y a los 2 min se cierra la conexión en tiempo real; se reabre sola al volver. (4) Si hay una ventana abierta (por ejemplo editando un pedido) la puesta al día espera a que se cierre, para no cambiar los datos debajo del formulario. Primero se sube lo pendiente de este dispositivo y después se trae lo nuevo. Solo se vuelve a dibujar la pantalla si algo cambió. (5) El botón «Sincronizar» ahora también refresca el módulo que tienes abierto (antes solo actualizaba los datos y el Dashboard). \nv16.45: DISEÑO — KPIs iguales en todo el sistema, con el estilo de Pedidos. (1) Envíos, Cuentas por pagar, Inventario, Finanzas (resumen, Cuentas por cobrar, Flujo, Cambiario y Balance), Caja, Ventas y todas las pestañas de Reportes usan ahora la misma tarjeta compacta de Pedidos: ícono con fondo de color a la izquierda, nombre arriba y número abajo. Las tarjetas que traen detalle (por ejemplo Finanzas: «Margen 45%», «12 pedidos · 8 clientes») lo muestran en una tercera línea pequeña debajo del número. (2) En el celular ya no se apila una tarjeta por fila: van 2 por fila (la última ocupa todo el ancho si queda sola); Envíos va 3 por fila como Pedidos. (3) Íconos: los que no tenían fondo de color (Reportes → Ventas, Caja «Ingresos hoy», Inventario «Valor en stock», Pedidos «Entregar hoy») ahora lo tienen; Reportes → Bambalinas y Textiles pasan de tarjetas sin ícono al mismo KPI con ícono. (4) FIX Inventario: la tarjeta «Alertas de stock» mostraba dos comillas sueltas en vez del ícono; ahora muestra una alerta (ámbar) o un check (verde). (5) Si un monto largo no cabe en su tarjeta (ej. «Bs 239.919,97» en el celular), la letra se achica sola lo justo para verse completo; antes algunos valores tenían un tamaño fijo más chico escrito a mano. No cambia ningún cálculo. \nv16.44: Pedidos y Envíos. (1) NUEVO Historial de notas: cada vez que cambia la nota de un pedido, Supabase guarda la nota anterior, la nueva, la fecha y quién la cambió (tabla pedidos_notas_historial, trigger trg_pedidos_notas_historial; solo lectura para los usuarios y nunca bloquea el guardado). Se ve junto a los cambios de estado al final del detalle del pedido («Historial del pedido») y en Reportes → Pedidos (filtro «Solo cambios de nota»). Empieza el 30/11/2026; los cambios anteriores no se pueden recuperar. (2) FIX Envíos: al vincular un pedido, el contenido solo copiaba los 3 primeros productos (ej. PED-0319 sin la pijama de mascota, PED-0318 sin la talla XXLC); ahora copia todos, y el campo Contenido es un cuadro de varias líneas. (3) NUEVO Envíos: botón «Guardar e imprimir», que guarda el envío y abre la etiqueta de una vez. \nv16.43: NUEVO (Reportes → Textiles) «Pedido al proveedor»: arma el texto del pedido de pijamas con tu formato (Pedido N.8, un bloque por franela y por mono con las tallas en orden: meses, niños, dama y caballero). Se puede editar antes de copiar o imprimir (por ejemplo, las medidas de las mascotas). Al pasar a producción se guarda con su número en el historial y el número sube solo. En ese texto «Bota ancha» sale como «bota recta»; en el sistema no se cambia nada.'+'\n'+
@@ -19208,6 +19248,27 @@ td.right,th.right{text-align:right}
 
 /* v16.30: Copiar resumen del pedido (texto listo para pegar en WhatsApp) para que el
    cliente confirme lo que se le registró. Usa las mismas cuentas que el detalle y la impresión. */
+/* v16.52: montos por línea con diferencial (en $), repartiendo los céntimos del redondeo para que
+   productos − descuento + delivery/envío/diseño/extras sumen EXACTO el total. Lo usan el resumen
+   que se copia y la ventana del pedido, así los dos muestran los mismos números. */
+function pedidoExtrasLista(p){
+  return [['🛵 Delivery',p.delivery_usd],['📦 Envío',p.envio_usd],['🎨 Diseño',p.diseno_usd],['➕ Extras',p.extras_usd]]
+    .filter(x=>_numPedido(x[1])>0).map(x=>[x[0], _numPedido(x[1])]);
+}
+function pedidoLineasConDif(p, mult, totalObjetivo){
+  const items=p.items||[];
+  const extrasTot=round2(pedidoExtrasLista(p).reduce((a,x)=>a+x[1],0));
+  const desc=p.descuento ? round2(p.descuento*mult) : 0;
+  const raw=items.map(it=>(it.precio_unit||0)*(it.cant||0)*mult*100);
+  const cts=raw.map(r=>Math.round(r));
+  const meta=Math.round((totalObjetivo - extrasTot + desc)*100);
+  let falta=meta - cts.reduce((a,b)=>a+b,0);
+  if(cts.length && falta!==0 && Math.abs(falta)<=cts.length){
+    const orden=cts.map((c,i)=>i).sort((a,b)=> falta>0 ? (raw[b]-cts[b])-(raw[a]-cts[a]) : (raw[a]-cts[a])-(raw[b]-cts[b]));
+    for(let k=0;k<Math.abs(falta);k++) cts[orden[k]] += falta>0 ? 1 : -1;
+  }
+  return { lineas:cts.map(c=>c/100), desc, extrasTot };
+}
 function textoResumenPedido(p){
   if(!p) return '';
   const bcv=getTasaBCV(), dif=getDiferencial();
@@ -19239,22 +19300,10 @@ function textoResumenPedido(p){
   // Delivery, envío, diseño y extras no llevan diferencial (igual que el total del sistema).
   const _mP = usdPuro ? 1 : _m;
   const _items = p.items||[];
-  const _extras=[['🛵 Delivery',p.delivery_usd],['📦 Envío',p.envio_usd],['🎨 Diseño',p.diseno_usd],['➕ Extras',p.extras_usd]]
-    .filter(x=>_numPedido(x[1])>0);
-  const _extrasTot = round2(_extras.reduce((a,x)=>a+_numPedido(x[1]),0));
+  const _extras = pedidoExtrasLista(p);
   const _totalCli = usdPuro ? round2(p.total||0) : totalCDif;
-  const _descCli = p.descuento ? round2(p.descuento*_mP) : 0;
-  // Las líneas tienen que sumar exactamente el total. Si el redondeo deja céntimos de diferencia,
-  // se reparten de a 1 céntimo entre las líneas más cercanas al medio céntimo (ninguna se mueve más de $0,01).
-  const _raw = _items.map(it=>(it.precio_unit||0)*(it.cant||0)*_mP*100);
-  const _cts = _raw.map(r=>Math.round(r));
-  const _meta = Math.round((_totalCli - _extrasTot + _descCli)*100);
-  let _falta = _meta - _cts.reduce((a,b)=>a+b,0);
-  if(_cts.length && _falta!==0 && Math.abs(_falta)<=_cts.length){
-    const orden = _cts.map((c,i)=>i).sort((a,b)=> _falta>0 ? (_raw[b]-_cts[b])-(_raw[a]-_cts[a]) : (_raw[a]-_cts[a])-(_raw[b]-_cts[b]));
-    for(let k=0;k<Math.abs(_falta);k++) _cts[orden[k]] += _falta>0 ? 1 : -1;
-  }
-  const _lineas = _cts.map(c=>c/100);
+  const _lc = pedidoLineasConDif(p, _mP, _totalCli);
+  const _lineas = _lc.lineas, _descCli = _lc.desc;
   _items.forEach((it,i)=>{
     const cant=it.cant||0;
     const vari=[tallaVisible(it.talla),it.color,it.estampado,it.caracteristica,cajaTxt(it)].filter(Boolean).join(' · ');
@@ -19262,7 +19311,7 @@ function textoResumenPedido(p){
   });
   if(_extras.length || p.descuento){
     L.push('');
-    _extras.forEach(x=>L.push(x[0]+': '+euro(_numPedido(x[1]))));
+    _extras.forEach(x=>L.push(x[0]+': '+euro(x[1])));
     if(p.descuento) L.push('🏷️ Descuento: -'+euro(_descCli));
   }
   L.push('');
@@ -19366,10 +19415,15 @@ function verPedido(idx){
   const _fmtUsd  = n => euro(n);
   const _pedFmtMon = n => euro(n);
   const _pedFmtTotal = n => euro(n);
+  // v16.52: si el pedido va en Bs, cada línea muestra también su monto con diferencial
+  const _metPedV = (p.pagos&&p.pagos.length)?p.pagos[0].metodo:'efectivo_bs';
+  const _verConDif = !pedidoPagoEnUsd(p) && ['efectivo_bs','pago_movil','transferencia'].includes(_metPedV) && _pedDif>1 && _pedPar>0;
+  const _lcV = _verConDif ? pedidoLineasConDif(p, _mult6, _totalCDifV) : null;
+  const _difTag = v => `<div style="font-size:11px;color:#e07ab0;font-weight:600">${euro(v)} <span style="font-size:9px;color:var(--muted);font-weight:500">c/dif</span></div>`;
   const itemsHtml=p.items.map((it,_ii)=>`
     <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid #f3f3f8">
       <div><div style="font-weight:600;font-size:13px">${esc(it.nombre)}</div><div style="font-size:11px;color:var(--muted)">×${it.cant} · ${_pedFmtMon(it.precio_unit)}</div>${(it.talla||it.color||it.estampado||it.caracteristica||it.con_caja)?`<div style="margin-top:2px;display:flex;gap:3px;flex-wrap:wrap">${[tallaVisible(it.talla),it.color,it.estampado,it.caracteristica,cajaTxt(it)].filter(Boolean).map(v=>`<span style="font-size:10px;padding:1px 6px;border-radius:999px;background:#ffe3ee;color:#be185d;font-weight:600">${esc(v)}</span>`).join('')}</div>`:''}</div>
-      <div style="text-align:right"><div style="font-weight:700">${_pedFmtMon(it.precio_unit*it.cant)}</div>${(p.estado!=='cancelado'&&it.id_prod)?`<button type="button" onclick="abrirMermaDesdePedidoItem(${_ii})" style="font-size:10px;padding:1px 8px;margin-top:2px;border-radius:999px;border:1px solid #fdba74;color:#c2410c;background:transparent;cursor:pointer">⚠ Merma</button>`:''}</div>
+      <div style="text-align:right"><div style="font-weight:700">${_pedFmtMon(it.precio_unit*it.cant)}</div>${_lcV?_difTag(_lcV.lineas[_ii]):''}${(p.estado!=='cancelado'&&it.id_prod)?`<button type="button" onclick="abrirMermaDesdePedidoItem(${_ii})" style="font-size:10px;padding:1px 8px;margin-top:2px;border-radius:999px;border:1px solid #fdba74;color:#c2410c;background:transparent;cursor:pointer">⚠ Merma</button>`:''}</div>
     </div>`).join('');
 
   const pagosHtml=(p.pagos||[]).map(pg=>{
@@ -19423,9 +19477,13 @@ function verPedido(idx){
       <div style="font-weight:700;font-size:12px;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em">Productos</div>
       ${itemsHtml||'<p class="muted" style="font-size:12px">Sin items</p>'}
       ${htmlTotalItems(p.items)}
+      ${(()=>{ /* v16.52: delivery, envío, diseño y extras — no llevan diferencial */
+        const ex=pedidoExtrasLista(p); if(!ex.length) return '';
+        return '<div style="margin-top:6px">'+ex.map(x=>'<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:13px"><span>'+esc(x[0])+(_verConDif?' <span style="font-size:10px;color:var(--muted)">· sin diferencial</span>':'')+'</span><strong>'+euro(x[1])+'</strong></div>').join('')+'</div>';
+      })()}
       <div class="sep"></div>
       <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;align-items:flex-start">
-        ${p.descuento?`<div class="pill">Descuento <strong style="color:var(--danger)">-${euro(p.descuento)}</strong></div>`:''}
+        ${p.descuento?`<div class="pill">Descuento <strong style="color:var(--danger)">-${euro(p.descuento)}</strong>${_lcV?` <span style="font-size:10px;color:#e07ab0;font-weight:600">(-${euro(_lcV.desc)} c/dif)</span>`:''}</div>`:''}
         <div style="text-align:right">${(()=>{
           if(pedidoPagoEnUsd(p)){
             return '<div class="pill" style="background:#ffe3ee">Total <strong style="color:var(--brand)">'+_fmtUsd(p.total)+'</strong></div>';
@@ -27818,12 +27876,15 @@ window.addEventListener('popstate',e=>{
     </div>
   </div>
 </div>
+<!-- v16.53: aviso «Hay una actualización disponible» (igual que en la Suite de Calculadoras) -->
+<div class="upd-veil" id="upd_veil" hidden></div>
+<div class="upd-sheet" id="upd_sheet" role="dialog" aria-modal="true" aria-labelledby="upd_title" tabindex="-1" hidden><div class="upd-grab" aria-hidden="true"></div><div class="upd-big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M12 8v5l3 2"/></svg></div><div class="upd-t" id="upd_title">Hay una actualización disponible</div><div class="upd-s">La versión <span class="upd-v" id="upd_ver">nueva</span> está lista para instalarse.</div><div class="upd-list"><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span>Tus pedidos, ventas, clientes y ajustes <b>no se borran</b>.</span></div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span>Tarda un segundo y la app se recarga sola.</span></div></div><div class="upd-btns"><button type="button" class="upd-go" id="upd_go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 10l6 6 6-6M5 20h14"/></svg>Actualizar ahora</button><button type="button" class="upd-later" id="upd_later">Más tarde</button></div></div>
 <script>
 (function(){
   const btnCheck = document.getElementById('btn_pwa_check_updates');
   const btnApply = document.getElementById('btn_pwa_apply_update');
   const statusEl = document.getElementById('pwa_update_status');
-  const APP_VERSION = 'v16_51';
+  const APP_VERSION = 'v16_53';
 
   function setStatus(t){ if(statusEl) statusEl.textContent = t; }
   function hasSW(){ return ('serviceWorker' in navigator); }
@@ -27835,6 +27896,7 @@ window.addEventListener('popstate',e=>{
     _regPromise = navigator.serviceWorker.register('./sw.js?v=v16_43', { updateViaCache: 'none' })
       .then(function(reg){
         console.log('[PWA] SW registrado scope:', reg.scope);
+        vigilarActualizaciones(reg);   // v16.53
         return reg;
       })
       .catch(function(e){ console.warn('[PWA] Error registro SW:', e); return null; });
@@ -27967,6 +28029,7 @@ window.addEventListener('popstate',e=>{
       const vW = await getSWVersion(reg.waiting);
       setStatus('¡Actualización lista' + (vW ? ' ('+vW+')' : '') + '! Toca "Aplicar" para instalar.');
       showApply(true);
+      _updWorker = reg.waiting; updSheetMaybe(_fmtVer(vW), true);   // v16.53
     } else if(reg.installing){
       setStatus('Instalando actualización… recarga la página en unos segundos.');
     } else {
@@ -27989,8 +28052,119 @@ window.addEventListener('popstate',e=>{
     const reg = await getReg();
     if(!reg || !reg.waiting){ setStatus('No hay actualización pendiente.'); showApply(false); return; }
     setStatus('Aplicando actualización…');
+    listenControllerChange();   // v16.53: antes solo escuchaba si se había buscado a mano
     try{ reg.waiting.postMessage({ type: 'SKIP_WAITING' }); }catch(e){ setStatus('No se pudo aplicar la actualización.'); }
   }
+
+  /* ═══ v16.53 — Aviso «Hay una actualización disponible» (igual que en la Suite) ═══
+     Sale solo cuando una versión nueva queda descargada y esperando. Hoja inferior en celular
+     (se cierra deslizando hacia abajo) y ventana centrada en pantallas de más de 840 px.
+     «Más tarde», tocar afuera, deslizar o Esc = no vuelve a salir por 24 h (el botón
+     «Buscar actualizaciones» de Configuración lo muestra siempre).
+     Para las PCs que dejan la app abierta horas: busca actualizaciones cada 30 min, pero solo
+     con la pantalla visible (no gasta batería con el celular apagado). */
+  const UPD_KEY='gm_upd_later', UPD_WAIT=24*60*60*1000;
+  const _fmtVer=function(v){ return String(v||'').replace(/^v/i,'v').replace(/_/g,'.'); };
+  let _updShown=false, _updWorker=null, _updUltimaBusqueda=Date.now();
+  function _u(id){ return document.getElementById(id); }
+  async function onWaiting(w, forzar){
+    if(!w || !navigator.serviceWorker.controller) return;   // primera instalación: no hay nada que actualizar
+    _updWorker=w;
+    const v=await getSWVersion(w);
+    if(v && v===APP_VERSION) return;
+    showApply(true);
+    setStatus('Actualización disponible'+(v?' ('+v+')':'')+'. Toca "Aplicar" para instalar.');
+    updSheetMaybe(_fmtVer(v), forzar);
+  }
+  function track(w){
+    if(!w) return;
+    if(w.state==='installed'){ onWaiting(w); return; }
+    w.addEventListener('statechange', function(){ if(w.state==='installed') onWaiting(w); });
+  }
+  function vigilarActualizaciones(reg){
+    if(!reg) return;
+    if(reg.waiting) onWaiting(reg.waiting);
+    else if(reg.installing) track(reg.installing);
+    reg.addEventListener('updatefound', function(){ track(reg.installing); });
+    const buscar=function(){
+      if(document.visibilityState!=='visible') return;
+      _updUltimaBusqueda=Date.now();
+      reg.update().catch(function(){});
+    };
+    setInterval(buscar, 30*60*1000);
+    document.addEventListener('visibilitychange', function(){
+      if(document.visibilityState==='visible' && Date.now()-_updUltimaBusqueda>10*60*1000) buscar();
+    });
+  }
+  function updSheetMaybe(ver, forzar){
+    if(_updShown && !forzar) return;
+    if(!forzar){ let t=0; try{ t=+localStorage.getItem(UPD_KEY)||0; }catch(e){} if(t && Date.now()-t<UPD_WAIT) return; }
+    _updShown=true;
+    updOpen(ver);
+  }
+  function updOpen(ver){
+    const veil=_u('upd_veil'), sheet=_u('upd_sheet');
+    if(!veil||!sheet||!sheet.hidden) return;
+    _u('upd_ver').textContent=ver||'nueva';
+    const go=_u('upd_go'); if(go) go.disabled=false;
+    veil.hidden=false; sheet.hidden=false;
+    sheet.style.transform=''; veil.style.opacity='';
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ veil.classList.add('on'); sheet.classList.add('on'); }); });
+    setTimeout(function(){ try{ sheet.focus({preventScroll:true}); }catch(e){} },60);
+    document.addEventListener('keydown', updKey);
+  }
+  function updClose(later){
+    const veil=_u('upd_veil'), sheet=_u('upd_sheet');
+    if(!sheet||sheet.hidden) return;
+    if(later){ try{ localStorage.setItem(UPD_KEY,String(Date.now())); }catch(e){} }
+    document.removeEventListener('keydown', updKey);
+    sheet.style.transform=''; veil.style.opacity='';
+    veil.classList.remove('on'); sheet.classList.remove('on');
+    setTimeout(function(){ veil.hidden=true; sheet.hidden=true; },320);
+  }
+  function updKey(e){ if(e.key==='Escape') updClose(true); }
+  async function updAplicar(){
+    try{ localStorage.removeItem(UPD_KEY); }catch(e){}
+    const go=_u('upd_go'); if(go) go.disabled=true;
+    const recargar=function(){ if(reloading) return; reloading=true; window.location.reload(); };
+    if(hasSW() && navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', recargar, {once:true});
+    let w=_updWorker;
+    if(!w){ const r=await getReg(); w=r&&r.waiting; }
+    if(w){ try{ w.postMessage({type:'SKIP_WAITING'}); }catch(e){} }
+    else recargar();
+    setTimeout(recargar, 1500);   // por si «controllerchange» no llega
+  }
+  _u('upd_later') && _u('upd_later').addEventListener('click', function(){ updClose(true); });
+  _u('upd_veil') && _u('upd_veil').addEventListener('click', function(){ updClose(true); });
+  _u('upd_go') && _u('upd_go').addEventListener('click', updAplicar);
+  // Deslizar hacia abajo para posponer (solo en la hoja del celular)
+  (function(){
+    const sheet=_u('upd_sheet'), veil=_u('upd_veil');
+    if(!sheet||!veil) return;
+    const mobile=function(){ return window.matchMedia('(max-width:840px)').matches; };
+    let y0=0,t0=0,dy=0,drag=false,pid=null;
+    sheet.addEventListener('pointerdown', function(e){
+      if(!mobile()||e.target.closest('button')) return;
+      drag=true; pid=e.pointerId; y0=e.clientY; t0=performance.now(); dy=0;
+      sheet.classList.add('drag');
+      try{ sheet.setPointerCapture(pid); }catch(_){}
+    });
+    sheet.addEventListener('pointermove', function(e){
+      if(!drag||e.pointerId!==pid) return;
+      dy=Math.max(0,e.clientY-y0);
+      sheet.style.transform='translateY('+dy+'px)';
+      veil.style.opacity=String(Math.max(0,1-dy/(sheet.offsetHeight||1)));
+    });
+    const end=function(e){
+      if(!drag||(e&&e.pointerId!==pid)) return;
+      drag=false; sheet.classList.remove('drag');
+      const v=dy/Math.max(1,performance.now()-t0);
+      if(dy>(sheet.offsetHeight||300)*0.3||(v>0.5&&dy>30)) updClose(true);
+      else{ sheet.style.transform=''; veil.style.opacity=''; }
+    };
+    sheet.addEventListener('pointerup', end);
+    sheet.addEventListener('pointercancel', end);
+  })();
 
   btnCheck && btnCheck.addEventListener('click', checkUpdates);
   btnApply && btnApply.addEventListener('click', applyUpdate);
