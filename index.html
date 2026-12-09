@@ -9336,7 +9336,8 @@ async function _limpiarFotosBase64Manual(){
 }
 
 function _gmChangelogRaw(){
-  return 'v16.53: NUEVO Aviso «Hay una actualización disponible», igual que en la Suite de Calculadoras. Sale solo cuando una versión nueva queda descargada, con el número de versión y los botones «Actualizar ahora» y «Más tarde». En el celular es una hoja que sube desde abajo y se cierra deslizándola; en pantalla grande es una ventana centrada. «Más tarde», tocar afuera, deslizar o Esc lo posponen 24 horas (Configuración → Buscar actualizaciones lo muestra siempre). Con la app abierta, busca actualizaciones cada 30 minutos y al volver a la app, solo si la pantalla está visible, para que las PCs que dejan GestioMada abierto horas también se enteren sin gastar batería en los celulares. \n'+
+  return 'v16.54: NUEVO (Pedidos → Imprimir) La impresión del pedido ahora trae todo lo que se ve en la ventana del pedido: estado, estado de pago, canal, fecha de entrega y vendedor; cliente con teléfono, cédula y dirección; cada producto con su foto y sus variantes (talla, color, estampado, característica, caja); columna «Con dif.» con el monto de cada línea si el pedido es en Bs (los mismos números de la ventana y del resumen); subtotal, descuento, delivery/envío/diseño/extras (sin diferencial), total, precio base y total en Bs con la tasa y el diferencial usados; cada pago con su monto en Bs, en $ y la tasa BCV; pagado, restante y su equivalente a BCV del día; notas, e historial del pedido (cambios de estado y de notas, con fecha y usuario). \n'+
+  'v16.53: NUEVO Aviso «Hay una actualización disponible», igual que en la Suite de Calculadoras. Sale solo cuando una versión nueva queda descargada, con el número de versión y los botones «Actualizar ahora» y «Más tarde». En el celular es una hoja que sube desde abajo y se cierra deslizándola; en pantalla grande es una ventana centrada. «Más tarde», tocar afuera, deslizar o Esc lo posponen 24 horas (Configuración → Buscar actualizaciones lo muestra siempre). Con la app abierta, busca actualizaciones cada 30 minutos y al volver a la app, solo si la pantalla está visible, para que las PCs que dejan GestioMada abierto horas también se enteren sin gastar batería en los celulares. \n'+
   'v16.52: NUEVO (Pedidos → Ver pedido) Si el pedido va en Bs, debajo del precio base de cada producto sale su monto con diferencial (y el descuento también), para ver cómo se llega al total. Ahora también aparecen delivery, envío, diseño y extras, que antes no salían en la ventana, con la nota «sin diferencial». Los montos con diferencial son los mismos del resumen que se copia: si el redondeo deja céntimos de diferencia, se reparten entre los productos para que sumen exacto el total. \n'+
   'v16.51: AJUSTE (Pedidos → Copiar resumen) El texto para el cliente muestra un solo precio. Si el pedido es en Bs, cada producto, el descuento y el total salen ya con el diferencial, sin «c/dif» ni «precio base», y el pago en Bs lleva su equivalente en $; el restante sale en $. Delivery, envío, diseño y extras no llevan diferencial, igual que en el sistema. Si el redondeo deja céntimos de diferencia, se reparten entre los productos (ninguno se mueve más de $0,01) para que todo sume exacto el total. Si el pedido se pagó solo en divisas, todo sale en precio base, como antes. \n'+
   'v16.50: FIX (Ventas, pantalla grande) Con muchas filas en la pila de variantes no se podía bajar a la cuadrícula de productos. Ahora la pila tiene su propio scroll (unas 3 filas a la vista) y los productos siempre quedan visibles debajo. FIX (Pedidos → Copiar resumen) Se quitó la línea «Restante en Bs»: el restante va solo en $ c/dif porque en Bs se calcula con la tasa BCV del día en que se pague. \n'+
@@ -19127,123 +19128,216 @@ function imprimirKpiDetalle(grupo, titulo){
   setTimeout(()=>win.print(),400);
 }
 
+/* v16.54: Imprimir pedido COMPLETO — todo lo que se ve en la ventana del pedido:
+   vendedor, canal, estados, cliente (cédula/dirección), variantes de cada producto (talla, color,
+   estampado, característica, caja) con su foto, montos con diferencial por línea, delivery/envío/
+   diseño/extras, descuento, totales en $ / c/dif / Bs, pagos con su Bs, c/dif y tasa BCV, pagado,
+   restante, notas e historial del pedido (cambios de estado y de notas). */
 function imprimirPedido(){
   const all=loadPed(), p=all[_pedIdx]; if(!p) return;
-  const bcv=getTasaBCV(), dif=getDiferencial(), par=getTasaParalela();
+  // La ventana se abre YA (si se abre después de esperar el historial, el navegador la bloquea)
+  const win=window.open('','_blank','width=860,height=900');
+  if(!win){ toast('El navegador bloqueó la ventana de impresión. Permite las ventanas emergentes.','warn'); return; }
+  win.document.write('<p style="font-family:sans-serif;padding:20px;color:#888">Preparando impresión…</p>');
+
+  const bcv=getTasaBCV(), dif=getDiferencial(), par=bcv*(dif>0?dif:1);
   const ep=estadoPago(p), pag=totalPagado(p);
-  const totalCDif=(typeof pedidoTotalCDifCalc==='function')?pedidoTotalCDifCalc(p,dif):(p.total_cdif||(p.total*(dif>0?dif:1)));
-  const _m8=dif>0?dif:1;
-  const pagadoCDif=round2((p.pagos||[]).reduce((a,pg)=>{
-    const mc=parseFloat(pg.monto_cdif||0);
-    return a+(mc>0?mc:pg.monto*_m8);
-  },0));
+  const _m=dif>0?dif:1;
+  const totalCDif=(typeof pedidoTotalCDifCalc==='function')?pedidoTotalCDifCalc(p,dif):(p.total_cdif||(p.total*_m));
+  const pagadoCDif=round2((p.pagos||[]).reduce((a,pg)=>{ const mc=parseFloat(pg.monto_cdif||0); return a+(mc>0?mc:pg.monto*_m); },0));
   const restCDif=Math.max(0,round2(totalCDif-pagadoCDif));
+  const esBsMet=m=>['efectivo_bs','pago_movil','transferencia'].includes(m);
+  const metPed=(p.pagos&&p.pagos.length)?p.pagos[0].metodo:'efectivo_bs';
+  const usdPuro=pedidoPagoEnUsd(p);
+  const conDif=!usdPuro && esBsMet(metPed) && dif>1 && par>0;
+  const lc=conDif ? pedidoLineasConDif(p,_m,totalCDif) : null;
   const negocio=JSON.parse(localStorage.getItem('POS.negocio')||'{}');
   const logo=negocio.logo_url||negocio.logo||'';
+  const sinTags=h=>String(h||'').replace(/<[^>]+>/g,'').trim();
+  const money=n=>esc(euro(n));
 
-  const cli=esc(p.cliente?(p.cliente.nombre+' '+(p.cliente.apellido||'')).trim():'Sin cliente');
-  const cliTel=esc(p.cliente?.telefono||'');
-  const cliCed=esc(p.cliente?.cedula||'');
+  // Cliente (completa cédula/dirección desde la ficha si el pedido no las trae)
+  const c=p.cliente||null;
+  const ficha=c ? (loadCli().find(x=>(c.id&&String(x.id)===String(c.id))||(c.telefono&&x.telefono===c.telefono))||{}) : {};
+  const cliNom=c?esc((c.nombre+' '+(c.apellido||'')).trim()):'Sin cliente';
+  const cliTel=esc(c?.telefono||ficha.telefono||'');
+  const cliCed=esc(c?.cedula||ficha.cedula||'');
+  const cliDir=esc(c?.direccion||ficha.direccion||'');
+  const canal=p.canal?sinTags(CANALES_LABEL[normalizarCanalVenta(p.canal)]||p.canal):'';
 
-  let html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${p.numero}</title>
+  const cat=loadCat();
+  const fotoDe=it=>{ if(!it.id_prod) return ''; const pr=cat.find(x=>String(x.id)===String(it.id_prod)); return pr?getFoto(pr):''; };
+  const fotos=(p.items||[]).map(fotoDe);
+  const hayFotos=fotos.some(Boolean);
+
+  let html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(p.numero)}</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:13px;color:#1a1a2e;padding:20px;max-width:700px;margin:0 auto}
-.header{text-align:center;margin-bottom:16px;padding-bottom:12px;border-bottom:2px solid #eee}
-.header img{max-height:60px;margin-bottom:6px}
-.header h2{font-size:16px;margin:4px 0}
-.header p{font-size:11px;color:#666}
-.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;margin-bottom:14px;font-size:12px}
-.info-grid strong{color:#333}
-.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700}
-.badge-est{background:#fef3c7;color:#92400e}
-.badge-pago{background:#d1fae5;color:#065f46}
-table{width:100%;border-collapse:collapse;margin-bottom:12px}
-th{background:#f8f9fa;text-align:left;padding:6px 8px;font-size:11px;text-transform:uppercase;color:#666;border-bottom:2px solid #eee}
-td{padding:6px 8px;border-bottom:1px solid #f0f0f0}
-td.right,th.right{text-align:right}
-.totals{margin-bottom:14px}
-.totals .row{display:flex;justify-content:space-between;padding:3px 0;font-size:12px}
-.totals .row.big{font-size:14px;font-weight:700;border-top:2px solid #333;padding-top:6px;margin-top:4px}
-.pagos{margin-bottom:14px}
-.pagos h4{font-size:12px;color:#666;text-transform:uppercase;margin-bottom:6px}
-.pagos .pago-row{display:flex;justify-content:space-between;padding:3px 0;font-size:12px;border-bottom:1px solid #f5f5f5}
-.notas{background:#fff5f5;border:1.5px solid #fed7d7;border-radius:8px;padding:10px;font-size:12px;margin-bottom:14px;color:#c0392b;font-weight:600}
-.footer{text-align:center;font-size:10px;color:#999;margin-top:20px;padding-top:12px;border-top:1px solid #eee}
-@media print{body{padding:10px}@page{margin:10mm}}
+body{font-family:Poppins,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:12.5px;color:#1a1a2e;padding:22px;max-width:760px;margin:0 auto}
+.header{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px;padding-bottom:12px;border-bottom:2px solid #eee}
+.header .neg{display:flex;align-items:center;gap:10px}
+.header img{max-height:54px}
+.header h2{font-size:15px}
+.header p{font-size:10.5px;color:#666}
+.header .num{text-align:right}
+.header .num b{font-size:18px;display:block}
+.header .num span{font-size:10.5px;color:#666}
+.chips{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px}
+.chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:10.5px;font-weight:600;background:#f1f1f5;color:#444}
+.c-est{background:#fef3c7;color:#92400e}.c-pago{background:#d1fae5;color:#065f46}.c-ent{background:#e0f0ff;color:#1e5a9c}.c-ven{background:#eef1ff;color:#3b5bdb}
+.box{border:1px solid #eee;border-radius:10px;padding:10px 12px;margin-bottom:12px;break-inside:avoid}
+.box h4{font-size:10.5px;color:#777;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:3px 16px;font-size:12px}
+.grid b{color:#333;font-weight:600}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;padding:5px 6px;font-size:10px;text-transform:uppercase;color:#777;border-bottom:1.5px solid #e5e5e5}
+td{padding:6px 6px;border-bottom:1px solid #f2f2f2;vertical-align:top}
+tr{break-inside:avoid}
+.r{text-align:right;white-space:nowrap}
+.thumb{width:38px;height:38px;border-radius:7px;object-fit:cover;border:1px solid #eee;display:block}
+.nom{font-weight:600}
+.var{margin-top:3px;display:flex;gap:3px;flex-wrap:wrap}
+.var span{font-size:10px;font-weight:600;padding:1px 7px;border-radius:999px;background:#fce4ef;color:#b0285f}
+.inota{font-size:10.5px;color:#666;margin-top:2px;font-style:italic}
+.dif{color:#c2387a;font-weight:600}
+.muted{color:#888;font-size:10.5px}
+.tot .row{display:flex;justify-content:space-between;padding:3px 0;font-size:12px}
+.tot .big{font-size:14px;font-weight:700;border-top:2px solid #333;padding-top:6px;margin-top:4px}
+.pg{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #f3f3f3;font-size:12px}
+.pg .m{text-align:right;white-space:nowrap}
+.ok{color:#15803d;font-weight:700}
+.rest{color:#c0392b;font-weight:700}
+.notas{background:#fff5f5;border:1.5px solid #fed7d7;border-radius:10px;padding:10px 12px;font-size:12px;margin-bottom:12px;color:#c0392b;white-space:pre-wrap;break-inside:avoid}
+.notas b{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
+.hist .h{padding:5px 0;border-top:1px solid #f2f2f2;font-size:11.5px}
+.hist .h:first-of-type{border-top:0}
+.hist .hm{display:flex;justify-content:space-between;color:#888;font-size:10.5px;margin-bottom:2px}
+.hist .tach{text-decoration:line-through;color:#999}
+.footer{text-align:center;font-size:10px;color:#999;margin-top:18px;padding-top:10px;border-top:1px solid #eee}
+@media print{body{padding:0}@page{margin:10mm}}
 </style></head><body>`;
 
-  // Header
-  html+=`<div class="header">`;
-  if(logo) html+=`<img src="${logo}" alt="Logo"/>`;
-  if(negocio.nombre) html+=`<h2>${esc(negocio.nombre)}</h2>`;
-  html+=`<p>${esc([negocio.rif,negocio.instagram,negocio.telefono].filter(Boolean).join(' · '))}</p>`;
-  html+=`</div>`;
+  // Encabezado
+  html+=`<div class="header"><div class="neg">${logo?`<img src="${esc(logo)}" alt=""/>`:''}<div>${negocio.nombre?`<h2>${esc(negocio.nombre)}</h2>`:''}<p>${esc([negocio.rif,negocio.instagram,negocio.telefono].filter(Boolean).join(' · '))}</p></div></div>
+    <div class="num"><b>${esc(p.numero)}</b><span>${p.fecha_pedido?'Pedido: '+esc(fmtFecha(p.fecha_pedido)):''}</span></div></div>`;
 
-  // Info pedido
-  html+=`<div class="info-grid">
-    <div><strong>Pedido:</strong> ${p.numero}</div>
-    <div><strong>Estado:</strong> <span class="badge badge-est">${PED_ESTADOS[p.estado]||p.estado}</span> <span class="badge badge-pago">${PED_PAGOS[ep]||ep}</span></div>
-    <div><strong>Cliente:</strong> ${cli}</div>
-    <div><strong>Teléfono:</strong> ${cliTel||'—'}</div>
-    ${cliCed?`<div><strong>Cédula:</strong> ${cliCed}</div>`:'<div></div>'}
-    ${p.canal?`<div><strong>Canal:</strong> ${esc(p.canal)}</div>`:'<div></div>'}
-    ${p.fecha_pedido?`<div><strong>Fecha pedido:</strong> ${fmtFecha(p.fecha_pedido)}</div>`:''}
-    ${p.fecha_entrega?`<div><strong>Fecha entrega:</strong> ${fmtFecha(p.fecha_entrega)}</div>`:''}
+  // Estados / canal / entrega / vendedor
+  html+=`<div class="chips">
+    <span class="chip c-est">${esc(PED_ESTADOS[p.estado]||p.estado)}</span>
+    <span class="chip c-pago">${esc(PED_PAGOS[ep]||ep)}</span>
+    ${canal?`<span class="chip">${esc(canal)}</span>`:''}
+    ${p.fecha_entrega?`<span class="chip c-ent">Entrega: ${esc(fmtFecha(p.fecha_entrega))}</span>`:''}
+    ${p.usuario_nom?`<span class="chip c-ven">Vendedor: ${esc(p.usuario_nom)}</span>`:''}
   </div>`;
 
-  // Tabla de productos
-  html+=`<table><thead><tr><th>Producto</th><th class="right">Cant.</th><th class="right">P. Unit.</th><th class="right">Subtotal</th></tr></thead><tbody>`;
-  (p.items||[]).forEach(it=>{
-    const pu=it.precio_unit||0;
-    html+=`<tr><td>${esc(it.nombre)}</td><td class="right">${it.cant}</td><td class="right">${euro(pu)}</td><td class="right">${euro(pu*it.cant)}</td></tr>`;
-  });
-  html+=`</tbody></table>`;
+  // Cliente
+  html+=`<div class="box"><h4>Cliente</h4><div class="grid">
+    <div><b>Nombre:</b> ${cliNom}</div>
+    <div><b>Teléfono:</b> ${cliTel||'—'}</div>
+    ${cliCed?`<div><b>Cédula:</b> ${cliCed}</div>`:''}
+    ${cliDir?`<div style="grid-column:1/-1"><b>Dirección:</b> ${cliDir}</div>`:''}
+  </div></div>`;
 
-  // Totales
-  html+=`<div class="totals">`;
-  if(p.descuento) html+=`<div class="row"><span>Descuento:</span><span>-${euro(p.descuento)}</span></div>`;
-  html+=`<div class="row big"><span>Total:</span><span>${euro(p.total)}</span></div>`;
-  const totalBsPrint = usdToBs(totalCDif, bcv);
-  if(dif>1 && bcv>0){
-    html+=`<div class="row"><span>Total c/dif (×${dif.toFixed(4)}):</span><span>$${totalCDif.toFixed(2).replace('.',',')}</span></div>`;
-    html+=`<div class="row"><span>Total Bs (BCV ${fmtBs(bcv)}):</span><span>Bs ${fmtBs(totalBsPrint)}</span></div>`;
+  // Productos
+  html+=`<div class="box"><h4>Productos</h4><table><thead><tr>${hayFotos?'<th style="width:46px"></th>':''}<th>Producto</th><th class="r">Cant.</th><th class="r">P. unit.</th><th class="r">Subtotal</th>${lc?'<th class="r">Con dif.</th>':''}</tr></thead><tbody>`;
+  (p.items||[]).forEach((it,i)=>{
+    const pu=it.precio_unit||0;
+    const vari=[tallaVisible(it.talla),it.color,it.estampado,it.caracteristica,cajaTxt(it)].filter(Boolean);
+    const notaIt=it.nota||it.notas||it.detalle||'';
+    html+=`<tr>${hayFotos?`<td>${fotos[i]?`<img class="thumb" src="${esc(fotos[i])}" alt=""/>`:''}</td>`:''}
+      <td><div class="nom">${esc(it.nombre)}</div>${vari.length?`<div class="var">${vari.map(v=>`<span>${esc(v)}</span>`).join('')}</div>`:''}${notaIt?`<div class="inota">${esc(notaIt)}</div>`:''}</td>
+      <td class="r">${it.cant}</td><td class="r">${money(pu)}</td><td class="r"><b>${money(pu*it.cant)}</b></td>${lc?`<td class="r dif">${money(lc.lineas[i])}</td>`:''}</tr>`;
+  });
+  const cantTot=(p.items||[]).reduce((a,it)=>a+(parseFloat(it.cant)||0),0);
+  html+=`</tbody></table>
+    <div class="tot" style="margin-top:8px">
+      <div class="row"><span>Total de items</span><b>${cantTot}</b></div>`;
+  const _subBase=round2((p.items||[]).reduce((a,it)=>a+(it.precio_unit||0)*(it.cant||0),0));
+  html+=`<div class="row"><span>Subtotal productos</span><span>${money(_subBase)}${lc?` · <span class="dif">${money(round2(lc.lineas.reduce((a,b)=>a+b,0)))} con dif.</span>`:''}</span></div>`;
+  if(p.descuento) html+=`<div class="row"><span>Descuento</span><span>-${money(p.descuento)}${lc?` · <span class="dif">-${money(lc.desc)} con dif.</span>`:''}</span></div>`;
+  pedidoExtrasLista(p).forEach(x=>{
+    html+=`<div class="row"><span>${esc(x[0].replace(/^\S+\s/,''))}${conDif?' <span class="muted">(sin diferencial)</span>':''}</span><span>${money(x[1])}</span></div>`;
+  });
+  if(conDif){
+    html+=`<div class="row big"><span>Total</span><span>${money(totalCDif)}</span></div>
+      <div class="row"><span class="muted">Precio base (sin diferencial)</span><span class="muted">${money(p.total)}</span></div>
+      <div class="row"><span>Total en Bs (BCV ${esc(fmtBs(bcv))} · dif. ×${esc(String(round2(dif)).replace('.',','))})</span><b>Bs ${esc(fmtBs(usdToBs(totalCDif,bcv)))}</b></div>`;
+  } else {
+    html+=`<div class="row big"><span>Total</span><span>${money(p.total)}</span></div>`;
+    if(bcv>0 && !usdPuro) html+=`<div class="row"><span class="muted">Equivalente en Bs (BCV ${esc(fmtBs(bcv))})</span><span class="muted">Bs ${esc(fmtBs(usdToBs(p.total,bcv)))}</span></div>`;
   }
-  html+=`</div>`;
+  html+=`</div></div>`;
 
   // Pagos
+  html+=`<div class="box"><h4>Historial de pagos</h4>`;
   if(p.pagos&&p.pagos.length){
-    html+=`<div class="pagos"><h4>Historial de pagos</h4>`;
+    let totalBsPagado=0;
     p.pagos.forEach(pg=>{
-      const esBsPg=['efectivo_bs','pago_movil','transferencia'].includes(pg.metodo);
-      let montoStr=euro(pg.monto);
-      if(esBsPg && pg.monto_bs_ingresado>0) montoStr='Bs '+fmtBs(pg.monto_bs_ingresado);
-      html+=`<div class="pago-row"><span>${fmtFecha(pg.fecha.slice(0,10))} · ${esc(METODOS[pg.metodo]||pg.metodo)}${pg.nota?' · '+esc(pg.nota):''}</span><span style="font-weight:600">${montoStr}</span></div>`;
+      const esBs=esBsMet(pg.metodo);
+      let bsTxt='';
+      if(esBs){
+        let bs=0;
+        if(pg.monto_bs_ingresado>0) bs=pg.monto_bs_ingresado;
+        else { const tp=pg.tasa_par_pago||(pg.tasa_bcv_pago>0?pg.tasa_bcv_pago*_m:par); if(tp>0) bs=pg.monto*tp; }
+        totalBsPagado+=bs; if(bs>0) bsTxt='Bs '+fmtBs(bs);
+      } else totalBsPagado+=pg.monto*_m*(bcv>0?bcv:0);
+      const mc=parseFloat(pg.monto_cdif||0);
+      const cdif=(esBs&&dif>1)?(mc>0?mc:pg.monto*_m):null;
+      html+=`<div class="pg"><div>${esc(fmtFecha(String(pg.fecha||'').slice(0,10)))} · <b>${esc(METODOS[pg.metodo]||pg.metodo)}</b>${pg.nota?' · '+esc(pg.nota):''}${pg.referencia?' · Ref. '+esc(pg.referencia):''}${pg.usuario_nom?` <span class="muted">· ${esc(pg.usuario_nom)}</span>`:''}</div>
+        <div class="m">${bsTxt?`<div class="ok">${esc(bsTxt)}</div>`:''}${cdif!=null?`<div class="dif">${money(cdif)}</div>`:`<div class="ok">${money(pg.monto)}</div>`}${pg.tasa_bcv_pago>0?`<div class="muted">BCV ${esc(fmtBs(pg.tasa_bcv_pago))}</div>`:''}</div></div>`;
     });
-    html+=`<div class="pago-row" style="border-top:1px solid #ccc;font-weight:700"><span>Pagado:</span><span>${euro(pag)}</span></div>`;
+    const pagadoTxt = usdPuro ? euro(pag) : (conDif ? 'Bs '+fmtBs(totalBsPagado)+' · '+euro(pagadoCDif) : euro(pag));
+    html+=`<div class="tot" style="margin-top:6px"><div class="row"><span>Pagado</span><span class="ok">${esc(pagadoTxt)}</span></div>`;
     if(restCDif>PED_SALDO_TOLERANCIA){
-      if(pedidoPagoEnUsd(p)){
-        const restUsdBase=Math.max(0,p.total-pag);
-        html+=`<div class="pago-row" style="color:#c0392b;font-weight:700"><span>Restante:</span><span>${euro(restUsdBase)} USD</span></div>`;
-      } else {
-        html+=`<div class="pago-row" style="color:#c0392b;font-weight:700"><span>Restante:</span><span>$${restCDif.toFixed(2).replace('.',',')}${bcv>0?' · Bs '+fmtBs(round2(totalBsPrint - usdToBs(pagadoCDif, bcv))):''}</span></div>`;
-      }
-    }
+      if(usdPuro) html+=`<div class="row"><span>Restante</span><span class="rest">${money(Math.max(0,p.total-pag))}</span></div>`;
+      else if(conDif) html+=`<div class="row"><span>Restante</span><span class="rest">${money(restCDif)}</span></div><div class="row"><span class="muted">A BCV del día (${esc(fmtBs(bcv))})</span><span class="muted">Bs ${esc(fmtBs(usdToBs(restCDif,bcv)))}</span></div>`;
+      else html+=`<div class="row"><span>Restante</span><span class="rest">${money(restCDif)}</span></div>`;
+    } else html+=`<div class="row"><span>Saldo</span><span class="ok">✓ Pagado completo</span></div>`;
     html+=`</div>`;
-  }
+  } else html+=`<div class="muted">Sin pagos registrados</div><div class="tot"><div class="row"><span>Restante</span><span class="rest">${money(conDif?totalCDif:p.total)}</span></div></div>`;
+  html+=`</div>`;
 
   // Notas
-  if(p.notas) html+=`<div class="notas"><strong>Notas:</strong> ${esc(p.notas)}</div>`;
+  if(p.notas) html+=`<div class="notas"><b>Notas</b>${esc(p.notas)}</div>`;
 
-  // Footer
-  html+=`<div class="footer">Impreso desde GestioMada · ${new Date().toLocaleString('es-VE')}</div>`;
-  html+=`</body></html>`;
+  // Historial (se completa al cargar)
+  html+=`<div class="box hist" id="hist"><h4>Historial del pedido</h4><div class="muted">Cargando…</div></div>`;
+  html+=`<div class="footer">Impreso desde GestioMada · ${esc(new Date().toLocaleString('es-VE'))}</div></body></html>`;
 
-  const win=window.open('','_blank','width=800,height=600');
-  win.document.write(html);
-  win.document.close();
-  win.focus();
-  setTimeout(()=>win.print(),400);
+  win.document.open(); win.document.write(html); win.document.close();
+
+  const pintarHist=(data,notas)=>{
+    const box=win.document.getElementById('hist'); if(!box) return;
+    const ord=(data||[]).map(h=>Object.assign({_t:'e'},h)).concat((notas||[]).map(h=>Object.assign({_t:'n'},h)))
+      .sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)));
+    if(!ord.length){ box.style.display='none'; return; }
+    box.innerHTML='<h4>Historial del pedido</h4>'+ord.map(h=>{
+      let cuerpo;
+      if(h._t==='n'){
+        const ant=(h.nota_anterior||'').trim(), nue=(h.nota_nueva||'').trim();
+        const tit=!nue?'Nota borrada':(!ant?'Nota agregada':'Nota cambiada');
+        cuerpo='<b>'+tit+':</b> '+(ant?'<span class="tach">'+esc(ant)+'</span> → ':'')+(nue?esc(nue):'<span class="muted">(vacía)</span>');
+      } else {
+        const et=e=>e?esc(PED_ESTADOS[e]||e):'Creado';
+        cuerpo='Estado: '+et(h.estado_anterior)+' → <b>'+et(h.estado_nuevo)+'</b>';
+      }
+      return '<div class="h"><div class="hm"><span>'+esc(_fmtFechaHora(h.fecha))+'</span><span>'+esc(h.usuario_nom||'')+'</span></div><div>'+cuerpo+'</div></div>';
+    }).join('');
+  };
+  let impreso=false;
+  const imprimir=()=>{ if(impreso||win.closed) return; impreso=true; try{ win.focus(); win.print(); }catch(e){} };
+  // Esperar el historial (máx. 4 s) y las fotos antes de abrir el diálogo de impresión
+  const tHist=new Promise(r=>setTimeout(()=>r(null),4000));
+  Promise.race([Promise.all([_cargarPedHist(p.id),_cargarPedNotasHist(p.id)]).catch(()=>null), tHist]).then(res=>{
+    if(win.closed) return;
+    if(res) pintarHist(res[0],res[1]);
+    else { const b2=win.document.getElementById('hist'); if(b2) b2.style.display='none'; }
+    const imgs=Array.from(win.document.images).filter(i=>!i.complete);
+    if(!imgs.length) return setTimeout(imprimir,250);
+    let n=imgs.length; const listo=()=>{ if(--n<=0) setTimeout(imprimir,150); };
+    imgs.forEach(i=>{ i.addEventListener('load',listo); i.addEventListener('error',()=>{ i.style.display='none'; listo(); }); });
+    setTimeout(imprimir,3000);
+  });
 }
 
 /* v16.30: Copiar resumen del pedido (texto listo para pegar en WhatsApp) para que el
@@ -27884,7 +27978,7 @@ window.addEventListener('popstate',e=>{
   const btnCheck = document.getElementById('btn_pwa_check_updates');
   const btnApply = document.getElementById('btn_pwa_apply_update');
   const statusEl = document.getElementById('pwa_update_status');
-  const APP_VERSION = 'v16_53';
+  const APP_VERSION = 'v16_54';
 
   function setStatus(t){ if(statusEl) statusEl.textContent = t; }
   function hasSW(){ return ('serviceWorker' in navigator); }
