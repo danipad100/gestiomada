@@ -3831,6 +3831,19 @@ body.dark .upd-sheet{box-shadow:0 -10px 30px rgba(0,0,0,.5)}
   #view-ventas .pos-prod-price{font-size:14px;margin-top:2px}
   #view-ventas .pos-qty-badge{top:6px;right:6px;font-size:11px;padding:2px 7px}
 }
+/* ═══ v16.57 · Ventas en el celular: el nombre del producto va completo arriba, a lo ancho
+   de la tarjeta (encima de la foto y los precios), sin cortarse. Todas las tarjetas
+   tienen la misma altura (grid-auto-rows:1fr) para que las filas queden parejas. ═══ */
+@media(max-width:640px){
+  #view-ventas .pos-prod-card{display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:8px;row-gap:1px;align-content:start;align-items:start}
+  #view-ventas .pos-prod-info{display:contents}
+  #view-ventas .pos-prod-name{grid-column:1/-1;grid-row:1;display:block;-webkit-line-clamp:unset;overflow:visible;overflow-wrap:anywhere;font-size:12.5px;line-height:1.3;margin-bottom:6px}
+  #view-ventas .pos-prod-img,#view-ventas .pos-prod-img-ph{grid-column:1;grid-row:2 / span 4;align-self:center}
+  #view-ventas .pos-prod-info>*:not(.pos-prod-name){grid-column:2;min-width:0}
+  #view-ventas .pos-prod-price{margin-top:0}
+  #view-ventas .pos-prod-sku{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #view-ventas .pos-qty-badge ~ .pos-prod-info .pos-prod-name{padding-right:28px}
+}
 /* ═══ v16.22 · Catálogo: todas las tarjetas del mismo alto, botones alineados abajo ═══ */
 #view-catalogo .prod-grid{grid-auto-rows:1fr}
 #view-catalogo .prod-card{display:flex;flex-direction:column}
@@ -9345,7 +9358,8 @@ async function _limpiarFotosBase64Manual(){
 }
 
 function _gmChangelogRaw(){
-  return 'v16.56: NUEVO (Caja → aviso de saldo insuficiente) Al registrar un gasto, compra, retiro o pago a proveedor, si la cuenta del método de pago elegido no tiene saldo suficiente o quedaría en negativo, aparece un aviso en rojo dentro de la ventana mientras escribes el monto y, al guardar, se pide confirmación con el saldo actual, el monto y en cuánto quedaría la cuenta. Sirve para detectar un método equivocado (ej. Bs efectivo cuando fue Pago móvil). No bloquea: se puede registrar igual. Quien no tiene el permiso «Ver saldos de cuentas» ve el aviso sin montos. \n'+
+  return 'v16.57: MEJORA (Ventas en el celular) En pantallas angostas el nombre del producto ya no se corta: va completo arriba de la tarjeta, de lado a lado, y debajo quedan la foto a la izquierda y el SKU y los precios a la derecha. Todas las tarjetas tienen la misma altura para que las filas queden parejas. Si el producto ya está en el carrito, el nombre deja espacio para el número de unidades. En la PC las tarjetas no cambian. \n'+
+'v16.56: NUEVO (Caja → aviso de saldo insuficiente) Al registrar un gasto, compra, retiro o pago a proveedor, si la cuenta del método de pago elegido no tiene saldo suficiente o quedaría en negativo, aparece un aviso en rojo dentro de la ventana mientras escribes el monto y, al guardar, se pide confirmación con el saldo actual, el monto y en cuánto quedaría la cuenta. Sirve para detectar un método equivocado (ej. Bs efectivo cuando fue Pago móvil). No bloquea: se puede registrar igual. Quien no tiene el permiso «Ver saldos de cuentas» ve el aviso sin montos. \n'+
 'v16.55: NUEVO (Pedidos → KPIs) En la lista que sale al tocar un KPI (Pendientes, En producción, Impresión, Listos, Entregar hoy), cada pedido ahora se puede tocar y abre su ventana. Arriba de la ventana aparece «Volver a Listos (17)» (o el KPI de donde vienes) para regresar a la lista ya actualizada. Si abres el pedido desde otra parte, ese botón no sale. \n'+
   'v16.54: NUEVO (Pedidos → Imprimir) La impresión del pedido ahora trae todo lo que se ve en la ventana del pedido: estado, estado de pago, canal, fecha de entrega y vendedor; cliente con teléfono, cédula y dirección; cada producto con su foto y sus variantes (talla, color, estampado, característica, caja); columna «Con dif.» con el monto de cada línea si el pedido es en Bs (los mismos números de la ventana y del resumen); subtotal, descuento, delivery/envío/diseño/extras (sin diferencial), total, precio base y total en Bs con la tasa y el diferencial usados; cada pago con su monto en Bs, en $ y la tasa BCV; pagado, restante y su equivalente a BCV del día; notas, e historial del pedido (cambios de estado y de notas, con fecha y usuario). \n'+
   'v16.53: NUEVO Aviso «Hay una actualización disponible», igual que en la Suite de Calculadoras. Sale solo cuando una versión nueva queda descargada, con el número de versión y los botones «Actualizar ahora» y «Más tarde». En el celular es una hoja que sube desde abajo y se cierra deslizándola; en pantalla grande es una ventana centrada. «Más tarde», tocar afuera, deslizar o Esc lo posponen 24 horas (Configuración → Buscar actualizaciones lo muestra siempre). Con la app abierta, busca actualizaciones cada 30 minutos y al volver a la app, solo si la pantalla está visible, para que las PCs que dejan GestioMada abierto horas también se enteren sin gastar batería en los celulares. \n'+
@@ -28086,7 +28100,7 @@ window.addEventListener('popstate',e=>{
   const btnCheck = document.getElementById('btn_pwa_check_updates');
   const btnApply = document.getElementById('btn_pwa_apply_update');
   const statusEl = document.getElementById('pwa_update_status');
-  const APP_VERSION = 'v16_56';
+  const APP_VERSION = 'v16_57';
 
   function setStatus(t){ if(statusEl) statusEl.textContent = t; }
   function hasSW(){ return ('serviceWorker' in navigator); }
