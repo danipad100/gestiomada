@@ -4143,6 +4143,11 @@ body.dark .pbk-btn.pbk-main{color:#f4a3c4}
   .pbw-btn{height:44px}
 }
 
+/* ═══ v16.59 · Selector de orden de Pedidos ═══ */
+#view-pedidos .ped-orden-sel{height:40px;padding:0 34px 0 14px;border-radius:12px;font-size:14px;font-weight:600;flex-shrink:0;width:auto;min-width:0;cursor:pointer}
+@media(max-width:640px){
+  #view-pedidos .ped-orden-sel{height:44px;flex:1 1 100%;order:4;font-size:14px;padding:0 34px 0 14px}
+}
 /* ═══ v16.31 · Pedidos en pantalla grande: una sola fila (buscador · Filtros · Nuevo pedido).
    Acciones y filtros van en un panel que se abre con «Filtros», igual que la hoja del celular. ═══ */
 @media(min-width:641px){
@@ -5944,6 +5949,10 @@ body.dark .kpi-ico>svg{background:rgba(255,255,255,.08);color:#e5e7eb}
           <div class="ped-top">
           <input type="text" id="ped_q" enterkeyhint="search" aria-label="Buscar pedidos" placeholder="Buscar por cliente, # pedido o teléfono…" oninput="renderPedidos()"/>
           <button type="button" class="btn ped-filtros-btn" id="ped-filtros-btn" onclick="pedToggleFiltros()" aria-expanded="false" aria-controls="ped-panel"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg> Filtros<span id="ped-filtros-badge" class="chip chip-pink" style="display:none"></span></button>
+          <select id="ped_orden" class="ped-orden-sel" aria-label="Ordenar pedidos" title="Ordenar pedidos" onchange="pedOrdenChange()">
+            <option value="reciente">Orden: más recientes</option>
+            <option value="entrega">Orden: fecha de entrega</option>
+          </select>
           <button class="btn btn-brand btn-sm ped-new" onclick="abrirNuevoPedido()">＋ Nuevo Pedido</button>
           <div class="pedm-wrap">
             <button type="button" class="btn pedm-btn" id="pedm-filtros-btn" onclick="pedToggleMenu()" aria-haspopup="true" aria-expanded="false" aria-controls="pedm-panel" title="Más acciones" aria-label="Más acciones"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg><span class="pedm-dot" id="pedm-dot" hidden></span></button>
@@ -8975,6 +8984,24 @@ function pedEstaVencido(p, hoy){
   return p.fecha_entrega < (hoy || hoyLocal());
 }
 function hoyLocal(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+/* v16.58: día LOCAL de una fecha guardada. Los pagos, ventas y pedidos guardan la hora en UTC
+   (toISOString). En Venezuela (UTC−4), desde las 8:00 p. m. el UTC ya es el día siguiente,
+   así que cortar el texto con .slice(0,10) mostraba y contaba el día de mañana.
+   Las fechas sin hora («2026-12-11», como fecha_entrega) se devuelven tal cual. */
+function fechaLocal(v){
+  if(v==null || v==='') return '';
+  const s = String(v);
+  if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  if(!/[T ]\d{2}:\d{2}/.test(s)) return s.slice(0,10);
+  const d = new Date(s);
+  if(isNaN(d)) return s.slice(0,10);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function horaLocal(v){
+  const d = new Date(String(v||''));
+  if(isNaN(d)) return String(v||'').slice(11,16);
+  return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
 function pedidoPagoEnUsd(p){ if(!CFG.restante_usd_puro) return false; const pagos=p.pagos||[]; if(!pagos.length) return false; return pagos.every(pg=>metodoEsUsd(pg.metodo)); }
 function parseEU(s){
   if(typeof s!=='string') s=String(s??'');
@@ -9358,7 +9385,9 @@ async function _limpiarFotosBase64Manual(){
 }
 
 function _gmChangelogRaw(){
-  return 'v16.57: MEJORA (Ventas en el celular) En pantallas angostas el nombre del producto ya no se corta: va completo arriba de la tarjeta, de lado a lado, y debajo quedan la foto a la izquierda y el SKU y los precios a la derecha. Todas las tarjetas tienen la misma altura para que las filas queden parejas. Si el producto ya está en el carrito, el nombre deja espacio para el número de unidades. En la PC las tarjetas no cambian. \n'+
+  return 'v16.59: NUEVO (Pedidos) (1) Selector de orden junto a «Filtros»: «Orden: más recientes» (como siempre, por número de pedido) u «Orden: fecha de entrega» (la entrega más próxima arriba; los pedidos sin fecha van al final; si dos tienen la misma fecha, primero el de número menor). Cada dispositivo recuerda el orden elegido. (2) Reportes → Textiles: al tocar un pedido se abre en Pedidos con el botón «Volver a Textiles» arriba de la ventana, igual que el de los KPI. Te regresa a Reportes, a la misma pestaña y a la misma altura donde estabas. También funciona desde el historial de órdenes de producción. \n'+
+'v16.58: FIX (fechas después de las 8 p. m.) Daniel vio un pago de Binance del PED-0385 con fecha Sáb 12/12 cuando se cobró el Vie 11/12 a las 8:30 p. m. Causa: los pagos, ventas y pedidos guardan la hora en UTC, y en Venezuela (UTC−4) desde las 8:00 p. m. el UTC ya es el día siguiente; la app cortaba ese texto y tomaba el día UTC. Nueva función fechaLocal() que convierte al día de tu zona horaria, usada en: historial de pagos del pedido (ventana, impresión y resumen copiado), Ventas hoy y del mes, badge de Ventas, Dashboard, Reportes (rangos, ventas por día y semana, clientes, caja, primera y última compra), Finanzas (rango del período, tasas, CxC y antigüedad de deudas), mermas y la fecha de los respaldos. No se modificó ningún dato guardado: la hora exacta ya estaba bien, solo se leía mal. \n'+
+'v16.57: MEJORA (Ventas en el celular) En pantallas angostas el nombre del producto ya no se corta: va completo arriba de la tarjeta, de lado a lado, y debajo quedan la foto a la izquierda y el SKU y los precios a la derecha. Todas las tarjetas tienen la misma altura para que las filas queden parejas. Si el producto ya está en el carrito, el nombre deja espacio para el número de unidades. En la PC las tarjetas no cambian. \n'+
 'v16.56: NUEVO (Caja → aviso de saldo insuficiente) Al registrar un gasto, compra, retiro o pago a proveedor, si la cuenta del método de pago elegido no tiene saldo suficiente o quedaría en negativo, aparece un aviso en rojo dentro de la ventana mientras escribes el monto y, al guardar, se pide confirmación con el saldo actual, el monto y en cuánto quedaría la cuenta. Sirve para detectar un método equivocado (ej. Bs efectivo cuando fue Pago móvil). No bloquea: se puede registrar igual. Quien no tiene el permiso «Ver saldos de cuentas» ve el aviso sin montos. \n'+
 'v16.55: NUEVO (Pedidos → KPIs) En la lista que sale al tocar un KPI (Pendientes, En producción, Impresión, Listos, Entregar hoy), cada pedido ahora se puede tocar y abre su ventana. Arriba de la ventana aparece «Volver a Listos (17)» (o el KPI de donde vienes) para regresar a la lista ya actualizada. Si abres el pedido desde otra parte, ese botón no sale. \n'+
   'v16.54: NUEVO (Pedidos → Imprimir) La impresión del pedido ahora trae todo lo que se ve en la ventana del pedido: estado, estado de pago, canal, fecha de entrega y vendedor; cliente con teléfono, cédula y dirección; cada producto con su foto y sus variantes (talla, color, estampado, característica, caja); columna «Con dif.» con el monto de cada línea si el pedido es en Bs (los mismos números de la ventana y del resumen); subtotal, descuento, delivery/envío/diseño/extras (sin diferencial), total, precio base y total en Bs con la tasa y el diferencial usados; cada pago con su monto en Bs, en $ y la tasa BCV; pagado, restante y su equivalente a BCV del día; notas, e historial del pedido (cambios de estado y de notas, con fecha y usuario). \n'+
@@ -11590,7 +11619,7 @@ function _dtpRangos(per){
 function _dtpAgrupar(ven, desde, hasta){
   const m={};
   ven.forEach(v=>{
-    const f=(v.fecha||'').slice(0,10); if(!f || f<desde || f>hasta) return;
+    const f=fechaLocal(v.fecha||''); if(!f || f<desde || f>hasta) return;
     (v.items||[]).forEach(it=>{
       const k=it.id_prod ? 'id:'+it.id_prod : 'n:'+(it.nombre||'');
       const cant=parseFloat(it.cant)||0, pu=parseFloat(it.precio_unit)||0;
@@ -11614,7 +11643,7 @@ function _dtpRender(){
   // mini barras: unidades por semana en las últimas 6 semanas (independiente del período)
   const semanas=[]; { const h=new Date(); h.setHours(12,0,0,0); for(let w=5;w>=0;w--){ const fin=new Date(h); fin.setDate(fin.getDate()-7*w); const ini=new Date(fin); ini.setDate(ini.getDate()-6); semanas.push([_dtpIso(ini),_dtpIso(fin)]); } }
   const spark={}; top.forEach(x=>spark[x.k]=[0,0,0,0,0,0]);
-  ven.forEach(v=>{ const f=(v.fecha||'').slice(0,10); const wi=semanas.findIndex(([a,b])=>f>=a&&f<=b); if(wi<0) return;
+  ven.forEach(v=>{ const f=fechaLocal(v.fecha||''); const wi=semanas.findIndex(([a,b])=>f>=a&&f<=b); if(wi<0) return;
     (v.items||[]).forEach(it=>{ const k=it.id_prod?'id:'+it.id_prod:'n:'+(it.nombre||''); if(spark[k]) spark[k][wi]+=parseFloat(it.cant)||0; }); });
   const fmtV = x => modo==='u' ? `${_dtpNum(x.u)}<small> u</small>` : `$${_dtpNum(x.d,true)}`;
   const fmtSub = x => (modo==='u' ? `$${_dtpNum(x.d,true)}` : `${_dtpNum(x.u)} u`) + (tot>0 ? ` · ${Math.round(x[modo]/tot*100)}%` : '');
@@ -11886,7 +11915,7 @@ function prepararRestaurarRespaldo(input){
         input.value=''; return;
       }
       _respaldoPendiente = d;
-      const fechaBk = d.fecha ? (fmtFecha(d.fecha.slice(0,10)) + ' ' + d.fecha.slice(11,16)) : '—';
+      const fechaBk = d.fecha ? (fmtFecha(fechaLocal(d.fecha)) + ' ' + horaLocal(d.fecha)) : '—';
       const origenBk = d.origen === 'supabase' ? 'Nube (Supabase — todos los dispositivos)' : 'Local (un solo dispositivo, puede estar incompleto)';
       const resumenHtml = Object.entries(d.tablas).map(([k,v])=>{
         const n = Array.isArray(v) ? v.length : 0;
@@ -14231,7 +14260,7 @@ function mvRenderDetallePedido(ped, mc){
   const multP = mc.usdPuro ? 1 : (mc.dif > 1 ? mc.dif : 1);   // pagos históricos sin monto_cdif
   const row = (l, r, st) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:2px 0;${st||''}"><div style="min-width:0">${l}</div><div style="font-weight:600;white-space:nowrap">${r}</div></div>`;
   const sec = t => `<div style="font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;margin:10px 0 3px">${t}</div>`;
-  const fe = String(ped.fecha_entrega || '').slice(0,10);
+  const fe = fechaLocal(ped.fecha_entrega);
   const entrega = /^\d{4}-\d{2}-\d{2}$/.test(fe) ? fmtFecha(fe) : 'sin fecha';
   const est = PED_ESTADOS[ped.estado] || ped.estado || '';
   let html = `<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong style="font-size:13px">${esc(ped.numero||'')}</strong><span style="color:var(--muted)">Entrega: ${esc(entrega)}${est ? ' · ' + esc(est) : ''}</span></div>`;
@@ -16256,7 +16285,7 @@ function renderVentas(){
     const mq=!q||(v.numero||'').toLowerCase().includes(q)||((v.cliente?.nombre||'')+' '+(v.cliente?.apellido||'')).toLowerCase().includes(q);
     const mmf=!fm||v.metodo===fm;
     const mft=!ft||v.tipo===ft;
-    const fd=v.fecha?.slice(0,10)||'';
+    const fd=fechaLocal(v.fecha)||'';
     const mfp=fp==='todo'||(fp==='hoy'&&fd===hoy)||(fp==='semana'&&fd>=sem)||(fp==='mes'&&fd>=mes);
     const mfu=!fusr||String(v.usuario_id)===fusr;
     const mfc=!fcanal||(v.canal||'local')===fcanal;
@@ -16304,7 +16333,7 @@ function renderVentas(){
 function renderKpisVentas(){
   const all=loadVen();
   const hoy=hoyLocal();
-  const hoyV=all.filter(v=>v.fecha.slice(0,10)===hoy&&v.estado!=='anulada');
+  const hoyV=all.filter(v=>fechaLocal(v.fecha)===hoy&&v.estado!=='anulada');
   const bcvK=getTasaBCV(), difK=getDiferencial();
   // Separar por moneda para mostrar totales correctos
   const totalHoyBs = hoyV.filter(v=>['efectivo_bs','pago_movil','transferencia'].includes(v.metodo))
@@ -17108,7 +17137,7 @@ function renderKpisCaja(fil, INGRESOS){
   const ingUsd=ingMovHoy.filter(m=>m.moneda==='usd').reduce((a,m)=>a+m.monto,0);
   const gasBs =gasMovHoy.filter(m=>!m.moneda||m.moneda==='bs').reduce((a,m)=>a+m.monto,0);
   const gasUsd=gasMovHoy.filter(m=>m.moneda==='usd').reduce((a,m)=>a+m.monto,0);
-  const venHoy=loadVen().filter(v=>v.fecha.slice(0,10)===hoy&&v.estado!=='anulada');
+  const venHoy=loadVen().filter(v=>fechaLocal(v.fecha)===hoy&&v.estado!=='anulada');
   const utilHoy=venHoy.reduce((a,v)=>a+(v.utilidad||0),0);
   const fmt=n=>Number(n||0).toFixed(2).replace('.',',');
   wrap.innerHTML=`
@@ -17173,10 +17202,10 @@ function utilNetaMesDash(){
 }
 function renderDashVenCaja(){
   const ven=loadVen(); const hoy=hoyLocal();
-  const venHoy=ven.filter(v=>v.fecha.slice(0,10)===hoy&&v.estado!=='anulada');
+  const venHoy=ven.filter(v=>fechaLocal(v.fecha)===hoy&&v.estado!=='anulada');
   // V15_85: los KPIs principales ahora son del mes en curso (ingresos y utilidad); "Ventas hoy" sigue siendo del día
   const _mesAct=hoy.slice(0,7);
-  const venMes=ven.filter(v=>v.fecha.slice(0,7)===_mesAct&&v.estado!=='anulada');
+  const venMes=ven.filter(v=>fechaLocal(v.fecha).slice(0,7)===_mesAct&&v.estado!=='anulada');
   const ingMes=venMes.reduce((a,v)=>a+v.total,0);
   let utilMes=0; try{ utilMes=utilNetaMesDash(); }catch(e){ console.warn('[Dashboard] utilidad neta:', e); }
   //   // utilidad NETA del mes (igual que Finanzas: ventas - gastos operativos - merma)
@@ -17205,7 +17234,7 @@ VIEWS['caja']  ={ title:'Caja', sub:'Movimientos de dinero y balance del negocio
 /* ═══ Extensión updateBadges para ventas ════ */
 function updateBadgesVen(){
   const bv=qs('#badge-ven');
-  if(bv){ const hoy=hoyLocal(); bv.textContent=loadVen().filter(v=>v.fecha.slice(0,10)===hoy&&v.estado!=='anulada').length; }
+  if(bv){ const hoy=hoyLocal(); bv.textContent=loadVen().filter(v=>fechaLocal(v.fecha)===hoy&&v.estado!=='anulada').length; }
 }
 
 /* ════════════════════════════════════════════
@@ -18400,7 +18429,17 @@ document.addEventListener('click', e=>{
   panel.style.display='none';
 });
 
+/* v16.59: orden de la lista de Pedidos — 'reciente' (n.º de pedido, el más nuevo arriba) o
+   'entrega' (fecha de entrega más próxima arriba). Se recuerda en este dispositivo. */
+const LS_PED_ORDEN='POS.ped_orden';
+function pedOrdenGet(){ try{ return localStorage.getItem(LS_PED_ORDEN)==='entrega' ? 'entrega' : 'reciente'; }catch(e){ return 'reciente'; } }
+function pedOrdenChange(){
+  const v = qs('#ped_orden')?.value==='entrega' ? 'entrega' : 'reciente';
+  try{ localStorage.setItem(LS_PED_ORDEN, v); }catch(e){}
+  renderPedidos();
+}
 function renderPedidos(){
+  const _selOrd=qs('#ped_orden'); if(_selOrd && _selOrd.value!==pedOrdenGet()) _selOrd.value=pedOrdenGet();
   renderKpisPedidos();
   _poblarFiltroProductos();
   _poblarFiltroCategorias();
@@ -18442,7 +18481,7 @@ function renderPedidos(){
     // Filtro fecha de creación
     let matchCreacion = true;
     if(fcreacion){
-      const fc = (p.fecha_creado||p.fecha_pedido||'').slice(0,10);
+      const fc = fechaLocal(p.fecha_creado||p.fecha_pedido||'');
       if(fcreacion==='hoy')   matchCreacion = fc === hoy;
       else if(fcreacion==='semana'){ const d7=new Date(); d7.setDate(d7.getDate()-7); const desde7=d7.getFullYear()+'-'+String(d7.getMonth()+1).padStart(2,'0')+'-'+String(d7.getDate()).padStart(2,'0'); matchCreacion = fc >= desde7 && fc <= hoy; }
       else if(fcreacion==='mes'){ const d30=new Date(); d30.setDate(d30.getDate()-30); const desde30=d30.getFullYear()+'-'+String(d30.getMonth()+1).padStart(2,'0')+'-'+String(d30.getDate()).padStart(2,'0'); matchCreacion = fc >= desde30 && fc <= hoy; }
@@ -18450,6 +18489,15 @@ function renderPedidos(){
     }
     return matchQ&&(!fe||p.estado===fe)&&(!fp||ep===fp)&&matchEnt&&(!fcanal||normalizarCanalVenta(p.canal)===fcanal)&&matchEnvio&&matchProd&&matchCat&&matchCreacion&&!estadosOcultos.includes(p.estado);
   }).reverse();
+  // v16.59: ordenar por fecha de entrega (la más próxima primero; sin fecha al final)
+  if(pedOrdenGet()==='entrega'){
+    const numP = x => parseInt(String(x.numero||'').replace(/\D/g,''),10) || 0;
+    fil.sort((a,b)=>{
+      const fa=a.fecha_entrega||'', fb=b.fecha_entrega||'';
+      if(fa!==fb){ if(!fa) return 1; if(!fb) return -1; return fa<fb?-1:1; }
+      return numP(a)-numP(b);
+    });
+  }
   window._pedUltimosFiltrados = fil;
   _pedActualizarBarraBulk();
 
@@ -18876,7 +18924,7 @@ function pedBulkCSV(){
     const cancel=p.estado==='cancelado';
     const total=cancel?0:pedidoTotalCDifCalc(p,dif), saldo=cancel?0:pedidoSaldoCDif(p,dif);
     rows.push([
-      p.numero, (p.fecha_creado||p.fecha_pedido||'').slice(0,10), (p.fecha_entrega||'').slice(0,10),
+      p.numero, fechaLocal(p.fecha_creado||p.fecha_pedido||''), fechaLocal(p.fecha_entrega||''),
       nombreClientePedido(p)||'Sin cliente', p.cliente?.telefono||'',
       PED_ESTADOS[p.estado]||p.estado||'', PED_PAGOS[estadoPago(p)]||estadoPago(p)||'', normalizarCanalVenta(p.canal)||'',
       (p.items||[]).map(it=>{ const v=_pbkVariante(it); return `${it.cant}× ${it.nombre}${v?' ('+v+')':''}`; }).join(' | '),
@@ -18935,6 +18983,7 @@ function kpiAbrirPedido(id, grupo){
 function kpiVolverALista(){
   const v=window._pedVolverKpi; if(!v) return;
   closeModal('m-ver-ped');
+  if(v.tipo==='reporte'){ _volverAReporte(v); return; }   // v16.59: vino de Reportes → Textiles
   if(typeof renderKpisPedidos==='function'){ try{ renderKpisPedidos(); }catch(e){} }   // por si cambió algo en el pedido
   mostrarKpiDetalle(v.grupo, v.titulo);
 }
@@ -18942,7 +18991,10 @@ function _mvpedVolverRefrescar(){
   const b=qs('#mvped-volver'); if(!b) return;
   const v=window._pedVolverKpi;
   b.style.display=v?'inline-flex':'none';
-  if(v){ const n=(window._kpiPedGroups?.[v.grupo]||[]).length; b.querySelector('span').textContent='Volver a '+v.titulo+(n?' ('+n+')':''); }
+  if(v){
+    if(v.tipo==='reporte'){ b.querySelector('span').textContent='Volver a '+v.titulo; return; }
+    const n=(window._kpiPedGroups?.[v.grupo]||[]).length; b.querySelector('span').textContent='Volver a '+v.titulo+(n?' ('+n+')':'');
+  }
 }
 function mostrarKpiDetalle(grupo, titulo){
   window._kpiTitulos=window._kpiTitulos||{}; if(titulo) window._kpiTitulos[grupo]=titulo; else titulo=window._kpiTitulos[grupo]||'';
@@ -19358,7 +19410,7 @@ tr{break-inside:avoid}
       } else totalBsPagado+=pg.monto*_m*(bcv>0?bcv:0);
       const mc=parseFloat(pg.monto_cdif||0);
       const cdif=(esBs&&dif>1)?(mc>0?mc:pg.monto*_m):null;
-      html+=`<div class="pg"><div>${esc(fmtFecha(String(pg.fecha||'').slice(0,10)))} · <b>${esc(METODOS[pg.metodo]||pg.metodo)}</b>${pg.nota?' · '+esc(pg.nota):''}${pg.referencia?' · Ref. '+esc(pg.referencia):''}${pg.usuario_nom?` <span class="muted">· ${esc(pg.usuario_nom)}</span>`:''}</div>
+      html+=`<div class="pg"><div>${esc(fmtFecha(fechaLocal(pg.fecha)))} · <b>${esc(METODOS[pg.metodo]||pg.metodo)}</b>${pg.nota?' · '+esc(pg.nota):''}${pg.referencia?' · Ref. '+esc(pg.referencia):''}${pg.usuario_nom?` <span class="muted">· ${esc(pg.usuario_nom)}</span>`:''}</div>
         <div class="m">${bsTxt?`<div class="ok">${esc(bsTxt)}</div>`:''}${cdif!=null?`<div class="dif">${money(cdif)}</div>`:`<div class="ok">${money(pg.monto)}</div>`}${pg.tasa_bcv_pago>0?`<div class="muted">BCV ${esc(fmtBs(pg.tasa_bcv_pago))}</div>`:''}</div></div>`;
     });
     const pagadoTxt = usdPuro ? euro(pag) : (conDif ? 'Bs '+fmtBs(totalBsPagado)+' · '+euro(pagadoCDif) : euro(pag));
@@ -19496,7 +19548,7 @@ function textoResumenPedido(p){
         const mc=parseFloat(pg.monto_cdif||0);
         monto+=' ('+euro(round2(mc>0?mc:pg.monto*_m))+')';
       }
-      L.push('✅ '+(pg.fecha?fmtFecha(String(pg.fecha).slice(0,10))+' · ':'')+(METODOS[pg.metodo]||pg.metodo||'')+': '+monto);
+      L.push('✅ '+(pg.fecha?fmtFecha(fechaLocal(pg.fecha))+' · ':'')+(METODOS[pg.metodo]||pg.metodo||'')+': '+monto);
     });
   }
   L.push('');
@@ -19616,7 +19668,7 @@ function verPedido(idx){
       : null;
     return `<div style="padding:5px 0;border-bottom:1px solid #f3f3f8;font-size:12px">
       <div style="display:flex;justify-content:space-between;align-items:flex-start">
-        <div>${fmtFecha(pg.fecha.slice(0,10))} · <span class="chip chip-info" style="font-size:10px">${esc(METODOS[pg.metodo]||pg.metodo)}</span> ${pg.nota?'· '+esc(pg.nota):''}</div>
+        <div>${fmtFecha(fechaLocal(pg.fecha))} · <span class="chip chip-info" style="font-size:10px">${esc(METODOS[pg.metodo]||pg.metodo)}</span> ${pg.nota?'· '+esc(pg.nota):''}</div>
         <div style="text-align:right;flex-shrink:0;margin-left:8px">
           ${montoBsPago ? `<div style="font-weight:700;color:var(--ok)">Bs ${montoBsPago}</div>` : ''}
           ${montoCDif ? `<div style="font-size:11px;color:#e07ab0;font-weight:600">$ ${montoCDif} c/dif</div>` : `<div style="font-weight:700;color:var(--ok)">${euro(pg.monto)}</div>`}
@@ -20424,7 +20476,7 @@ function _pedidosDescuadrados(){
   const out = [];
   peds.forEach(p => {
     if(!p || p.estado === 'cancelado') return;
-    const f = p.fecha_pedido || (p.fecha_creado||'').slice(0,10);
+    const f = p.fecha_pedido || fechaLocal(p.fecha_creado||'');
     if(!f || f < desde) return;
     const pid = String(p.id);
     const pagos = (p.pagos||[]).reduce((a,x) => a + (parseFloat(x.monto)||0), 0);
@@ -20472,7 +20524,7 @@ function renderRepInventario(){
   // KPIs inventario
   const alertasBajo = ins.filter(i=>stockBajo(i)).length + ter.filter(t=>stockBajo(t)).length;
   const totalIns = ins.length + ter.length;
-  const movsPeriodo = all.filter(m=>repInRango(m.fecha?.slice(0,10)));
+  const movsPeriodo = all.filter(m=>repInRango(fechaLocal(m.fecha)));
   const entradas = movsPeriodo.filter(m=>m.tipo==='entrada').reduce((a,m)=>a+(m.cant||0),0);
   const salidas  = movsPeriodo.filter(m=>m.tipo==='salida').reduce((a,m)=>a+(m.cant||0),0);
   const kpiInv = qs('#rep-inv-kpis');
@@ -22261,7 +22313,7 @@ function abrirMermaDesdePedidoItem(i){
 }
 // Pérdida por merma (USD al costo) dentro de un rango de fechas
 function mermaPerdidaUsd(desde, hasta){
-  return loadIMov().filter(m=>m.tipo==='merma' && (!desde || (m.fecha||'')>=desde) && (!hasta || (m.fecha||'')<=hasta))
+  return loadIMov().filter(m=>m.tipo==='merma' && (!desde || fechaLocal(m.fecha)>=desde) && (!hasta || fechaLocal(m.fecha)<=hasta))
     .reduce((a,m)=>a+(parseFloat(m.cant)||0)*(parseFloat(m.costo_unit)||0), 0);
 }
 function mermaPerdidaPeriodoFin(){ return round2(loadIMov().filter(m=>m.tipo==='merma' && _finInRango(m.fecha)).reduce((a,m)=>a+(parseFloat(m.cant)||0)*(parseFloat(m.costo_unit)||0),0)); }
@@ -22272,7 +22324,7 @@ function renderInvAlertasTop(){
   const neg = stockNegativos();
   const hoy = new Date();
   const desde = hoy.getFullYear()+'-'+String(hoy.getMonth()+1).padStart(2,'0')+'-01';
-  const movs = loadIMov().filter(m=>m.tipo==='merma' && (m.fecha||'')>=desde);
+  const movs = loadIMov().filter(m=>m.tipo==='merma' && fechaLocal(m.fecha)>=desde);
   const perdida = movs.reduce((a,m)=>a+(parseFloat(m.cant)||0)*(parseFloat(m.costo_unit)||0), 0);
   const unid = movs.reduce((a,m)=>a+(parseFloat(m.cant)||0), 0);
   const f = n => String(_redInv(n)).replace('.',',');
@@ -22555,7 +22607,7 @@ function repNum(v){
   return Number.isFinite(n) ? n : 0;
 }
 function repArr(v){ return Array.isArray(v) ? v : []; }
-function repDate(v){ return String(v || '').slice(0,10); }
+function repDate(v){ return fechaLocal(v); }
 function repClienteNombre(c, fallback='Sin cliente'){
   if(!c) return fallback;
   return String((c.nombre || '') + ' ' + (c.apellido || '')).trim() || fallback;
@@ -22594,7 +22646,7 @@ function setRepPeriodo(p, btn){
 }
 
 function repInRango(fechaISO){
-  const f = (fechaISO||'').slice(0,10);
+  const f = fechaLocal(fechaISO||'');
   return (!_repDesde || f >= _repDesde) && (!_repHasta || f <= _repHasta);
 }
 
@@ -23078,8 +23130,21 @@ function pedNotaManual(p){
 function texAbrirPedido(id){
   const idx=loadPed().findIndex(p=>String(p.id)===String(id));
   if(idx<0){ toast('Pedido no encontrado','warn'); return; }
+  // v16.59: recordar de qué pestaña de Reportes se vino, para mostrar «Volver a Textiles»
+  const panel = document.querySelector('#view-reportes .tab-panel.active');
+  const tab = panel ? panel.id.replace('rep-tab-','') : 'textiles';
+  const btn = document.querySelector(`#rep-tabs .tab-btn[onclick*="repTab('${tab}'"]`);
+  const titulo = (btn?.textContent||'').trim() || 'Reportes';
+  const vw = qs('.view-wrap');
+  const volver = { tipo:'reporte', tab, titulo, scroll: vw ? vw.scrollTop : 0, winScroll: window.scrollY||0 };
   nav('pedidos', document.querySelector('[data-v=pedidos]'));
-  setTimeout(()=>verPedido(idx), 80);
+  setTimeout(()=>{ window._pedVolverKpi = volver; verPedido(idx); }, 80);
+}
+function _volverAReporte(v){
+  nav('reportes', document.querySelector('[data-v=reportes]'));
+  const btn = document.querySelector(`#rep-tabs .tab-btn[onclick*="repTab('${v.tab}'"]`);
+  if(typeof repTab==='function') repTab(v.tab, btn);
+  setTimeout(()=>{ const vw=qs('.view-wrap'); if(vw) vw.scrollTop = v.scroll||0; if(v.winScroll) window.scrollTo(0, v.winScroll); }, 120);
 }
 function _texNumPed(p){ return p.numero||p.num||String(p.id).slice(-4); }
 function _texClientePed(p){ return p.cliente_nom||(p.cliente?(typeof p.cliente==='string'?p.cliente:((p.cliente.nombre||'')+' '+(p.cliente.apellido||'')).trim()):''); }
@@ -24089,22 +24154,22 @@ function renderRepClientes(){
   ven.forEach(v=>{
     if(!v.cliente) return;
     const k = v.cliente.id || v.cliente.nombre;
-    if(!byCli[k]) byCli[k]={ id:k, nombre:v.cliente.nombre+' '+(v.cliente.apellido||''), total:0, totalPed:0, count:0, countPed:0, util:0, ultimaFecha:v.fecha?.slice(0,10)||'' };
+    if(!byCli[k]) byCli[k]={ id:k, nombre:v.cliente.nombre+' '+(v.cliente.apellido||''), total:0, totalPed:0, count:0, countPed:0, util:0, ultimaFecha:fechaLocal(v.fecha)||'' };
     byCli[k].total += repVentaTotal(v); byCli[k].count++; byCli[k].util += repVentaUtil(v);
-    if((v.fecha?.slice(0,10)||'') > byCli[k].ultimaFecha) byCli[k].ultimaFecha = v.fecha?.slice(0,10)||'';
+    if((fechaLocal(v.fecha)||'') > byCli[k].ultimaFecha) byCli[k].ultimaFecha = fechaLocal(v.fecha)||'';
   });
   ped.forEach(p=>{
     if(!p.cliente) return;
     const k = p.cliente.id || p.cliente.nombre;
-    if(!byCli[k]) byCli[k]={ id:k, nombre:p.cliente.nombre+' '+(p.cliente.apellido||''), total:0, totalPed:0, count:0, countPed:0, util:0, ultimaFecha:p.fecha_creado?.slice(0,10)||'' };
+    if(!byCli[k]) byCli[k]={ id:k, nombre:p.cliente.nombre+' '+(p.cliente.apellido||''), total:0, totalPed:0, count:0, countPed:0, util:0, ultimaFecha:fechaLocal(p.fecha_creado)||'' };
     byCli[k].totalPed += (typeof pedidoTotalCDifCalc==='function' ? pedidoTotalCDifCalc(p) : repTotalPedido(p)); byCli[k].countPed++;
-    if(((p.fecha_creado||p.fecha_pedido||'').slice(0,10)) > byCli[k].ultimaFecha) byCli[k].ultimaFecha = (p.fecha_creado||p.fecha_pedido||'').slice(0,10);
+    if((fechaLocal(p.fecha_creado||p.fecha_pedido||'')) > byCli[k].ultimaFecha) byCli[k].ultimaFecha = fechaLocal(p.fecha_creado||p.fecha_pedido||'');
   });
 
   // Clientes nuevos: primera operación dentro del período
   const primeraFecha = {};
-  todosVen.forEach(v=>{ if(!v.cliente) return; const k=v.cliente.id||v.cliente.nombre; const f=v.fecha?.slice(0,10)||''; if(!primeraFecha[k]||f<primeraFecha[k]) primeraFecha[k]=f; });
-  loadPed().forEach(p=>{ if(!p.cliente) return; const k=p.cliente.id||p.cliente.nombre; const f=(p.fecha_creado||p.fecha_pedido||'').slice(0,10); if(!primeraFecha[k]||f<primeraFecha[k]) primeraFecha[k]=f; });
+  todosVen.forEach(v=>{ if(!v.cliente) return; const k=v.cliente.id||v.cliente.nombre; const f=fechaLocal(v.fecha)||''; if(!primeraFecha[k]||f<primeraFecha[k]) primeraFecha[k]=f; });
+  loadPed().forEach(p=>{ if(!p.cliente) return; const k=p.cliente.id||p.cliente.nombre; const f=fechaLocal(p.fecha_creado||p.fecha_pedido||''); if(!primeraFecha[k]||f<primeraFecha[k]) primeraFecha[k]=f; });
   const nuevosIds = new Set(Object.entries(primeraFecha).filter(([,f])=>f>=_repDesde&&f<=_repHasta).map(([k])=>k));
 
   const totalCli = Object.keys(byCli).length;
@@ -24212,7 +24277,7 @@ function renderRepCaja(){
   const toUsd = m => esBs(m) ? (bcvR>0 ? repNum(m.monto)/bcvR : 0) : repNum(m.monto);
   const byDay = {};
   movs.forEach(m=>{
-    const d = (m.fecha||'').slice(0,10); if(!d) return;
+    const d = fechaLocal(m.fecha||''); if(!d) return;
     if(!byDay[d]) byDay[d]={ ing:0, gas:0 };
     if(esIngreso(m)) byDay[d].ing += toUsd(m);
     else byDay[d].gas += toUsd(m);
@@ -24690,7 +24755,7 @@ function _finFmtDias(n){
   return n+' días';
 }
 function _finInRango(fechaISO){
-  const f = (fechaISO||'').slice(0,10);
+  const f = fechaLocal(fechaISO||'');
   return (!_finDesde || f >= _finDesde) && (!_finHasta || f <= _finHasta);
 }
 /* V15_76: una compra de insumos o empaque es reposicion de inventario, no gasto del periodo:
@@ -24758,7 +24823,7 @@ function _finAlquilerPeriodo(ven){
   const hoy = hoyLocal();
   let desde = _finDesde;
   if(!desde){
-    const fs = loadVen().map(v => (v.fecha||'').slice(0,10)).filter(Boolean).sort();
+    const fs = loadVen().map(v => fechaLocal(v.fecha||'')).filter(Boolean).sort();
     desde = fs[0] || hoy;
   }
   let hasta = _finHasta || hoy;
@@ -25953,7 +26018,7 @@ function calcularAgingPedido(p){
   if(saldo <= 0.01) return null;
   const hoy = hoyLocal();
   // Usamos fecha de entrega como vencimiento; si no, fecha de creación
-  const fechaVenc = (p.fecha_entrega || p.fecha_creado || hoy).slice(0,10);
+  const fechaVenc = fechaLocal(p.fecha_entrega || p.fecha_creado || hoy);
   const diasVencido = _finDiasEntre(fechaVenc, hoy); // positivo = vencido, negativo = aún por vencer
   let bucket;
   if(diasVencido <= 0) bucket = 'vigente';
@@ -26040,7 +26105,7 @@ function renderFinCxC(){
     const hoy = new Date();
     const hace30 = new Date(hoy); hace30.setDate(hace30.getDate()-30);
     const fmtD = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-    const pedRecientes = loadPed().filter(p => (p.fecha_creado||'').slice(0,10) >= fmtD(hace30));
+    const pedRecientes = loadPed().filter(p => fechaLocal(p.fecha_creado||'') >= fmtD(hace30));
     const ventas30 = pedRecientes.filter(finPedidoActivoCxC).reduce((a,p)=>a+finTotalPedidoCxC(p), 0);
     const dso = ventas30 > 0 ? Math.round((totalCxC / ventas30) * 30) : 0;
 
@@ -26212,7 +26277,7 @@ function exportFinCxCCSV(){
     const pagado = finPagadoPedidoCxC(p);
     rows.push([
       p.numero, nombreClientePedido(p)||'Sin cliente', p.cliente?.telefono||'',
-      (p.fecha_creado||'').slice(0,10), (p.fecha_entrega||'').slice(0,10),
+      fechaLocal(p.fecha_creado||''), fechaLocal(p.fecha_entrega||''),
       total.toFixed(2), pagado.toFixed(2), ag.saldo.toFixed(2),
       ag.diasVencido, ag.bucket==='vigente'?'Vigente':ag.bucket
     ]);
@@ -26475,7 +26540,7 @@ function renderFinFlujo(){
     const pagado = finPagadoPedidoCxC(p);
     const saldo = Math.max(0, total - pagado);
     if(saldo <= 0.01) return;
-    const fechaVenc = (p.fecha_entrega || p.fecha_creado || fmtD(hoy)).slice(0,10);
+    const fechaVenc = fechaLocal(p.fecha_entrega || p.fecha_creado || fmtD(hoy));
     const diff = _finDiasEntre(fmtD(hoy), fechaVenc);
     if(diff < 0){
       // Vencido: lo cobramos hoy (asunción optimista) o lo dejamos fuera
@@ -26764,11 +26829,11 @@ function renderFinCambiario(){
     const tasas = [];
     peds.forEach(p => {
       if(p.fecha_creado && (p.tasa_bcv_creacion || p.tasa_bcv)){
-        tasas.push({ fecha: p.fecha_creado.slice(0,10), tasa: p.tasa_bcv_creacion || p.tasa_bcv });
+        tasas.push({ fecha: fechaLocal(p.fecha_creado), tasa: p.tasa_bcv_creacion || p.tasa_bcv });
       }
       (p.pagos||[]).forEach(pg => {
         if(pg.tasa_bcv_pago && pg.fecha){
-          tasas.push({ fecha: pg.fecha.slice(0,10), tasa: pg.tasa_bcv_pago });
+          tasas.push({ fecha: fechaLocal(pg.fecha), tasa: pg.tasa_bcv_pago });
         }
       });
     });
@@ -26873,7 +26938,7 @@ function renderDashFinanzas(){
     if(saldo <= 0.01) return;
     cxcTotal += saldo;
     cantPed++;
-    const fechaVenc = (p.fecha_entrega || p.fecha_creado || hoy).slice(0,10);
+    const fechaVenc = fechaLocal(p.fecha_entrega || p.fecha_creado || hoy);
     if(fechaVenc < hoy){ vencidoTotal += saldo; cantVencidos++; }
   });
 
@@ -26894,7 +26959,7 @@ function renderDashFinanzas(){
     (p.pagos||[]).forEach(pg => {
       if(!pg.monto_bs_ingresado) return;
       if(!pg.fecha) return;
-      if(pg.fecha.slice(0,10) < desdeMes) return;
+      if(fechaLocal(pg.fecha) < desdeMes) return;
       const tasaPg = pg.tasa_bcv_pago || tasaCre;
       if(tasaPg === tasaCre) return;
       const dif = (pg.monto_bs_ingresado/tasaPg) - (pg.monto_bs_ingresado/tasaCre);
@@ -26932,7 +26997,7 @@ function renderDashFinanzas(){
     const pagado = finPagadoPedidoCxC(p);
     const saldo = Math.max(0, total - pagado);
     if(saldo <= 0.01) return;
-    const fv = (p.fecha_entrega || p.fecha_creado || fmtD(hoyD)).slice(0,10);
+    const fv = fechaLocal(p.fecha_entrega || p.fecha_creado || fmtD(hoyD));
     if(fv >= fmtD(hoyD) && fv <= fmtD(limiteFut)) cobros += saldo;
   });
   // Egresos recurrentes en horizonte
@@ -28100,7 +28165,7 @@ window.addEventListener('popstate',e=>{
   const btnCheck = document.getElementById('btn_pwa_check_updates');
   const btnApply = document.getElementById('btn_pwa_apply_update');
   const statusEl = document.getElementById('pwa_update_status');
-  const APP_VERSION = 'v16_57';
+  const APP_VERSION = 'v16_59';
 
   function setStatus(t){ if(statusEl) statusEl.textContent = t; }
   function hasSW(){ return ('serviceWorker' in navigator); }
