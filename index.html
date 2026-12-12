@@ -9571,7 +9571,8 @@ async function _limpiarFotosBase64Manual(){
 }
 
 function _gmChangelogRaw(){
-  return 'v16.62: NUEVO (Pedidos ↔ Envíos) (1) Un pedido es «por envío» al activar la casilla Envío, aunque el monto sea $0 (antes solo contaba si tenía monto). Se guarda en el campo con_envio. (2) En Ver pedido, los pedidos por envío tienen una tarjeta «Envío»: si faltan los datos, el botón «Llenar datos de envío» abre el formulario de Envíos ya vinculado y con el nombre completo, cédula, teléfono y dirección del cliente (solo en los campos vacíos, porque el envío puede ir a otra persona); al guardar, cancelar o tocar «Volver a PED-…» se regresa al mismo pedido (si venías de un KPI, se mantiene «Volver a …»). Si ya hay envío, la tarjeta muestra destinatario (avisa si es distinto al cliente), empresa, estado, dirección y guía, con «Editar» y «Etiqueta». (3) En la lista de Pedidos, los pedidos por envío sin datos muestran «Envío · faltan datos». Los filtros Envío / Sin envío usan la nueva marca. (4) En Envíos, cada envío con pedido vinculado tiene «Ver pedido», con «Volver a Envíos»; dentro del formulario del envío, «Ver pedido vinculado» abre el pedido y «Volver al envío» regresa al formulario sin perder lo escrito. (5) FIX: al editar un envío vinculado a un pedido, el formulario reemplazaba el destinatario guardado por los datos del cliente del pedido; ya no. (6) Configuración → Impresión: remitente de las etiquetas (nombre, cédula y teléfono, por ejemplo del motorizado), compartido entre todos los equipos. \n'+
+  return 'v16.63: FIX (QR) Al escanear el QR, la app mostraba el pedido unos segundos y luego se recargaba y quedaba en el Dashboard. Causa: al abrir, la app compara su versión con la del service worker; justo después de subir una versión nueva no coinciden (la página ya es la nueva, el service worker todavía no) y la app se recargaba sola. Como cada link de QR abre la app de nuevo, pasaba en cada escaneo hasta que el service worker se ponía al día, y al recargar se perdía el pedido abierto. Ahora: (1) si la página es más nueva que el service worker, solo se actualiza el service worker por detrás, sin recargar; (2) si la app igual se recarga en los 20 segundos siguientes a abrir un pedido desde un QR, vuelve a abrir ese mismo pedido. \n'+
+'v16.62: NUEVO (Pedidos ↔ Envíos) (1) Un pedido es «por envío» al activar la casilla Envío, aunque el monto sea $0 (antes solo contaba si tenía monto). Se guarda en el campo con_envio. (2) En Ver pedido, los pedidos por envío tienen una tarjeta «Envío»: si faltan los datos, el botón «Llenar datos de envío» abre el formulario de Envíos ya vinculado y con el nombre completo, cédula, teléfono y dirección del cliente (solo en los campos vacíos, porque el envío puede ir a otra persona); al guardar, cancelar o tocar «Volver a PED-…» se regresa al mismo pedido (si venías de un KPI, se mantiene «Volver a …»). Si ya hay envío, la tarjeta muestra destinatario (avisa si es distinto al cliente), empresa, estado, dirección y guía, con «Editar» y «Etiqueta». (3) En la lista de Pedidos, los pedidos por envío sin datos muestran «Envío · faltan datos». Los filtros Envío / Sin envío usan la nueva marca. (4) En Envíos, cada envío con pedido vinculado tiene «Ver pedido», con «Volver a Envíos»; dentro del formulario del envío, «Ver pedido vinculado» abre el pedido y «Volver al envío» regresa al formulario sin perder lo escrito. (5) FIX: al editar un envío vinculado a un pedido, el formulario reemplazaba el destinatario guardado por los datos del cliente del pedido; ya no. (6) Configuración → Impresión: remitente de las etiquetas (nombre, cédula y teléfono, por ejemplo del motorizado), compartido entre todos los equipos. \n'+
 'v16.61: MEJORA (Etiqueta de envío) (1) En «A4, 2 por hoja» cada etiqueta ocupa exactamente media hoja, y al imprimir se elige la mitad: «Arriba» (hoja nueva) o «Abajo» (hoja que ya tiene una etiqueta arriba), para reutilizar la otra mitad de la hoja. En Envíos → Imprimir etiquetas también se puede empezar abajo. (2) FRÁGIL siempre se ve grande: una franja a lo ancho de la etiqueta, en letra gruesa, en los tres formatos. \n'+
 'v16.60: NUEVO (Pedidos y Envíos) Hoja de pedido, hoja para proveedor y etiqueta de envío con código QR. (1) El botón «Imprimir» del pedido (y «Imprimir» en el menú ⋮) abre una ventana para elegir: Hoja de pedido (productos con diseño, talla, color y cantidad; fechas; tipo de cliente; modalidad; notas de producción; «Pagado» o «Abonado — saldo pendiente» sin montos; casillas Diseño aprobado / Sublimado / Revisado / Empacado), Hoja para proveedor (sin precios, montos, cliente ni teléfono; se eligen los productos y la fecha requerida; de las notas se quitan las líneas con montos o teléfonos), Etiqueta de envío (remitente, destinatario, empresa, guía, «bulto 1 de N», FRÁGIL y QR; sin montos) o el Comprobante con precios de siempre. (2) El QR lleva solo la dirección de la app con el número y el id del pedido (https://gestiomada.vercel.app/#/pedido/PED-0000/id): al escanearlo con la cámara se abre ese pedido en GestioMada; si no hay sesión, se abre después de entrar; si el pedido no está en el dispositivo, lo busca en la nube y, si no aparece, avisa. El QR se genera dentro de la app (sin librerías externas), así que funciona sin internet. (3) Se imprime en la misma página (sin ventanas emergentes), en PC y en Android, y se puede «Guardar como PDF». Formatos en Configuración → Impresión (por dispositivo): hoja A4, Carta o media hoja; etiqueta A4 con 2 por hoja (por defecto), térmica 10×15 cm o Carta con 4 por hoja. (4) Por lote: en la selección de Pedidos, «Hojas de pedido con QR» y «Etiquetas de envío»; en Envíos, «Imprimir etiquetas» permite marcar varios. La etiqueta de Envíos reemplaza a la de media hoja anterior. (5) Cada impresión queda en el historial del pedido (fecha, hora y usuario) y los envíos con etiqueta impresa muestran «Etiqueta impresa». Se guardan en el dispositivo y, cuando exista la tabla pedidos_impresiones en Supabase, también en la nube. \n'+
 'v16.59: NUEVO (Pedidos) (1) Selector de orden junto a «Filtros»: «Orden: más recientes» (como siempre, por número de pedido) u «Orden: fecha de entrega» (la entrega más próxima arriba; los pedidos sin fecha van al final; si dos tienen la misma fecha, primero el de número menor). Cada dispositivo recuerda el orden elegido. (2) Reportes → Textiles: al tocar un pedido se abre en Pedidos con el botón «Volver a Textiles» arriba de la ventana, igual que el de los KPI. Te regresa a Reportes, a la misma pestaña y a la misma altura donde estabas. También funciona desde el historial de órdenes de producción. \n'+
@@ -9716,6 +9717,7 @@ function openModal(id){
   const inner=el.querySelector('.modal'); if(inner) inner.focus?.();
 }
 function closeModal(id){
+  if(id==='m-ver-ped'){ try{ sessionStorage.removeItem('gm_dl_ultimo'); }catch(e){} }   // v16.63
   if(id==='m-ver-ped'){ const _vk=window._pedVolverKpi; window._pedVolverKpi=null; if(_vk && _vk.tipo==='envio_form') setTimeout(()=>{ openModal('m-envio'); _menvVolverRefrescar(); },0); }   // v16.55 / v16.62
   if(id==='m-envio' && window._envVolverPed){ const _ve=window._envVolverPed; window._envVolverPed=null; setTimeout(()=>_envVolverAlPedido(_ve),0); }   // v16.62: volver al pedido
   const el=qs('#'+id); if(!el) return;
@@ -28364,7 +28366,7 @@ window.addEventListener('popstate',e=>{
   const btnCheck = document.getElementById('btn_pwa_check_updates');
   const btnApply = document.getElementById('btn_pwa_apply_update');
   const statusEl = document.getElementById('pwa_update_status');
-  const APP_VERSION = 'v16_62';
+  const APP_VERSION = 'v16_63';
 
   function setStatus(t){ if(statusEl) statusEl.textContent = t; }
   function hasSW(){ return ('serviceWorker' in navigator); }
@@ -28387,6 +28389,7 @@ window.addEventListener('popstate',e=>{
   function listenControllerChange(){
     if(!hasSW()) return;
     navigator.serviceWorker.addEventListener('controllerchange', function(){
+      if(window._swSinRecarga) return;   // v16.63: la página ya era la versión nueva (no recargar)
       if(reloading) return;
       reloading = true;
       window.location.reload();
@@ -28438,6 +28441,10 @@ window.addEventListener('popstate',e=>{
       const reg=await getReg(); if(!reg||!reg.active) return false;
       const vSW=await getSWVersion(reg.active);
       if(!vSW || vSW===APP_VERSION) return false;
+      // v16.63: si la PÁGINA es más nueva que el service worker (recién se subió una versión), la página está bien:
+      // solo se pone al día el service worker, sin recargar. Antes se recargaba y se perdía lo que estaba abierto
+      // (por ejemplo, el pedido abierto desde un QR terminaba en el Dashboard).
+      if(_verNum(APP_VERSION) > _verNum(vSW)){ _swPonerAlDiaSinRecargar(); return false; }
       const clave='gm_fresh_'+vSW+'_'+APP_VERSION;
       let hecho=false; try{ hecho=!!sessionStorage.getItem(clave); }catch(e){}
       if(hecho) return false;
@@ -28446,6 +28453,20 @@ window.addEventListener('popstate',e=>{
       await freshReload();
       return true;
     }catch(e){ return false; }
+  }
+  function _verNum(v){ const m=String(v||'').match(/(\d+)[_.](\d+)/); return m ? parseInt(m[1],10)*1000 + parseInt(m[2],10) : 0; }
+  async function _swPonerAlDiaSinRecargar(){
+    try{
+      const r=await getReg(); if(!r) return;
+      try{ await r.update(); }catch(e){}
+      for(let i=0;i<20 && !r.waiting;i++) await new Promise(function(ok){ setTimeout(ok,500); });
+      if(!r.waiting) return;
+      const vW=await getSWVersion(r.waiting);
+      if(vW!==APP_VERSION) return;              // si el que espera no es esta misma versión, no tocar nada
+      window._swSinRecarga=true;
+      r.waiting.postMessage({ type:'SKIP_WAITING' });
+      setTimeout(function(){ window._swSinRecarga=false; }, 8000);
+    }catch(e){ console.warn('[PWA] SW sin recargar:', e); }
   }
   window.addEventListener('load', function(){ setTimeout(verificarCopiaVieja, 2500); });
 
@@ -29377,10 +29398,19 @@ async function _dlIntentar(){
   if(idx < 0){ toast('Pedido '+r.num+' no encontrado. Sincroniza e intenta de nuevo.','warn'); return; }
   try{ nav('pedidos', document.querySelector('[data-v=pedidos]')); }catch(e){}
   verPedido(idx);
+  // v16.63: si la app se recarga sola en los segundos siguientes (p. ej. al ponerse al día el service worker),
+  // se vuelve a abrir este mismo pedido en vez de quedar en el Dashboard.
+  try{ sessionStorage.setItem('gm_dl_ultimo', JSON.stringify({ num:r.num, id:r.id, ts:Date.now() })); }catch(e){}
 }
 // Arranque: capturar la ruta antes de que la app la pierda y esperar a que el login se resuelva
 (function _dlInit(){
-  _dlCapturar();
+  if(!_dlCapturar() && !_dlPendiente()){
+    try{
+      const u = JSON.parse(sessionStorage.getItem('gm_dl_ultimo')||'null');
+      sessionStorage.removeItem('gm_dl_ultimo');
+      if(u && (Date.now() - (u.ts||0)) < 20000) sessionStorage.setItem(GM_DL_KEY, JSON.stringify({ num:u.num, id:u.id, ts:Date.now(), sinc:true }));
+    }catch(e){}
+  }
   if(_dlPendiente()) _dlProgramar();
   window.addEventListener('hashchange', () => { _dlCapturar(); });
   const listo = () => setTimeout(() => { window._dlAuthListo = true; }, 400);
