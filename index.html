@@ -1217,6 +1217,10 @@ function mapearParaSupa(tabla, d){
     ...(d.pub_destacado!==undefined   ? { pub_destacado: d.pub_destacado===true } : {}),
     ...(d.pub_dias_prod!==undefined   ? { pub_dias_prod: String(d.pub_dias_prod||'') } : {}),
     ...(Array.isArray(d.fotos)        ? { fotos: _tdFotosNormalizar(d) } : {}),
+    // v16.66: precio al mayor en la tienda (producto M vinculado, grupo y mínimo)
+    ...(d.mayor_producto_id!==undefined ? { mayor_producto_id: _tdMayorIdValido(d) } : {}),
+    ...(d.mayor_grupo!==undefined       ? { mayor_grupo: String(d.mayor_grupo||'').trim() } : {}),
+    ...(d.mayor_min!==undefined         ? { mayor_min: (parseInt(d.mayor_min)>0 ? parseInt(d.mayor_min) : null) } : {}),
     // foto base64 omitida — se sube a Storage y se guarda en foto_url
   };
 
@@ -8026,7 +8030,7 @@ async function cargarConfigNegocioDesdeNube(){
     // Todos los campos que se sincronizan via tabla config
     const camposSyncables = ['negocio','rif','rif_visible','telefono','instagram','direccion','slogan','nota_recibo','logo_url',
       'dif_bloqueado','dif_congelado','restante_usd_puro','tipos_venta_on','comision_detal','comision_mayor','caja_auto_apertura','capital_inicial','cat_order','gastos_recurrentes','envio_remitente',
-      'tasa_auto','tasa_bcv','tasa_bcv_fecha','tasa_bcv_manana','tasa_paralela','tasa_paralela_live','criterio_tasa_caja','criterio_tasa_finanzas','imp_on','imp_pct','metodos_activos','metodos_split_binance','categorias','textil_colores_base','textil_caracteristicas','textil_telas','textil_estampados','produccion_historial','produccion_num_sig','textil_tallas','textil_tallas_alias','textil_grupos_custom','moneda','moneda2'];
+      'tasa_auto','tasa_bcv','tasa_bcv_fecha','tasa_bcv_manana','tienda_mayor_min','tasa_paralela','tasa_paralela_live','criterio_tasa_caja','criterio_tasa_finanzas','imp_on','imp_pct','metodos_activos','metodos_split_binance','categorias','textil_colores_base','textil_caracteristicas','textil_telas','textil_estampados','produccion_historial','produccion_num_sig','textil_tallas','textil_tallas_alias','textil_grupos_custom','moneda','moneda2'];
     data.forEach(row => {
       if(camposSyncables.includes(row.clave)){
         try {
@@ -9640,7 +9644,8 @@ async function _limpiarFotosBase64Manual(){
 }
 
 function _gmChangelogRaw(){
-  return 'v16.65: CAMBIO (Tasas) La tasa BCV ahora queda fija todo el día, igual que en Divisas BCV. (1) La primera consulta del día (hora de Venezuela) fija la tasa BCV de hoy y no cambia hasta las 12:00 am, aunque el BCV publique en la tarde la del día siguiente. Antes, la actualización de cada hora la cambiaba apenas el BCV la publicaba. (2) Fuentes: la web del BCV (por la función propia divisas-bcv-api, que trae la «fecha valor»), DolarAPI y DolarVZLA. Nunca se toma una tasa cuya fecha valor sea de mañana. (3) Cuando el BCV ya publicó la del día siguiente, aparece un aviso y en Configuración → Tasas se ve «Tasa del lun 14/12 (ya publicada por el BCV) · se usará desde las 12:00 am»; al pasar la medianoche se aplica sola, aunque no haya internet en ese momento. (4) Si la consulta del día llega tarde (ya publicada la de mañana), se mantiene la última tasa vigente. Si la web del BCV confirma con fecha de hoy un valor distinto al fijado, se corrige sola. (5) Con la app abierta y visible, al pasar la medianoche busca la tasa del día nuevo (revisa cada 5 minutos, sin gastar batería con la pantalla apagada). (6) En modo manual, si cambias la tasa BCV en Configuración queda como la tasa de hoy. (7) Todos los dispositivos y la tienda online usan la misma tasa del día (se guarda en Supabase con su fecha y la de mañana). Importante: un equipo con una versión anterior abierta todavía puede cambiar la tasa en la tarde hasta que se actualice. \n'+
+  return 'v16.66: NUEVO (Tienda online, fase 2 · carrito y precio al mayor) (1) Precio al mayor en la tienda: en «Tienda y fotos» de cada producto eliges su versión al mayor (el producto «M» o «Mayor»), su grupo (ej. Pijamas, Tazas) y, si quieres, un mínimo propio. El producto M vinculado ya no sale suelto en la tienda. (2) En «Tienda online» hay una lista de grupos con su mínimo (Pijamas 4 y Tazas 10 para empezar) y el botón «Vincular detal ↔ mayor», que busca para cada producto su versión M con el mismo nombre, te muestra la lista y solo cambia algo si confirmas. Las pijamas se agrupan solas en «Pijamas» (menos las de mascota) y las tazas en «Tazas». No cambia precios ni nombres. (3) La tienda tiene carrito: el cliente agrega varios productos con sus variantes, elige entrega (retiro, delivery o envío nacional) y cómo va a pagar (bolívares o cada pago en divisas activo), y envía todo en un solo mensaje de WhatsApp con el detalle, el total, el abono del 50% (o pago completo si es envío) y el resto a la tasa BCV del día del pago. (4) El precio al mayor se aplica solo en el carrito al llegar al mínimo, sumando tallas, colores y modelos del mismo grupo; antes de llegar, el cliente ve cuánto le falta y cuánto ahorraría. Supabase: columnas mayor_producto_id, mayor_grupo y mayor_min en productos, clave tienda_mayor_min en config y tienda_catalogo() entrega el precio al mayor (sin costos). \n'+
+  'v16.65: CAMBIO (Tasas) La tasa BCV ahora queda fija todo el día, igual que en Divisas BCV. (1) La primera consulta del día (hora de Venezuela) fija la tasa BCV de hoy y no cambia hasta las 12:00 am, aunque el BCV publique en la tarde la del día siguiente. Antes, la actualización de cada hora la cambiaba apenas el BCV la publicaba. (2) Fuentes: la web del BCV (por la función propia divisas-bcv-api, que trae la «fecha valor»), DolarAPI y DolarVZLA. Nunca se toma una tasa cuya fecha valor sea de mañana. (3) Cuando el BCV ya publicó la del día siguiente, aparece un aviso y en Configuración → Tasas se ve «Tasa del lun 14/12 (ya publicada por el BCV) · se usará desde las 12:00 am»; al pasar la medianoche se aplica sola, aunque no haya internet en ese momento. (4) Si la consulta del día llega tarde (ya publicada la de mañana), se mantiene la última tasa vigente. Si la web del BCV confirma con fecha de hoy un valor distinto al fijado, se corrige sola. (5) Con la app abierta y visible, al pasar la medianoche busca la tasa del día nuevo (revisa cada 5 minutos, sin gastar batería con la pantalla apagada). (6) En modo manual, si cambias la tasa BCV en Configuración queda como la tasa de hoy. (7) Todos los dispositivos y la tienda online usan la misma tasa del día (se guarda en Supabase con su fecha y la de mañana). Importante: un equipo con una versión anterior abierta todavía puede cambiar la tasa en la tarde hasta que se actualice. \n'+
   'v16.64: NUEVO (Catálogo · Tienda online, fase 1) (1) Cada producto puede salir en la tienda online pública: en «Ver producto» hay un botón nuevo «Tienda y fotos» con «Publicar en la tienda», «Destacado», nombre y descripción para la tienda y tiempo de producción. Todos los productos empiezan sin publicar; solo se ven los activos, al detal y con precio. (2) Varias fotos por producto: hasta 8, se suben varias a la vez (galería o cámara), se ordenan con ◀ ▶, la estrella elige la portada y ✕ la quita. Cada foto puede asignarse a un color o estampado. La portada es la misma foto de siempre, así que ventas, pedidos, cotizaciones e impresiones no cambian. (3) En el catálogo, las tarjetas publicadas llevan la etiqueta «En tienda»; en Filtros hay un filtro «Tienda» y en Selección múltiple los botones «Publicar en tienda» y «Ocultar de tienda». (4) Botón «Tienda online» (en Filtros y acciones del catálogo): abrir o cerrar la tienda, dirección, QR para imprimir, WhatsApp que recibe los mensajes (0412-6013079), mensaje de bienvenida, tiempos de producción por defecto (textiles 6 a 7 días, lo demás unos 4 días) y qué pagos cuentan como divisas. (5) Las tasas que se suben a Supabase ahora llevan la fecha (hora de Venezuela) para que la tienda sepa si la tasa BCV es la de hoy. Supabase: columnas nuevas en productos (publicado, pub_nombre, pub_descripcion, pub_destacado, pub_dias_prod, fotos) y función pública tienda_catalogo(), que nunca entrega costos, márgenes, recetas ni notas. No cambia ningún cálculo, caja, inventario ni pedido. \n'+
   'v16.63: FIX (QR) Al escanear el QR, la app mostraba el pedido unos segundos y luego se recargaba y quedaba en el Dashboard. Causa: al abrir, la app compara su versión con la del service worker; justo después de subir una versión nueva no coinciden (la página ya es la nueva, el service worker todavía no) y la app se recargaba sola. Como cada link de QR abre la app de nuevo, pasaba en cada escaneo hasta que el service worker se ponía al día, y al recargar se perdía el pedido abierto. Ahora: (1) si la página es más nueva que el service worker, solo se actualiza el service worker por detrás, sin recargar; (2) si la app igual se recarga en los 20 segundos siguientes a abrir un pedido desde un QR, vuelve a abrir ese mismo pedido. \n'+
 'v16.62: NUEVO (Pedidos ↔ Envíos) (1) Un pedido es «por envío» al activar la casilla Envío, aunque el monto sea $0 (antes solo contaba si tenía monto). Se guarda en el campo con_envio. (2) En Ver pedido, los pedidos por envío tienen una tarjeta «Envío»: si faltan los datos, el botón «Llenar datos de envío» abre el formulario de Envíos ya vinculado y con el nombre completo, cédula, teléfono y dirección del cliente (solo en los campos vacíos, porque el envío puede ir a otra persona); al guardar, cancelar o tocar «Volver a PED-…» se regresa al mismo pedido (si venías de un KPI, se mantiene «Volver a …»). Si ya hay envío, la tarjeta muestra destinatario (avisa si es distinto al cliente), empresa, estado, dirección y guía, con «Editar» y «Etiqueta». (3) En la lista de Pedidos, los pedidos por envío sin datos muestran «Envío · faltan datos». Los filtros Envío / Sin envío usan la nueva marca. (4) En Envíos, cada envío con pedido vinculado tiene «Ver pedido», con «Volver a Envíos»; dentro del formulario del envío, «Ver pedido vinculado» abre el pedido y «Volver al envío» regresa al formulario sin perder lo escrito. (5) FIX: al editar un envío vinculado a un pedido, el formulario reemplazaba el destinatario guardado por los datos del cliente del pedido; ya no. (6) Configuración → Impresión: remitente de las etiquetas (nombre, cédula y teléfono, por ejemplo del motorizado), compartido entre todos los equipos. \n'+
@@ -11592,6 +11597,7 @@ function _tdMotivoOculto(p){
   if(p.estado==='inactivo') return 'Está inactivo';
   if((p.tipo_venta||'detal')==='mayor') return 'Es un producto al mayor';
   if(!(parseFloat(p.precio_venta)>0)) return 'No tiene precio';
+  if(loadCat().some(x=>String(x.mayor_producto_id||'')===String(p.id) && String(x.id)!==String(p.id))) return 'Es la versión al mayor de otro producto';
   return '';
 }
 function _tdEstadoProdHtml(p){
@@ -11602,6 +11608,34 @@ function _tdEstadoProdHtml(p){
   const color = !pub ? 'var(--muted)' : (motivo ? 'var(--warn, #d97706)' : 'var(--ok, #16a34a)');
   const txt = !pub ? 'No publicado en la tienda' : (motivo ? 'Publicado, pero no se ve: '+motivo.toLowerCase() : 'Publicado en la tienda'+(p.pub_destacado?' · destacado':''));
   return `<div class="td-estado"><span class="td-dot" style="background:${color}"></span><strong style="font-weight:600">${esc(txt)}</strong><span style="color:var(--muted)">· ${nF} foto${nF===1?'':'s'}</span></div>`;
+}
+
+/* ── v16.66: precio al mayor ── */
+function _tdStem(n){ return String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+(al\s+)?(detal|mayor|d|m)\s*$/i,'').replace(/\s+/g,' ').trim(); }
+function _tdEsNombreMayor(n){ return /\s(al\s+)?(mayor|M)\s*$/.test(String(n||'')) || /\smayor\s*$/i.test(String(n||'')); }
+function _tdMayorIdValido(d){
+  const id=d && d.mayor_producto_id; if(!id) return null;
+  if(String(id)===String(d.id)) return null;
+  return loadCat().some(x=>String(x.id)===String(id)) ? Number(id) : null; // si el producto M ya no existe, se desvincula
+}
+function _tdGrupoSugerido(p){
+  const n=String(p&&p.nombre||'');
+  if(/^\s*pijama/i.test(n) && !/mascota/i.test(n)) return 'Pijamas';
+  if(/^\s*tazas?\b/i.test(n)) return 'Tazas';
+  return '';
+}
+/* Candidatos a «versión al mayor» de p: mismo nombre sin D/M/detal/mayor; primero los de la misma raíz */
+function _tdCandidatosMayor(p){
+  const cat=loadCat(); const st=_tdStem(p.nombre);
+  const esM=x=>(x.tipo_venta||'detal')==='mayor' || _tdEsNombreMayor(x.nombre);
+  const mismos=cat.filter(x=>String(x.id)!==String(p.id) && _tdStem(x.nombre)===st && esM(x));
+  const otros=cat.filter(x=>String(x.id)!==String(p.id) && (x.tipo_venta||'detal')==='mayor' && !mismos.includes(x))
+    .sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es'));
+  return {mismos, otros};
+}
+function _tdMinGrupo(g){
+  const m=_tdCfgCache && _tdCfgCache.tienda_mayor_min;
+  return (g && m && typeof m==='object' && parseInt(m[g])>0) ? parseInt(m[g]) : 0;
 }
 
 /* ── Hoja «Tienda y fotos» de un producto ── */
@@ -11615,8 +11649,12 @@ function abrirTiendaProd(idx){
     descripcion: p.pub_descripcion||'',
     dias: p.pub_dias_prod||'',
     fotos: _tdFotosDe(p),
-    fotosIniciales: _tdFotosDe(p).map(f=>f.url)
+    fotosIniciales: _tdFotosDe(p).map(f=>f.url),
+    mayorId: p.mayor_producto_id ? String(p.mayor_producto_id) : '',
+    mayorGrupo: p.mayor_grupo||'',
+    mayorMin: (parseInt(p.mayor_min)>0) ? String(parseInt(p.mayor_min)) : ''
   };
+  if(!_tdCfgCache) _tdCfgLeer().then(c=>{ if(c){ _tdCfgCache=c; if(_tdEdit && _tdProdId===String(p.id)){ _tdLeerCamposProd(); _tdRenderProd(); } } });
   qs('#mtp-title').textContent='Tienda y fotos · '+p.nombre;
   _tdRenderProd();
   openModal('m-tienda-prod');
@@ -11628,6 +11666,10 @@ function _tdLeerCamposProd(){
   if(n) _tdEdit.nombre=n.value.trim();
   if(d) _tdEdit.descripcion=d.value.trim();
   if(t) _tdEdit.dias=t.value.trim();
+  const mi=qs('#mtp-mayor'), mg=qs('#mtp-mgrupo'), mm=qs('#mtp-mmin');
+  if(mi) _tdEdit.mayorId=mi.value;
+  if(mg) _tdEdit.mayorGrupo=mg.value.trim();
+  if(mm) _tdEdit.mayorMin=mm.value.trim();
 }
 function _tdRenderProd(){
   const p=_tdProdActual(); const body=qs('#mtp-body'); if(!p||!body||!_tdEdit) return;
@@ -11644,8 +11686,33 @@ function _tdRenderProd(){
     <div class="fg"><label for="mtp-nombre">Nombre en la tienda</label><input type="text" id="mtp-nombre" maxlength="80" placeholder="${esc(_tdNombreAuto(p))}" value="${esc(e.nombre)}"/>
       <div class="td-row-s" style="margin-top:4px">Si lo dejas vacío se usa el nombre del catálogo sin «D», «M», «detal» o «mayor» al final.</div></div>
     <div class="fg"><label for="mtp-desc">Descripción corta</label><textarea id="mtp-desc" rows="3" maxlength="300" placeholder="Ej.: Franela de microdurazno, sublimada a todo color.">${esc(e.descripcion)}</textarea></div>
-    <div class="fg"><label for="mtp-dias">Tiempo de producción</label><input type="text" id="mtp-dias" maxlength="40" placeholder="${esc(tiempoAuto)} (por defecto)" value="${esc(e.dias)}"/></div>`;
+    <div class="fg"><label for="mtp-dias">Tiempo de producción</label><input type="text" id="mtp-dias" maxlength="40" placeholder="${esc(tiempoAuto)} (por defecto)" value="${esc(e.dias)}"/></div>
+    ${_tdMayorHtml(p)}`;
   _tdRenderFotos();
+}
+function _tdMayorHtml(p){
+  const e=_tdEdit; if(!e) return '';
+  if((p.tipo_venta||'detal')==='mayor') return '';
+  const {mismos, otros}=_tdCandidatosMayor(p);
+  const opt=x=>`<option value="${esc(String(x.id))}" ${String(x.id)===e.mayorId?'selected':''}>${esc(x.nombre)} · $${String((parseFloat(x.precio_venta)||0).toFixed(2)).replace('.',',')}</option>`;
+  const actualFuera = e.mayorId && !mismos.concat(otros).some(x=>String(x.id)===e.mayorId);
+  const actual = actualFuera ? loadCat().find(x=>String(x.id)===e.mayorId) : null;
+  const grupos=Object.keys((_tdCfgCache&&_tdCfgCache.tienda_mayor_min)||{});
+  const minG=_tdMinGrupo(e.mayorGrupo);
+  return `<div class="fg" style="margin-top:6px"><label for="mtp-mayor">Precio al mayor en la tienda</label>
+      <select id="mtp-mayor" onchange="_tdLeerCamposProd();if(this.value&&!_tdEdit.mayorGrupo){_tdEdit.mayorGrupo=_tdGrupoSugerido(_tdProdActual())};_tdRenderProd()">
+        <option value="">Sin precio al mayor</option>
+        ${actual?opt(actual):''}
+        ${mismos.length?`<optgroup label="Mismo producto">${mismos.map(opt).join('')}</optgroup>`:''}
+        ${otros.length?`<optgroup label="Otros productos al mayor">${otros.map(opt).join('')}</optgroup>`:''}
+      </select>
+      <div class="td-row-s" style="margin-top:4px">El precio al mayor es el del producto que elijas (su versión «M»). Ese producto no sale suelto en la tienda.</div></div>
+    ${e.mayorId?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div class="fg"><label for="mtp-mgrupo">Grupo</label><input type="text" id="mtp-mgrupo" list="mtp-mgrupos" maxlength="40" placeholder="Ej.: Pijamas" value="${esc(e.mayorGrupo)}" oninput="_tdLeerCamposProd()" onchange="_tdLeerCamposProd();_tdRenderProd()"/>
+        <datalist id="mtp-mgrupos">${grupos.map(g=>`<option value="${esc(g)}">`).join('')}</datalist></div>
+      <div class="fg"><label for="mtp-mmin">Mínimo de unidades</label><input type="text" inputmode="numeric" id="mtp-mmin" maxlength="4" placeholder="${minG?esc('del grupo: '+minG):'Ej.: 4'}" value="${esc(e.mayorMin)}"/></div>
+    </div>
+    <div class="td-row-s" style="margin-top:-4px">Se suman todas las tallas, colores y modelos del mismo grupo (ej. 2 pijamas de un modelo y 2 de otro son 4). ${e.mayorGrupo?(minG?`El grupo «${esc(e.mayorGrupo)}» tiene mínimo ${minG}.`:`El grupo «${esc(e.mayorGrupo)}» aún no tiene mínimo: ponlo aquí o en Tienda online.`):'Sin grupo, solo cuenta este producto y necesita su propio mínimo.'}</div>`:''}`;
 }
 function _tdOpcionesVariante(p){
   const out=[];
@@ -11735,6 +11802,9 @@ function _tdGuardarProd(){
   p.pub_descripcion=e.descripcion||'';
   p.pub_dias_prod=e.dias||'';
   p.fotos=fotos;
+  p.mayor_producto_id = e.mayorId ? Number(e.mayorId) : null;
+  p.mayor_grupo = e.mayorId ? (e.mayorGrupo||'') : '';
+  p.mayor_min = (e.mayorId && parseInt(e.mayorMin)>0) ? parseInt(e.mayorMin) : null;
   const coverAntes=p.foto_url||'';
   if(fotos.length){ if(p.foto_url!==fotos[0].url){ p.foto_url=fotos[0].url; p.foto=''; } }
   else if(_tdEsUrl(coverAntes) && e.fotosIniciales.includes(coverAntes)){ p.foto_url=''; p.foto=''; }
@@ -11749,6 +11819,7 @@ function _tdGuardarProd(){
   _tdEdit=null;
   renderCatalogo();
   const motivo=_tdMotivoOculto(p);
+  if(p.mayor_producto_id && !(p.mayor_min>0) && !_tdMinGrupo(p.mayor_grupo)) setTimeout(()=>toast('El precio al mayor no se usará hasta que el producto o su grupo tengan un mínimo de unidades','warn',5000),2700);
   toast(p.publicado ? (motivo ? 'Guardado. No se verá en la tienda: '+motivo.toLowerCase() : 'Guardado · publicado en la tienda') : 'Guardado · no publicado', motivo?'warn':'ok', motivo?4500:2600);
 }
 function _tdCancelarProd(){
@@ -11845,8 +11916,66 @@ async function abrirTiendaOnline(){
       <div class="td-row-s" style="margin-top:4px">Cada producto puede tener su propio tiempo en «Tienda y fotos».</div></div>
     <div class="fg"><label>Pagos en divisas (precio base)</label>
       <div style="display:flex;flex-wrap:wrap;gap:12px">${mets.map(([k,t])=>`<label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" class="mto-div" value="${k}" ${divisas.includes(k)?'checked':''}/> ${t}${activos.includes(k)?'':' <span class="muted" style="font-size:11px">(inactivo en Configuración)</span>'}</label>`).join('')}</div>
-      <div class="td-row-s" style="margin-top:4px">En la tienda solo aparecen los que también estén activos en Configuración → Métodos de pago.</div></div>`;
+      <div class="td-row-s" style="margin-top:4px">En la tienda solo aparecen los que también estén activos en Configuración → Métodos de pago.</div></div>
+    <div class="fg"><label>Precio al mayor · mínimo de unidades por grupo</label>
+      <div id="mto-grupos"></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+        <button type="button" class="btn btn-sm" onclick="_tdGrupoAgregar()">＋ Agregar grupo</button>
+        <button type="button" class="btn btn-sm" onclick="_tdVincularMayorAuto()">Vincular detal ↔ mayor</button>
+      </div>
+      <div class="td-row-s" style="margin-top:4px">En la tienda se suman todas las tallas, colores y modelos de un mismo grupo; al llegar al mínimo, el carrito usa el precio al mayor. «Vincular detal ↔ mayor» busca para cada producto su versión «M» o «Mayor» con el mismo nombre y te muestra la lista antes de cambiar nada.</div></div>`;
+  _tdGrupos = Object.entries((cfg.tienda_mayor_min && typeof cfg.tienda_mayor_min==='object') ? cfg.tienda_mayor_min : {Pijamas:4, Tazas:10}).map(([g,n])=>({g, n:String(n)}));
+  _tdRenderGrupos();
   _tdRenderQR();
+}
+let _tdGrupos=[];
+function _tdLeerGrupos(){
+  document.querySelectorAll('#mto-grupos .mto-grow').forEach((row,i)=>{
+    if(!_tdGrupos[i]) return;
+    _tdGrupos[i].g=(row.querySelector('.mto-g')?.value||'').trim();
+    _tdGrupos[i].n=(row.querySelector('.mto-n')?.value||'').trim();
+  });
+}
+function _tdRenderGrupos(){
+  const box=qs('#mto-grupos'); if(!box) return;
+  const cat=loadCat();
+  box.innerHTML=_tdGrupos.map((x,i)=>{
+    const usados=cat.filter(p=>p.mayor_producto_id && String(p.mayor_grupo||'').trim()===x.g && x.g).length;
+    return `<div class="mto-grow" style="display:grid;grid-template-columns:1fr 90px 36px;gap:6px;align-items:center;margin-bottom:6px">
+      <input type="text" class="mto-g" maxlength="40" placeholder="Nombre del grupo" value="${esc(x.g)}"/>
+      <input type="text" class="mto-n" inputmode="numeric" maxlength="4" placeholder="Mín." value="${esc(x.n)}" aria-label="Mínimo de unidades"/>
+      <button type="button" class="btn btn-sm" onclick="_tdGrupoQuitar(${i})" aria-label="Quitar grupo" title="${usados} producto${usados===1?'':'s'} en este grupo">✕</button>
+    </div>`;
+  }).join('') || '<div class="td-row-s">Aún no hay grupos.</div>';
+}
+function _tdGrupoAgregar(){ _tdLeerGrupos(); _tdGrupos.push({g:'',n:''}); _tdRenderGrupos(); }
+function _tdGrupoQuitar(i){ _tdLeerGrupos(); _tdGrupos.splice(i,1); _tdRenderGrupos(); }
+/* Vincula cada producto al detal con su versión al mayor (mismo nombre con M / Mayor). Muestra la lista y pide confirmación. */
+function _tdVincularMayorAuto(){
+  const cat=loadCat();
+  const esM=x=>(x.tipo_venta||'detal')==='mayor' || _tdEsNombreMayor(x.nombre);
+  const props=[]; const dudosos=[];
+  cat.forEach(p=>{
+    if(p.estado==='inactivo' || esM(p) || p.mayor_producto_id) return;
+    const st=_tdStem(p.nombre);
+    const cands=cat.filter(x=>String(x.id)!==String(p.id) && x.estado!=='inactivo' && esM(x) && _tdStem(x.nombre)===st);
+    if(cands.length===1) props.push({p, m:cands[0], g:(p.mayor_grupo||_tdGrupoSugerido(p))});
+    else if(cands.length>1) dudosos.push(p.nombre);
+  });
+  if(!props.length){ toast(dudosos.length?`No se vinculó nada: ${dudosos.length} producto(s) tienen más de una versión al mayor posible. Elígela en «Tienda y fotos».`:'No hay productos nuevos para vincular','warn',5000); return; }
+  const lista=props.slice(0,25).map(x=>`• ${x.p.nombre}  →  ${x.m.nombre}${x.g?'  ['+x.g+']':''}`).join('\n');
+  const extra=props.length>25?`\n… y ${props.length-25} más`:'';
+  const dud=dudosos.length?`\n\nSin vincular (más de una opción): ${dudosos.slice(0,6).join(', ')}${dudosos.length>6?'…':''}`:'';
+  if(!confirm(`Se vincularán ${props.length} productos con su versión al mayor:\n\n${lista}${extra}${dud}\n\nLos que no tienen grupo quedan sin precio al mayor en la tienda hasta que les pongas uno. No se cambian precios ni nombres. ¿Continuar?`)) return;
+  props.forEach(x=>{
+    const p=cat.find(c=>String(c.id)===String(x.p.id)); if(!p) return;
+    p.mayor_producto_id=Number(x.m.id);
+    if(!p.mayor_grupo && x.g) p.mayor_grupo=x.g;
+    if(p.mayor_min===undefined) p.mayor_min=null;
+    syncProductoAhora(p);
+  });
+  saveCat(cat); renderCatalogo(); _tdLeerGrupos(); _tdRenderGrupos();
+  toast(`${props.length} producto${props.length===1?'':'s'} vinculado${props.length===1?'':'s'} con su precio al mayor`,'ok',4000);
 }
 function _tdRenderQR(){
   const box=qs('#mto-qr'); if(!box) return;
@@ -11878,10 +12007,20 @@ async function _tdGuardarTienda(){
     { clave:'tienda_tiempos',     valor: JSON.stringify({ textil:(qs('#mto-t-textil')?.value||'').trim(), otros:(qs('#mto-t-otros')?.value||'').trim() }) },
     { clave:'tienda_metodos_divisas', valor: JSON.stringify(divisas) },
   ];
+  _tdLeerGrupos();
+  const mins={};
+  for(const x of _tdGrupos){
+    if(!x.g) continue;
+    const n=parseInt(x.n);
+    if(!(n>0)){ toast(`Ponle un mínimo de unidades al grupo «${x.g}»`,'err'); return; }
+    mins[x.g]=n;
+  }
+  filas.push({ clave:'tienda_mayor_min', valor: JSON.stringify(mins) });
   const btn=qs('#mto-guardar'); if(btn) btn.disabled=true;
   try{
     const {error}=await SUPA.from('config').upsert(filas,{onConflict:'clave'});
     if(error) throw error;
+    if(_tdCfgCache) _tdCfgCache.tienda_mayor_min=mins;
     toast('Tienda online guardada','ok');
     closeModal('m-tienda');
   }catch(e){ toast('No se pudo guardar: '+(e.message||e),'err'); }
@@ -28876,7 +29015,7 @@ window.addEventListener('popstate',e=>{
   const btnCheck = document.getElementById('btn_pwa_check_updates');
   const btnApply = document.getElementById('btn_pwa_apply_update');
   const statusEl = document.getElementById('pwa_update_status');
-  const APP_VERSION = 'v16_65';
+  const APP_VERSION = 'v16_66';
 
   function setStatus(t){ if(statusEl) statusEl.textContent = t; }
   function hasSW(){ return ('serviceWorker' in navigator); }
