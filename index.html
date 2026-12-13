@@ -279,6 +279,7 @@ function aplicarCambioRealtime(tabla, tipo, registro){
   // Capturar el estado previo ANTES del merge — se usa después para detectar si el
   // cambio entrante realmente difiere de lo que ya teníamos (ver aviso en vivo más abajo).
   const _previoPedido = (tabla === 'pedidos') ? local.find(x => String(x.id) === String(registro.id)) : null;
+  const _previoCot = (tabla === 'cotizaciones') ? local.find(x => String(x.id) === String(registro.id)) : null;   // v16.67
 
   if(tipo === 'INSERT' || tipo === 'UPDATE'){
     // Si el registro está en la lista negra de borrados → ignorar, no restaurar
@@ -331,6 +332,7 @@ function aplicarCambioRealtime(tabla, tipo, registro){
   };
   if(t.render && renders[t.render]) renders[t.render]();
   if(typeof updateBadges==='function') updateBadges();
+  if(tabla === 'cotizaciones' && tipo !== 'DELETE' && typeof _cotWebAvisoRealtime === 'function') _cotWebAvisoRealtime(tipo, registro, _previoCot);   // v16.67
 
   // Aviso en vivo: si el pedido recién actualizado por Realtime es el que el usuario
   // tiene abierto ahora mismo en el detalle, avisar y refrescar. Se compara la huella
@@ -1351,6 +1353,10 @@ function mapearParaSupa(tabla, d){
     notas:        d.notas || '',
     fecha_creado: d.fecha_creado || new Date().toISOString(),
     expires_at:   d.expires_at || new Date(Date.now() + 7*24*60*60*1000).toISOString(),
+    // v16.67: cotizaciones de la tienda online (origen 'web'); solo se envían si la cotización los trae
+    ...(d.origen ? { origen: d.origen } : {}),
+    ...(d.codigo ? { codigo: d.codigo } : {}),
+    ...(d.web && typeof d.web === 'object' ? { web: d.web } : {}),
   };
 
   if(tabla === 'cuentas_pagar') return {
@@ -4483,6 +4489,24 @@ body.dark .kpi-ico>svg{background:rgba(255,255,255,.08);color:#e5e7eb}
 .td-kpi{background:var(--fill);border-radius:12px;padding:10px;text-align:center}
 .td-kpi b{display:block;font-size:20px}
 .td-kpi span{font-size:11px;color:var(--muted)}
+/* ══ v16.67: Pedidos de la tienda (cotizaciones web) ══ */
+.td-row-btn{width:100%;border:0;text-align:left;color:var(--ink);cursor:pointer;font:inherit}
+.td-row-go{font-size:13px;font-weight:700;color:var(--brand-ink);flex-shrink:0}
+.cot-web-chip{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;vertical-align:middle;background:#CDEFE0;color:#0F4A33;white-space:nowrap}
+.cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
+body.dark .cot-web-chip{background:#1f4a3a;color:#cdf3e2}
+body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
+.cot-web-info{margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--fill);font-size:11.5px;line-height:1.45;color:var(--ink)}
+.cot-web-info b{font-weight:650}
+.cot-fil{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.cot-fil button{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--ink);font-size:12.5px;font-weight:600;cursor:pointer;touch-action:manipulation}
+.cot-fil button span{color:var(--muted);font-weight:600;margin-left:2px}
+.cot-fil button.on{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.cot-fil button.on span{color:inherit;opacity:.85}
+#pos-tab-cot{position:relative}
+.cotweb-tab{position:absolute;top:-7px;right:-4px;box-shadow:0 0 0 2px var(--bg);display:inline-block;min-width:18px;height:18px;line-height:18px;padding:0 5px;border-radius:999px;background:var(--brand);color:var(--on-brand);font-size:10.5px;font-weight:700;text-align:center;vertical-align:middle}
+.cotweb-tab[hidden]{display:none}
+.nav-item .badge.cotweb-nav{background:var(--brand);color:var(--on-brand);margin-right:4px}
 </style>
 <style id="gm-print-css">
 /* ═══ v16.60 · Hoja de pedido, hoja para proveedor y etiqueta con QR ═══ */
@@ -5275,6 +5299,7 @@ body.dark .kpi-ico>svg{background:rgba(255,255,255,.08);color:#e5e7eb}
     </a>
     <a class="nav-item" data-v="ventas" onclick="nav('ventas',this)">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg><span class="lbl">Ventas</span>
+      <span class="badge cotweb-nav" id="badge-cotweb" title="Pedidos nuevos de la tienda online" style="display:none">0</span>
       <span class="badge" id="badge-ven">0</span>
     </a>
     <a class="nav-item" data-v="caja" onclick="nav('caja',this)">
@@ -6310,6 +6335,7 @@ body.dark .kpi-ico>svg{background:rgba(255,255,255,.08);color:#e5e7eb}
           <button class="pos-tab-btn" id="pos-tab-cot" onclick="posSwitchTab('cot')">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;margin-right:5px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
             Cotizaciones
+            <span class="cotweb-tab" id="cot-tab-web" hidden></span>
           </button>
         </div>
 
@@ -6643,8 +6669,9 @@ body.dark .kpi-ico>svg{background:rgba(255,255,255,.08);color:#e5e7eb}
         <!-- ══ PANEL COTIZACIONES GUARDADAS ══ -->
         <div id="pos-panel-cot" style="display:none">
           <div class="search-bar" style="margin-bottom:12px">
-            <input type="text" id="cot_q" placeholder="Buscar por nombre o teléfono del cliente…" oninput="renderCotizaciones()"/>
+            <input type="text" id="cot_q" placeholder="Buscar por nombre, teléfono o código (W-0001)…" oninput="renderCotizaciones()"/>
           </div>
+          <div class="cot-fil" id="cot-fil" role="group" aria-label="Origen de la cotización"></div>
           <div id="cot-container"></div>
         </div><!-- /pos-panel-cot -->
 
@@ -9644,7 +9671,8 @@ async function _limpiarFotosBase64Manual(){
 }
 
 function _gmChangelogRaw(){
-  return 'v16.66: NUEVO (Tienda online, fase 2 · carrito y precio al mayor) (1) Precio al mayor en la tienda: en «Tienda y fotos» de cada producto eliges su versión al mayor (el producto «M» o «Mayor»), su grupo (ej. Pijamas, Tazas) y, si quieres, un mínimo propio. El producto M vinculado ya no sale suelto en la tienda. (2) En «Tienda online» hay una lista de grupos con su mínimo (Pijamas 4 y Tazas 10 para empezar) y el botón «Vincular detal ↔ mayor», que busca para cada producto su versión M con el mismo nombre, te muestra la lista y solo cambia algo si confirmas. Las pijamas se agrupan solas en «Pijamas» (menos las de mascota) y las tazas en «Tazas». No cambia precios ni nombres. (3) La tienda tiene carrito: el cliente agrega varios productos con sus variantes, elige entrega (retiro, delivery o envío nacional) y cómo va a pagar (bolívares o cada pago en divisas activo), y envía todo en un solo mensaje de WhatsApp con el detalle, el total, el abono del 50% (o pago completo si es envío) y el resto a la tasa BCV del día del pago. (4) El precio al mayor se aplica solo en el carrito al llegar al mínimo, sumando tallas, colores y modelos del mismo grupo; antes de llegar, el cliente ve cuánto le falta y cuánto ahorraría. Supabase: columnas mayor_producto_id, mayor_grupo y mayor_min en productos, clave tienda_mayor_min en config y tienda_catalogo() entrega el precio al mayor (sin costos). \n'+
+  return 'v16.67: NUEVO (Tienda online, fase 3 · pedidos web en GestioMada) (1) Cuando un cliente toca «Enviar pedido por WhatsApp» en la tienda, el pedido se guarda solo en Ventas → Cotizaciones con la etiqueta «Web» y un código (W-0001, W-0002…). El mismo código va en el mensaje de WhatsApp, así sabes cuál es. (2) Los precios los calcula Supabase con tu catálogo (incluido el precio al mayor por grupo); la tienda no decide ningún precio. Si el cliente tenía precios viejos en pantalla, la tienda los actualiza y le pide revisar antes de enviar. (3) Cada cotización web muestra la entrega (retiro, delivery o envío nacional), cómo va a pagar (bolívares o divisas) y si se aplicó el precio al mayor. Los productos al mayor ya vienen con el producto «M». (4) Aviso: cuando llega un pedido de la tienda sale un mensaje en pantalla y un número en «Ventas» del menú y en la pestaña Cotizaciones. Se marcan como vistos al abrir la pestaña (cada equipo lleva su cuenta). En Cotizaciones hay filtros «Todas», «Tienda online» y «Hechas aquí», y el buscador encuentra el código. (5) «Convertir en pedido» abre el pedido ya lleno, con canal Online, la nota con el código, la entrega y el pago, y la casilla Envío marcada si el cliente eligió envío nacional. Al guardar el pedido, la cotización se borra como siempre. Tú eliges el cliente y registras el abono. (6) Si el cliente vuelve a enviar el mismo carrito con cambios, se actualiza la misma cotización (mismo código) y te avisa. (7) En «Tienda online» hay un acceso a los pedidos de la tienda. Protección: límite de envíos por conexión y por hora, y un campo oculto contra robots. Supabase: columnas nuevas en cotizaciones (origen, codigo, web) y función tienda_crear_cotizacion(). Las cotizaciones hechas en GestioMada no cambian. \n'+
+  'v16.66: NUEVO (Tienda online, fase 2 · carrito y precio al mayor) (1) Precio al mayor en la tienda: en «Tienda y fotos» de cada producto eliges su versión al mayor (el producto «M» o «Mayor»), su grupo (ej. Pijamas, Tazas) y, si quieres, un mínimo propio. El producto M vinculado ya no sale suelto en la tienda. (2) En «Tienda online» hay una lista de grupos con su mínimo (Pijamas 4 y Tazas 10 para empezar) y el botón «Vincular detal ↔ mayor», que busca para cada producto su versión M con el mismo nombre, te muestra la lista y solo cambia algo si confirmas. Las pijamas se agrupan solas en «Pijamas» (menos las de mascota) y las tazas en «Tazas». No cambia precios ni nombres. (3) La tienda tiene carrito: el cliente agrega varios productos con sus variantes, elige entrega (retiro, delivery o envío nacional) y cómo va a pagar (bolívares o cada pago en divisas activo), y envía todo en un solo mensaje de WhatsApp con el detalle, el total, el abono del 50% (o pago completo si es envío) y el resto a la tasa BCV del día del pago. (4) El precio al mayor se aplica solo en el carrito al llegar al mínimo, sumando tallas, colores y modelos del mismo grupo; antes de llegar, el cliente ve cuánto le falta y cuánto ahorraría. Supabase: columnas mayor_producto_id, mayor_grupo y mayor_min en productos, clave tienda_mayor_min en config y tienda_catalogo() entrega el precio al mayor (sin costos). \n'+
   'v16.65: CAMBIO (Tasas) La tasa BCV ahora queda fija todo el día, igual que en Divisas BCV. (1) La primera consulta del día (hora de Venezuela) fija la tasa BCV de hoy y no cambia hasta las 12:00 am, aunque el BCV publique en la tarde la del día siguiente. Antes, la actualización de cada hora la cambiaba apenas el BCV la publicaba. (2) Fuentes: la web del BCV (por la función propia divisas-bcv-api, que trae la «fecha valor»), DolarAPI y DolarVZLA. Nunca se toma una tasa cuya fecha valor sea de mañana. (3) Cuando el BCV ya publicó la del día siguiente, aparece un aviso y en Configuración → Tasas se ve «Tasa del lun 14/12 (ya publicada por el BCV) · se usará desde las 12:00 am»; al pasar la medianoche se aplica sola, aunque no haya internet en ese momento. (4) Si la consulta del día llega tarde (ya publicada la de mañana), se mantiene la última tasa vigente. Si la web del BCV confirma con fecha de hoy un valor distinto al fijado, se corrige sola. (5) Con la app abierta y visible, al pasar la medianoche busca la tasa del día nuevo (revisa cada 5 minutos, sin gastar batería con la pantalla apagada). (6) En modo manual, si cambias la tasa BCV en Configuración queda como la tasa de hoy. (7) Todos los dispositivos y la tienda online usan la misma tasa del día (se guarda en Supabase con su fecha y la de mañana). Importante: un equipo con una versión anterior abierta todavía puede cambiar la tasa en la tarde hasta que se actualice. \n'+
   'v16.64: NUEVO (Catálogo · Tienda online, fase 1) (1) Cada producto puede salir en la tienda online pública: en «Ver producto» hay un botón nuevo «Tienda y fotos» con «Publicar en la tienda», «Destacado», nombre y descripción para la tienda y tiempo de producción. Todos los productos empiezan sin publicar; solo se ven los activos, al detal y con precio. (2) Varias fotos por producto: hasta 8, se suben varias a la vez (galería o cámara), se ordenan con ◀ ▶, la estrella elige la portada y ✕ la quita. Cada foto puede asignarse a un color o estampado. La portada es la misma foto de siempre, así que ventas, pedidos, cotizaciones e impresiones no cambian. (3) En el catálogo, las tarjetas publicadas llevan la etiqueta «En tienda»; en Filtros hay un filtro «Tienda» y en Selección múltiple los botones «Publicar en tienda» y «Ocultar de tienda». (4) Botón «Tienda online» (en Filtros y acciones del catálogo): abrir o cerrar la tienda, dirección, QR para imprimir, WhatsApp que recibe los mensajes (0412-6013079), mensaje de bienvenida, tiempos de producción por defecto (textiles 6 a 7 días, lo demás unos 4 días) y qué pagos cuentan como divisas. (5) Las tasas que se suben a Supabase ahora llevan la fecha (hora de Venezuela) para que la tienda sepa si la tasa BCV es la de hoy. Supabase: columnas nuevas en productos (publicado, pub_nombre, pub_descripcion, pub_destacado, pub_dias_prod, fotos) y función pública tienda_catalogo(), que nunca entrega costos, márgenes, recetas ni notas. No cambia ningún cálculo, caja, inventario ni pedido. \n'+
   'v16.63: FIX (QR) Al escanear el QR, la app mostraba el pedido unos segundos y luego se recargaba y quedaba en el Dashboard. Causa: al abrir, la app compara su versión con la del service worker; justo después de subir una versión nueva no coinciden (la página ya es la nueva, el service worker todavía no) y la app se recargaba sola. Como cada link de QR abre la app de nuevo, pasaba en cada escaneo hasta que el service worker se ponía al día, y al recargar se perdía el pedido abierto. Ahora: (1) si la página es más nueva que el service worker, solo se actualiza el service worker por detrás, sin recargar; (2) si la app igual se recarga en los 20 segundos siguientes a abrir un pedido desde un QR, vuelve a abrir ese mismo pedido. \n'+
@@ -10057,6 +10085,7 @@ function updateBadges(){
   if(typeof updateBadgesPed==='function') updateBadgesPed();
   if(typeof updateBadgesVen==='function') updateBadgesVen();
   if(typeof updateBadgesInv==='function') updateBadgesInv();
+  if(typeof updateBadgesCotWeb==='function') updateBadgesCotWeb();   // v16.67
 }
 
 /* ════════════════════════════════════════════
@@ -11897,6 +11926,8 @@ async function abrirTiendaOnline(){
       <div class="td-kpi"><b>${publ.length-visibles}</b><span>publicados sin verse</span></div>
       <div class="td-kpi"><b>${conVarias}</b><span>con varias fotos</span></div>
     </div>
+    ${(()=>{ const nW=loadCot().filter(c=>c.origen==='web').length, nN=_cotWebNuevas().length;
+      return `<button type="button" class="td-row td-row-btn" onclick="cotWebIr()"><div><div class="td-row-t">Pedidos de la tienda</div><div class="td-row-s">${nW?nW+' por atender'+(nN?' · '+nN+' sin ver':''):'Todavía no hay pedidos de la tienda.'} Se guardan en Ventas → Cotizaciones.</div></div><span class="td-row-go" aria-hidden="true">Ver ›</span></button>`; })()}
     <div class="td-row"><div><div class="td-row-t">Tienda abierta</div><div class="td-row-s">Si la cierras, los clientes ven el mensaje de abajo en lugar de los productos.</div></div>
       <label class="gm-toggle-mini"><input type="checkbox" id="mto-activa" ${activa?'checked':''}/><span class="gm-toggle-track"><span class="gm-toggle-thumb"></span></span></label></div>
     <div class="fg"><label for="mto-cerrada">Mensaje con la tienda cerrada</label><input type="text" id="mto-cerrada" maxlength="140" value="${esc(cfg.tienda_cerrada_msg||'')}"/></div>
@@ -15289,7 +15320,7 @@ function posSwitchTab(tab){
   const cotTab = qs('#pos-tab-cot'); if(cotTab) cotTab.classList.toggle('active', tab === 'cot');
   if(tab === 'hist'){ renderVentas(); renderKpisVentas(); }
   if(tab === 'pos'){ posInicializar(); }
-  if(tab === 'cot'){ renderCotizaciones(); }
+  if(tab === 'cot'){ renderCotizaciones(); _cotWebMarcarVistas(); }
 }
 
 function posInicializar(){
@@ -16016,17 +16047,22 @@ function renderCotizaciones(){
   let all = loadCot();
   // Orden: más recientes primero
   all.sort((a,b)=> new Date(b.fecha_creado||0) - new Date(a.fecha_creado||0));
+  _cotRenderFiltroOrigen(all);
+  if(_cotFiltroOrigen === 'web') all = all.filter(c => c.origen === 'web');
+  else if(_cotFiltroOrigen === 'pos') all = all.filter(c => c.origen !== 'web');
   if(q){
     all = all.filter(c =>
       (c.cliente_nom||'').toLowerCase().includes(q) ||
-      (c.cliente_tel||'').toLowerCase().includes(q)
+      (c.cliente_tel||'').toLowerCase().includes(q) ||
+      (c.codigo||'').toLowerCase().includes(q)
     );
   }
+  const _vistasWeb = _cotWebVistas();
   if(!all.length){
     cont.innerHTML = `<div style="text-align:center;padding:40px 20px;color:var(--muted)">
       <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" style="opacity:.3;margin-bottom:8px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-      <p style="font-size:13px;margin:0">${q?'Sin cotizaciones que coincidan':'No hay cotizaciones guardadas'}</p>
-      ${q?'':'<p style="font-size:11px;margin-top:4px">Guarda una desde el panel &quot;Cotizar / WhatsApp&quot;</p>'}
+      <p style="font-size:13px;margin:0">${q?'Sin cotizaciones que coincidan':(_cotFiltroOrigen==='web'?'No hay pedidos de la tienda online por atender':'No hay cotizaciones guardadas')}</p>
+      ${q?'':(_cotFiltroOrigen==='web'?'<p style="font-size:11px;margin-top:4px">Cuando un cliente envíe su pedido desde la tienda, aparecerá aquí.</p>':'<p style="font-size:11px;margin-top:4px">Guarda una desde el panel &quot;Cotizar / WhatsApp&quot;</p>')}
     </div>`;
     return;
   }
@@ -16039,19 +16075,26 @@ function renderCotizaciones(){
       const _vPart = _vStr ? ' <span style="color:#e07ab0">('+esc(_vStr)+')</span>' : '';
       return it.cant+'× '+esc(it.nombre||'')+_vPart;
     }).join(', ') + ((c.items||[]).length>3?'…':'');
-    const totalStr = c.wa_modo==='bs' && c.total_bs>0
-      ? 'Bs '+fmtBs(c.total_bs)+' · $'+(c.total_cdif||0).toFixed(2).replace('.',',')
-      : '$'+(c.total_cdif||c.total_usd||0).toFixed(2).replace('.',',');
+    const esWeb = c.origen === 'web';
+    const _w = (c.web && typeof c.web === 'object') ? c.web : {};
+    const totalStr = (esWeb && _w.divisas)
+      ? '$'+(c.total_usd||0).toFixed(2).replace('.',',')+' <span style="font-size:10px;font-weight:600;color:var(--muted)">divisas</span>'
+      : (c.wa_modo==='bs' && c.total_bs>0
+        ? 'Bs '+fmtBs(c.total_bs)+' · $'+(c.total_cdif||0).toFixed(2).replace('.',',')
+        : '$'+(c.total_cdif||c.total_usd||0).toFixed(2).replace('.',','));
+    const webHtml = esWeb ? _cotWebInfoHtml(c) : '';
+    const esNueva = esWeb && !_vistasWeb.has(String(c.id));
     const diasColor = dias<=1 ? 'var(--danger)' : (dias<=2 ? '#d97706' : 'var(--muted)');
     return `<div class="card cot-card" style="margin-bottom:10px;padding:12px 14px">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
         <div style="min-width:0;flex:1">
-          <div style="font-weight:700;font-size:14px">${esc(c.cliente_nom || c.cliente_tel || 'Sin identificar')}</div>
+          <div style="font-weight:700;font-size:14px">${esc(c.cliente_nom || c.cliente_tel || (esWeb?'Cliente de la tienda':'Sin identificar'))}${esWeb?`<span class="cot-web-chip" title="Pedido enviado desde la tienda online">Web${c.codigo?' · '+esc(c.codigo):''}</span>`:''}${esNueva?'<span class="cot-web-chip nueva">Nueva</span>':''}</div>
           <div style="font-size:12px;color:var(--muted);margin-top:1px">
             ${c.cliente_tel?esc(c.cliente_tel)+' · ':''}${fecha} · ${nItems} ${nItems===1?'ítem':'ítems'}
           </div>
           <div style="font-size:11px;color:var(--muted);margin-top:4px">${itemsPrev||'—'}</div>
-          ${c.notas?`<div style="font-size:11px;color:var(--muted);margin-top:3px;font-style:italic">📝 ${esc(c.notas)}</div>`:''}
+          ${webHtml}
+          ${(c.notas && !esWeb)?`<div style="font-size:11px;color:var(--muted);margin-top:3px;font-style:italic">📝 ${esc(c.notas)}</div>`:''}
         </div>
         <div style="text-align:right;flex-shrink:0">
           <div class="cot-tot" style="font-weight:700;font-size:14px;color:var(--brand)">${totalStr}</div>
@@ -16062,8 +16105,8 @@ function renderCotizaciones(){
         <button class="btn btn-sm" onclick="cotEditar(${c.id})" style="flex:1;min-width:90px">
           <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;margin-right:3px"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Editar
         </button>
-        <button class="btn btn-sm btn-brand" onclick="cotCrearPedido(${c.id})" style="flex:1;min-width:110px">
-          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;margin-right:3px"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Crear pedido
+        <button class="btn btn-sm btn-brand" onclick="cotCrearPedido(${c.id})" style="${esWeb?'flex:1 1 100%;order:-1;min-height:42px':'flex:1;min-width:110px'}">
+          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;margin-right:3px"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>${esWeb?'Convertir en pedido':'Crear pedido'}
         </button>
         <button class="btn btn-sm" onclick="cotImprimir(${c.id})" aria-label="Imprimir cotización" style="flex-shrink:0" title="Imprimir cotización">
           <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
@@ -16074,6 +16117,81 @@ function renderCotizaciones(){
       </div>
     </div>`;
   }).join('');
+}
+
+/* ══ v16.67: Cotizaciones de la tienda online (origen 'web') ══
+   La tienda las guarda con la función tienda_crear_cotizacion() de Supabase (precios recalculados en el servidor)
+   y llegan por Realtime. «Vistas» se recuerda por dispositivo: al abrir la pestaña Cotizaciones se marcan como vistas. */
+let _cotFiltroOrigen = '';   // '' todas · 'web' tienda online · 'pos' hechas en GestioMada
+const LS_COT_WEB_VISTAS = 'POS.cotWebVistas';
+const _COT_WEB_PAGO = { bs:'Bolívares', efectivo_usd:'Efectivo $', binance:'Binance', zelle:'Zelle' };
+const _COT_WEB_ENT  = { retiro:'Retiro', delivery:'Delivery (costo por confirmar)', envio:'Envío nacional (pago completo antes del despacho)' };
+function _cotWebVistas(){ try{ return new Set((JSON.parse(localStorage.getItem(LS_COT_WEB_VISTAS)||'[]')||[]).map(String)); }catch(e){ return new Set(); } }
+function _cotWebGuardarVistas(set){
+  const vivas = new Set(loadCot().filter(c=>c.origen==='web').map(c=>String(c.id)));
+  try{ localStorage.setItem(LS_COT_WEB_VISTAS, JSON.stringify([...set].filter(id=>vivas.has(id)))); }catch(e){}
+}
+function _cotWebNuevas(){ const v=_cotWebVistas(); return loadCot().filter(c=>c.origen==='web' && !v.has(String(c.id))); }
+function _cotWebMarcarVistas(){
+  const v=_cotWebVistas(); let cambio=false;
+  loadCot().forEach(c=>{ if(c.origen==='web' && !v.has(String(c.id))){ v.add(String(c.id)); cambio=true; } });
+  if(cambio) _cotWebGuardarVistas(v);
+  updateBadgesCotWeb();
+}
+function _cotWebPanelVisible(){
+  const vv=qs('#view-ventas'), pc=qs('#pos-panel-cot');
+  return !!(vv && vv.classList.contains('active') && pc && pc.style.display!=='none' && document.visibilityState==='visible');
+}
+function updateBadgesCotWeb(){
+  const n=_cotWebNuevas().length;
+  const b=qs('#badge-cotweb'); if(b){ b.textContent=n; b.style.display=n>0?'':'none'; }
+  const t=qs('#cot-tab-web'); if(t){ t.textContent=n; t.hidden=!(n>0); }
+}
+function _cotRenderFiltroOrigen(all){
+  const box=qs('#cot-fil'); if(!box) return;
+  const nWeb=all.filter(c=>c.origen==='web').length;
+  if(!nWeb && _cotFiltroOrigen!=='web'){ box.innerHTML=''; box.style.display='none'; if(_cotFiltroOrigen==='pos') _cotFiltroOrigen=''; return; }
+  box.style.display='';
+  const ops=[['','Todas',all.length],['web','Tienda online',nWeb],['pos','Hechas aquí',all.length-nWeb]];
+  box.innerHTML=ops.map(([v,t,n])=>`<button type="button" class="${_cotFiltroOrigen===v?'on':''}" aria-pressed="${_cotFiltroOrigen===v}" onclick="_cotFiltroOrigen='${v}';renderCotizaciones()">${t} <span>${n}</span></button>`).join('');
+}
+// Línea de detalle de una cotización web: entrega, pago y precio al mayor
+function _cotWebInfoHtml(c){
+  const w=(c.web && typeof c.web==='object') ? c.web : {};
+  const pago=_COT_WEB_PAGO[w.pago]||'—';
+  const ent=_COT_WEB_ENT[w.entrega]||'Retiro';
+  const may=(Array.isArray(w.mayor)?w.mayor:[]).map(g=>{
+    const nom=esc(g.grupo||'Producto');
+    return g.aplica ? `${nom}: precio al mayor (${g.unidades} de ${g.minimo})` : `${nom}: ${g.unidades} de ${g.minimo}, sin precio al mayor`;
+  });
+  return `<div class="cot-web-info">
+    <div><b>Entrega:</b> ${esc(ent)} · <b>Pago:</b> ${esc(pago)}${w.divisas?' (precio en divisas)':''}</div>
+    ${may.length?`<div>${may.join(' · ')}</div>`:''}
+    ${w.actualizada?'<div>El cliente volvió a enviar este pedido con cambios.</div>':''}
+  </div>`;
+}
+// Llega por Realtime una cotización de la tienda (nueva o reenviada por el cliente con cambios)
+function _cotWebAvisoRealtime(tipo, registro, previo){
+  if(!registro || registro.origen!=='web') return;
+  const envNuevo=(registro.web && registro.web.enviado)||'';
+  const envPrev=(previo && previo.web && previo.web.enviado)||'';
+  const esNueva = tipo==='INSERT' && !previo;
+  const reenviada = !esNueva && !!envNuevo && envNuevo!==envPrev && !!previo;
+  if(!esNueva && !reenviada) return;
+  if(reenviada){ const v=_cotWebVistas(); v.delete(String(registro.id)); _cotWebGuardarVistas(v); }
+  const quien=registro.cliente_nom || 'Un cliente';
+  const monto=(registro.web && registro.web.divisas) ? '$'+(parseFloat(registro.total_usd)||0).toFixed(2).replace('.',',') : '$'+(parseFloat(registro.total_cdif)||0).toFixed(2).replace('.',',');
+  toast((esNueva?'Nuevo pedido de la tienda ':'Pedido de la tienda actualizado ')+(registro.codigo||'')+': '+quien+' · '+monto,'info');
+  if(_cotWebPanelVisible()){ renderCotizaciones(); updateBadgesCotWeb(); setTimeout(()=>{ if(_cotWebPanelVisible()) _cotWebMarcarVistas(); }, 1500); }
+  else updateBadgesCotWeb();
+}
+// Abre Ventas → Cotizaciones con el filtro «Tienda online»
+function cotWebIr(){
+  try{ closeModal('m-tienda'); }catch(e){}
+  const a=document.querySelector('.nav-item[data-v="ventas"]');
+  nav('ventas', a);
+  _cotFiltroOrigen='web';
+  posSwitchTab('cot');
 }
 
 // ── Imprimir comprobante de cotización ──
@@ -16449,6 +16567,17 @@ function cotCrearPedido(id){
   // Nota de origen
   const notasEl=qs('#mp_notas'); if(notasEl && c.notas) notasEl.value = c.notas;
 
+  // v16.67: pedido que viene de la tienda online → canal Online y casilla Envío si eligió envío nacional
+  const _esWeb = c.origen === 'web';
+  if(_esWeb){
+    const _w = (c.web && typeof c.web==='object') ? c.web : {};
+    const mpCanal=qs('#mp_canal'); if(mpCanal){ mpCanal.value='online'; mpCanal.dispatchEvent(new Event('gmsync')); }
+    if(_w.entrega==='envio'){ const ech=qs('#mp_envio_chk'); if(ech && !ech.checked){ ech.checked=true; ech.dispatchEvent(new Event('change')); } }
+    if(notasEl && c.cliente_nom && !(notasEl.value||'').includes(c.cliente_nom)){
+      notasEl.value = (notasEl.value ? notasEl.value+' · ' : '') + 'Cliente: '+c.cliente_nom;
+    }
+  }
+
   // Guardar referencia a la cotización de origen para eliminarla al guardar el pedido
   _cotOrigenPedido = c.id;
 
@@ -16457,6 +16586,8 @@ function cotCrearPedido(id){
   const sinVariante = _pedItems.filter(it=>it._necesita_variante).length;
   if(sinVariante > 0){
     toast(`Cotización cargada — ${sinVariante} producto(s) textil(es) necesitan talla y color`,'warn');
+  } else if(_esWeb){
+    toast('Pedido de la tienda '+(c.codigo||'')+' cargado — elige el cliente, completa el abono y guarda','info');
   } else {
     toast('Cotización cargada — completa el abono y guarda el pedido','info');
   }
@@ -29015,7 +29146,7 @@ window.addEventListener('popstate',e=>{
   const btnCheck = document.getElementById('btn_pwa_check_updates');
   const btnApply = document.getElementById('btn_pwa_apply_update');
   const statusEl = document.getElementById('pwa_update_status');
-  const APP_VERSION = 'v16_66';
+  const APP_VERSION = 'v16_67';
 
   function setStatus(t){ if(statusEl) statusEl.textContent = t; }
   function hasSW(){ return ('serviceWorker' in navigator); }
