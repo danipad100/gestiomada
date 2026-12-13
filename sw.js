@@ -1,4 +1,4 @@
-const VERSION = 'v16_63';
+const VERSION = 'v16_65';
 const CACHE_NAME = 'gestiomada-' + VERSION;
 
 const URLS_TO_CACHE = [
@@ -67,7 +67,9 @@ self.addEventListener('fetch', event => {
     url.hostname.includes('supabase.co') ||
     url.hostname.includes('dolarapi.com') ||
     url.hostname.includes('criptoya.com') ||
-    url.hostname.includes('ve.dolarapi.com')
+    url.hostname.includes('ve.dolarapi.com') ||
+    url.hostname.includes('divisas-bcv-api.vercel.app') ||
+    url.hostname.includes('dolarvzla.com')
   ) {
     event.respondWith(fetch(request));
     return;

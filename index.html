@@ -1210,6 +1210,13 @@ function mapearParaSupa(tabla, d){
     ...((d.etiq_color||d.etiq_caract||d.caract_sin_inv===true||d.etiq_sync===true) ? { etiq_color: d.etiq_color||'', etiq_caract: d.etiq_caract||'', caract_sin_inv: d.caract_sin_inv===true } : {}),
     notas:           d.notas || '',
     calculo:         d.calculo || null,
+    // v16.64: tienda online. Solo se envían si el producto ya trae esos datos, para no borrar lo que se publicó desde otro dispositivo.
+    ...(d.publicado!==undefined       ? { publicado: d.publicado===true } : {}),
+    ...(d.pub_nombre!==undefined      ? { pub_nombre: String(d.pub_nombre||'') } : {}),
+    ...(d.pub_descripcion!==undefined ? { pub_descripcion: String(d.pub_descripcion||'') } : {}),
+    ...(d.pub_destacado!==undefined   ? { pub_destacado: d.pub_destacado===true } : {}),
+    ...(d.pub_dias_prod!==undefined   ? { pub_dias_prod: String(d.pub_dias_prod||'') } : {}),
+    ...(Array.isArray(d.fotos)        ? { fotos: _tdFotosNormalizar(d) } : {}),
     // foto base64 omitida — se sube a Storage y se guarda en foto_url
   };
 
@@ -4448,6 +4455,30 @@ body.dark .kpi-ico>svg{background:rgba(255,255,255,.08);color:#e5e7eb}
   /* Pedidos: sus íconos de 26px siguen igual */
   #ped-kpis .kpi-ico-pill svg{width:14px;height:14px}
 }
+/* ══ v16.64: Tienda online ══ */
+.td-chip{position:absolute;top:8px;right:8px;z-index:4;background:var(--brand);color:var(--on-brand);font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.12);pointer-events:none}
+.td-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;background:var(--fill);border-radius:12px;margin-bottom:10px}
+.td-row-t{font-size:13px;font-weight:600}
+.td-row-s{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.35}
+.td-fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.td-foto{position:relative;border-radius:12px;overflow:hidden;background:var(--fill);border:1px solid var(--border)}
+.td-foto img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover}
+.td-foto.subiendo img{opacity:.35}
+.td-foto-tag{position:absolute;top:6px;left:6px;background:var(--brand);color:var(--on-brand);font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px}
+.td-foto-acts{display:flex;justify-content:space-between;gap:2px;padding:4px}
+.td-foto-acts button{flex:1;min-width:0;height:30px;border:0;border-radius:8px;background:var(--card);color:var(--ink);font-size:13px;cursor:pointer}
+.td-foto-acts button:disabled{opacity:.3;cursor:default}
+.td-foto select{width:100%;border:0;border-top:1px solid var(--border);border-radius:0;font-size:11px;padding:5px 6px;background:var(--card);color:var(--ink)}
+.td-foto-add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:104px;border:1.5px dashed var(--border);border-radius:12px;background:transparent;color:var(--muted);font-size:12px;cursor:pointer}
+.td-foto-add strong{font-size:24px;line-height:1;color:var(--brand-ink)}
+.td-estado{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:var(--fill);font-size:12px;margin:10px 0}
+.td-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.td-qr{display:flex;justify-content:center;padding:12px;background:#fff;border-radius:12px;border:1px solid var(--border)}
+.td-qr svg{width:180px;height:180px}
+.td-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.td-kpi{background:var(--fill);border-radius:12px;padding:10px;text-align:center}
+.td-kpi b{display:block;font-size:20px}
+.td-kpi span{font-size:11px;color:var(--muted)}
 </style>
 <style id="gm-print-css">
 /* ═══ v16.60 · Hoja de pedido, hoja para proveedor y etiqueta con QR ═══ */
@@ -4963,10 +4994,38 @@ body.dark .kpi-ico>svg{background:rgba(255,255,255,.08);color:#e5e7eb}
     <div id="mvp-body"></div>
     <div class="btn-row" style="margin-top:16px">
       <button class="btn btn-brand" onclick="editarDesdeModal()"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> Editar</button>
+      <button class="btn btn-sm" onclick="closeModal('m-ver-prod');abrirTiendaProd(_catIdx)" title="Publicar en la tienda online y manejar las fotos">Tienda y fotos</button>
       <button class="btn btn-sm" onclick="duplicarProd(_catIdx);closeModal('m-ver-prod')"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Duplicar</button>
       <button class="btn" id="mvp-toggle" onclick="toggleEstado()"></button>
       <button class="btn btn-danger btn-sm" onclick="eliminarDesdeModal()"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg> Eliminar</button>
       <button class="btn btn-sm" onclick="closeModal('m-ver-prod')">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ v16.64 MODAL: Tienda y fotos de un producto ══ -->
+<div class="modal-bg" id="m-tienda-prod" role="dialog" aria-modal="true" aria-labelledby="mtp-title">
+  <div class="modal" tabindex="-1">
+    <button class="modal-close" onclick="_tdCancelarProd()" aria-label="Cerrar">✕</button>
+    <div class="modal-title" id="mtp-title">Tienda y fotos</div>
+    <div id="mtp-body"></div>
+    <input type="file" id="mtp-file" accept="image/*" multiple style="display:none" onchange="_tdAgregarFotos(event)"/>
+    <div class="btn-row" style="margin-top:16px">
+      <button class="btn btn-brand" id="mtp-guardar" onclick="_tdGuardarProd()">Guardar</button>
+      <button class="btn" onclick="_tdCancelarProd()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ v16.64 MODAL: Tienda online (configuración) ══ -->
+<div class="modal-bg" id="m-tienda" role="dialog" aria-modal="true" aria-labelledby="mto-title">
+  <div class="modal" tabindex="-1">
+    <button class="modal-close" onclick="closeModal('m-tienda')" aria-label="Cerrar">✕</button>
+    <div class="modal-title" id="mto-title">Tienda online</div>
+    <div id="mto-body"><p class="muted" style="font-size:13px">Cargando…</p></div>
+    <div class="btn-row" style="margin-top:16px">
+      <button class="btn btn-brand" id="mto-guardar" onclick="_tdGuardarTienda()">Guardar</button>
+      <button class="btn" onclick="closeModal('m-tienda')">Cerrar</button>
     </div>
   </div>
 </div>
@@ -5667,6 +5726,7 @@ body.dark .kpi-ico>svg{background:rgba(255,255,255,.08);color:#e5e7eb}
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
             Selección múltiple
           </button>
+          <button type="button" class="btn btn-sm" onclick="abrirTiendaOnline()" title="Configurar la tienda online: enlace, QR, WhatsApp y tiempos"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0V9z"/><path d="M5 13v7h14v-7"/></svg> Tienda online</button>
           <button class="btn btn-sm" onclick="_catAbrirImportCSV()" title="Importar productos desde un archivo CSV">⬆ Importar CSV</button>
           <input type="file" id="cat_import_csv_file" accept=".csv,text/csv" style="display:none" onchange="_catImportCSVFile(event)"/>
           <button class="btn btn-sm" onclick="_catDescargarPlantillaCSV()" title="Descargar un CSV de ejemplo con las columnas esperadas">Plantilla CSV</button>
@@ -5686,6 +5746,10 @@ body.dark .kpi-ico>svg{background:rgba(255,255,255,.08);color:#e5e7eb}
             <option value="">Detal y Mayor</option>
             <option value="detal">Solo al detal</option><option value="mayor">Solo al mayor</option>
           </select>
+          <select id="cat_ftienda" onchange="renderCatalogo()" title="Filtrar por publicación en la tienda online">
+            <option value="">Tienda: todos</option>
+            <option value="si">En la tienda</option><option value="no">No publicados</option>
+          </select>
             </div>
           </div>
         </div>
@@ -5697,6 +5761,8 @@ body.dark .kpi-ico>svg{background:rgba(255,255,255,.08);color:#e5e7eb}
           <button type="button" class="btn btn-sm" style="background:rgba(255,255,255,.4);color:var(--on-brand);border-color:transparent" onclick="_catLimpiarSeleccion()">Limpiar selección</button>
           <button type="button" class="btn btn-sm" style="background:var(--card);color:var(--ok, #16a34a);font-weight:700;margin-left:auto;border:1px solid var(--border)" onclick="_catCambiarEstadoMasivo('activo')">▶ Activar</button>
           <button type="button" class="btn btn-sm" style="background:var(--card);color:var(--danger, #dc2626);font-weight:700;border:1px solid var(--border)" onclick="_catCambiarEstadoMasivo('inactivo')">⏸ Desactivar</button>
+          <button type="button" class="btn btn-sm" style="background:var(--card);color:var(--brand-ink);font-weight:700;border:1px solid var(--border)" onclick="_catPublicarMasivo(true)">Publicar en tienda</button>
+          <button type="button" class="btn btn-sm" style="background:var(--card);color:var(--ink);font-weight:600;border:1px solid var(--border)" onclick="_catPublicarMasivo(false)">Ocultar de tienda</button>
         </div>
         <div id="cat-container"></div>
       </div>
@@ -7960,7 +8026,7 @@ async function cargarConfigNegocioDesdeNube(){
     // Todos los campos que se sincronizan via tabla config
     const camposSyncables = ['negocio','rif','rif_visible','telefono','instagram','direccion','slogan','nota_recibo','logo_url',
       'dif_bloqueado','dif_congelado','restante_usd_puro','tipos_venta_on','comision_detal','comision_mayor','caja_auto_apertura','capital_inicial','cat_order','gastos_recurrentes','envio_remitente',
-      'tasa_auto','tasa_bcv','tasa_paralela','tasa_paralela_live','criterio_tasa_caja','criterio_tasa_finanzas','imp_on','imp_pct','metodos_activos','metodos_split_binance','categorias','textil_colores_base','textil_caracteristicas','textil_telas','textil_estampados','produccion_historial','produccion_num_sig','textil_tallas','textil_tallas_alias','textil_grupos_custom','moneda','moneda2'];
+      'tasa_auto','tasa_bcv','tasa_bcv_fecha','tasa_bcv_manana','tasa_paralela','tasa_paralela_live','criterio_tasa_caja','criterio_tasa_finanzas','imp_on','imp_pct','metodos_activos','metodos_split_binance','categorias','textil_colores_base','textil_caracteristicas','textil_telas','textil_estampados','produccion_historial','produccion_num_sig','textil_tallas','textil_tallas_alias','textil_grupos_custom','moneda','moneda2'];
     data.forEach(row => {
       if(camposSyncables.includes(row.clave)){
         try {
@@ -8264,6 +8330,7 @@ async function _sincConfigCompletaSupa(){
       { clave:'caja_auto_apertura',valor: JSON.stringify(CFG.caja_auto_apertura!==false) },
       { clave:'capital_inicial',  valor: JSON.stringify(CFG.capital_inicial||0) },
     ];
+    _tasaCamposFecha().forEach(c=>campos.push(c)); // v16.64/v16.65
     await SUPA.from('config').upsert(campos, { onConflict:'clave' });
     console.log('[Config] Configuración completa sincronizada a Supabase');
   } catch(e){ console.warn('[Config] Error sincronizando config completa:', e.message); }
@@ -8284,7 +8351,9 @@ function guardarConfig(){
   CFG.imp_pct  = parseFloat((qs('#cfg_imp_pct')?.value||'16').replace(',','.'))||16;
   const tasaV=parseEU(qs('#cfg_tasa_global')?.value||'0'); CFG.tasa_global=tasaV;
   if(tasaV>0) saveTasa(tasaV);
+  const _bcvAntes=CFG.tasa_bcv;
   CFG.tasa_bcv=parseEU(qs('#cfg_tasa_bcv')?.value||'0');
+  if(CFG.tasa_bcv>0 && Math.abs(CFG.tasa_bcv-(_bcvAntes||0))>0.0001) CFG.tasa_bcv_fecha=_tdHoyVET(); // v16.65: tasa escrita a mano = tasa de hoy
   CFG.tasa_paralela=parseEU(qs('#cfg_tasa_paralela')?.value||'0');
   const _parLiveV=parseEU(qs('#cfg_tasa_paralela_live')?.value||'0'); if(_parLiveV>0) CFG.tasa_paralela_live=_parLiveV;
   CFG.criterio_tasa_caja=qs('#cfg_criterio_tasa_caja')?.value||CFG.criterio_tasa_caja||'paralela_real';
@@ -9571,7 +9640,9 @@ async function _limpiarFotosBase64Manual(){
 }
 
 function _gmChangelogRaw(){
-  return 'v16.63: FIX (QR) Al escanear el QR, la app mostraba el pedido unos segundos y luego se recargaba y quedaba en el Dashboard. Causa: al abrir, la app compara su versión con la del service worker; justo después de subir una versión nueva no coinciden (la página ya es la nueva, el service worker todavía no) y la app se recargaba sola. Como cada link de QR abre la app de nuevo, pasaba en cada escaneo hasta que el service worker se ponía al día, y al recargar se perdía el pedido abierto. Ahora: (1) si la página es más nueva que el service worker, solo se actualiza el service worker por detrás, sin recargar; (2) si la app igual se recarga en los 20 segundos siguientes a abrir un pedido desde un QR, vuelve a abrir ese mismo pedido. \n'+
+  return 'v16.65: CAMBIO (Tasas) La tasa BCV ahora queda fija todo el día, igual que en Divisas BCV. (1) La primera consulta del día (hora de Venezuela) fija la tasa BCV de hoy y no cambia hasta las 12:00 am, aunque el BCV publique en la tarde la del día siguiente. Antes, la actualización de cada hora la cambiaba apenas el BCV la publicaba. (2) Fuentes: la web del BCV (por la función propia divisas-bcv-api, que trae la «fecha valor»), DolarAPI y DolarVZLA. Nunca se toma una tasa cuya fecha valor sea de mañana. (3) Cuando el BCV ya publicó la del día siguiente, aparece un aviso y en Configuración → Tasas se ve «Tasa del lun 14/12 (ya publicada por el BCV) · se usará desde las 12:00 am»; al pasar la medianoche se aplica sola, aunque no haya internet en ese momento. (4) Si la consulta del día llega tarde (ya publicada la de mañana), se mantiene la última tasa vigente. Si la web del BCV confirma con fecha de hoy un valor distinto al fijado, se corrige sola. (5) Con la app abierta y visible, al pasar la medianoche busca la tasa del día nuevo (revisa cada 5 minutos, sin gastar batería con la pantalla apagada). (6) En modo manual, si cambias la tasa BCV en Configuración queda como la tasa de hoy. (7) Todos los dispositivos y la tienda online usan la misma tasa del día (se guarda en Supabase con su fecha y la de mañana). Importante: un equipo con una versión anterior abierta todavía puede cambiar la tasa en la tarde hasta que se actualice. \n'+
+  'v16.64: NUEVO (Catálogo · Tienda online, fase 1) (1) Cada producto puede salir en la tienda online pública: en «Ver producto» hay un botón nuevo «Tienda y fotos» con «Publicar en la tienda», «Destacado», nombre y descripción para la tienda y tiempo de producción. Todos los productos empiezan sin publicar; solo se ven los activos, al detal y con precio. (2) Varias fotos por producto: hasta 8, se suben varias a la vez (galería o cámara), se ordenan con ◀ ▶, la estrella elige la portada y ✕ la quita. Cada foto puede asignarse a un color o estampado. La portada es la misma foto de siempre, así que ventas, pedidos, cotizaciones e impresiones no cambian. (3) En el catálogo, las tarjetas publicadas llevan la etiqueta «En tienda»; en Filtros hay un filtro «Tienda» y en Selección múltiple los botones «Publicar en tienda» y «Ocultar de tienda». (4) Botón «Tienda online» (en Filtros y acciones del catálogo): abrir o cerrar la tienda, dirección, QR para imprimir, WhatsApp que recibe los mensajes (0412-6013079), mensaje de bienvenida, tiempos de producción por defecto (textiles 6 a 7 días, lo demás unos 4 días) y qué pagos cuentan como divisas. (5) Las tasas que se suben a Supabase ahora llevan la fecha (hora de Venezuela) para que la tienda sepa si la tasa BCV es la de hoy. Supabase: columnas nuevas en productos (publicado, pub_nombre, pub_descripcion, pub_destacado, pub_dias_prod, fotos) y función pública tienda_catalogo(), que nunca entrega costos, márgenes, recetas ni notas. No cambia ningún cálculo, caja, inventario ni pedido. \n'+
+  'v16.63: FIX (QR) Al escanear el QR, la app mostraba el pedido unos segundos y luego se recargaba y quedaba en el Dashboard. Causa: al abrir, la app compara su versión con la del service worker; justo después de subir una versión nueva no coinciden (la página ya es la nueva, el service worker todavía no) y la app se recargaba sola. Como cada link de QR abre la app de nuevo, pasaba en cada escaneo hasta que el service worker se ponía al día, y al recargar se perdía el pedido abierto. Ahora: (1) si la página es más nueva que el service worker, solo se actualiza el service worker por detrás, sin recargar; (2) si la app igual se recarga en los 20 segundos siguientes a abrir un pedido desde un QR, vuelve a abrir ese mismo pedido. \n'+
 'v16.62: NUEVO (Pedidos ↔ Envíos) (1) Un pedido es «por envío» al activar la casilla Envío, aunque el monto sea $0 (antes solo contaba si tenía monto). Se guarda en el campo con_envio. (2) En Ver pedido, los pedidos por envío tienen una tarjeta «Envío»: si faltan los datos, el botón «Llenar datos de envío» abre el formulario de Envíos ya vinculado y con el nombre completo, cédula, teléfono y dirección del cliente (solo en los campos vacíos, porque el envío puede ir a otra persona); al guardar, cancelar o tocar «Volver a PED-…» se regresa al mismo pedido (si venías de un KPI, se mantiene «Volver a …»). Si ya hay envío, la tarjeta muestra destinatario (avisa si es distinto al cliente), empresa, estado, dirección y guía, con «Editar» y «Etiqueta». (3) En la lista de Pedidos, los pedidos por envío sin datos muestran «Envío · faltan datos». Los filtros Envío / Sin envío usan la nueva marca. (4) En Envíos, cada envío con pedido vinculado tiene «Ver pedido», con «Volver a Envíos»; dentro del formulario del envío, «Ver pedido vinculado» abre el pedido y «Volver al envío» regresa al formulario sin perder lo escrito. (5) FIX: al editar un envío vinculado a un pedido, el formulario reemplazaba el destinatario guardado por los datos del cliente del pedido; ya no. (6) Configuración → Impresión: remitente de las etiquetas (nombre, cédula y teléfono, por ejemplo del motorizado), compartido entre todos los equipos. \n'+
 'v16.61: MEJORA (Etiqueta de envío) (1) En «A4, 2 por hoja» cada etiqueta ocupa exactamente media hoja, y al imprimir se elige la mitad: «Arriba» (hoja nueva) o «Abajo» (hoja que ya tiene una etiqueta arriba), para reutilizar la otra mitad de la hoja. En Envíos → Imprimir etiquetas también se puede empezar abajo. (2) FRÁGIL siempre se ve grande: una franja a lo ancho de la etiqueta, en letra gruesa, en los tres formatos. \n'+
 'v16.60: NUEVO (Pedidos y Envíos) Hoja de pedido, hoja para proveedor y etiqueta de envío con código QR. (1) El botón «Imprimir» del pedido (y «Imprimir» en el menú ⋮) abre una ventana para elegir: Hoja de pedido (productos con diseño, talla, color y cantidad; fechas; tipo de cliente; modalidad; notas de producción; «Pagado» o «Abonado — saldo pendiente» sin montos; casillas Diseño aprobado / Sublimado / Revisado / Empacado), Hoja para proveedor (sin precios, montos, cliente ni teléfono; se eligen los productos y la fecha requerida; de las notas se quitan las líneas con montos o teléfonos), Etiqueta de envío (remitente, destinatario, empresa, guía, «bulto 1 de N», FRÁGIL y QR; sin montos) o el Comprobante con precios de siempre. (2) El QR lleva solo la dirección de la app con el número y el id del pedido (https://gestiomada.vercel.app/#/pedido/PED-0000/id): al escanearlo con la cámara se abre ese pedido en GestioMada; si no hay sesión, se abre después de entrar; si el pedido no está en el dispositivo, lo busca en la nube y, si no aparece, avisa. El QR se genera dentro de la app (sin librerías externas), así que funciona sin internet. (3) Se imprime en la misma página (sin ventanas emergentes), en PC y en Android, y se puede «Guardar como PDF». Formatos en Configuración → Impresión (por dispositivo): hoja A4, Carta o media hoja; etiqueta A4 con 2 por hoja (por defecto), térmica 10×15 cm o Carta con 4 por hoja. (4) Por lote: en la selección de Pedidos, «Hojas de pedido con QR» y «Etiquetas de envío»; en Envíos, «Imprimir etiquetas» permite marcar varios. La etiqueta de Envíos reemplaza a la de media hoja anterior. (5) Cada impresión queda en el historial del pedido (fecha, hora y usuario) y los envíos con etiqueta impresa muestran «Etiqueta impresa». Se guardan en el dispositivo y, cuando exista la tabla pedidos_impresiones en Supabase, también en la nube. \n'+
@@ -11318,7 +11389,8 @@ function renderCatalogo(){
   const catOrdenado=_applyCatOrder(catRaw);
   const q=(qs('#cat_q')?.value||'').toLowerCase(), fc=qs('#cat_fcat')?.value||'', fe=qs('#cat_fest')?.value||'';
   const ft=(CFG.tipos_venta_on&&qs('#cat_ftipo')?.value)||'';
-  const matchBase=p=>(!q||p.nombre.toLowerCase().includes(q)||(p.sku||'').toLowerCase().includes(q))&&(!fc||p.categoria===fc)&&(!ft||(p.tipo_venta||'detal')===ft);
+  const ftd=qs('#cat_ftienda')?.value||''; // v16.64: filtro «En la tienda»
+  const matchBase=p=>(!q||p.nombre.toLowerCase().includes(q)||(p.sku||'').toLowerCase().includes(q))&&(!fc||p.categoria===fc)&&(!ft||(p.tipo_venta||'detal')===ft)&&(!ftd||(ftd==='si'?p.publicado===true:p.publicado!==true));
   const activos   = fe==='inactivo' ? [] : catOrdenado.filter(p=>p.estado!=='inactivo'&&matchBase(p));
   const inactivos = fe==='activo'   ? [] : catOrdenado.filter(p=>p.estado==='inactivo'&&matchBase(p));
   window._catUltimosFiltrados = [...activos, ...inactivos];
@@ -11337,6 +11409,7 @@ function renderCatalogo(){
     if(_catSeleccionMultiple) card.style.cursor='pointer';
     card.innerHTML=`
       ${_catSeleccionMultiple?`<div style="position:absolute;top:8px;left:8px;z-index:5" onclick="event.stopPropagation();_catToggleSeleccion('${p.id}')"><input type="checkbox" ${seleccionado?'checked':''} style="width:19px;height:19px;cursor:pointer" onclick="event.stopPropagation();_catToggleSeleccion('${p.id}')"/></div>`:''}
+      ${p.publicado===true?`<span class="td-chip" title="Publicado en la tienda online">${(Array.isArray(p.fotos)&&p.fotos.length>1)?p.fotos.length+' fotos · ':''}En tienda</span>`:''}
       <div class="prod-card-img" style="${getFoto(p)?'padding:0;overflow:hidden':''}">${getFoto(p)?`<img src="${getFoto(p)}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit" alt="${esc(p.nombre)}"/>`:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>'}<div class="status-dot ${p.estado==='inactivo'?'off':''}"></div></div>
       <div class="prod-card-body">
         <div class="prod-card-name" title="${esc(p.nombre)}">${esc(p.nombre)}</div>
@@ -11468,6 +11541,7 @@ function verProd(idx){
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       <div class="pill"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" style="display:inline-block;vertical-align:middle;margin-right:3px"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg> ${ventas.length} ventas · ${totalVendido} unidades vendidas</div>
     </div>
+    ${_tdEstadoProdHtml(p)}
     ${p.notas?`<div><label>Notas internas</label><p style="font-size:13px;color:var(--muted);margin-top:2px">${esc(p.notas)}</p></div>`:''}
     ${recetaHtml}
     ${histHtml}
@@ -11475,6 +11549,345 @@ function verProd(idx){
   const btn=qs('#mvp-toggle'); if(btn){ btn.textContent=p.estado==='activo'?'⏸ Desactivar':'▶ Activar'; btn.className='btn '+(p.estado==='activo'?'btn-danger':'btn-ok')+' btn-sm'; }
   openModal('m-ver-prod');
 }
+/* ══════════════════════════════════════════════════════════════
+   v16.64 · TIENDA ONLINE (Fase 1: vitrina)
+   - Cada producto se publica a mano (empieza oculto).
+   - Hasta 8 fotos por producto; la primera es la portada y queda en foto_url,
+     así POS, Pedidos, Cotizaciones e impresiones siguen usando la misma foto.
+   - La tienda pública lee todo por la función tienda_catalogo() de Supabase
+     (nunca ve costos, márgenes, recetas ni notas).
+   ══════════════════════════════════════════════════════════════ */
+const TD_MAX_FOTOS = 8;
+const TD_URL_DEFAULT = 'https://sublimada.vercel.app';
+let _tdProdId = null;
+let _tdEdit = null;      // estado del formulario «Tienda y fotos»
+let _tdSubiendo = 0;     // fotos subiéndose en este momento
+
+function _tdHoyVET(){
+  try{ return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Caracas',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()); }
+  catch(e){ return new Date(Date.now()-4*3600e3).toISOString().slice(0,10); }
+}
+function _tdEsUrl(u){ return !!u && /^https?:\/\//.test(String(u)); }
+/* Lista de fotos que se ve: si el producto aún no tiene galería, su foto actual es la única */
+function _tdFotosDe(p){
+  const arr = Array.isArray(p&&p.fotos) ? p.fotos.filter(f=>f&&_tdEsUrl(f.url)) : [];
+  if(arr.length) return arr.map(f=>({...f}));
+  return _tdEsUrl(p&&p.foto_url) ? [{url:p.foto_url}] : [];
+}
+/* Antes de subir: la portada de la galería siempre es foto_url (si se cambió la foto desde la ficha del producto, manda esa) */
+function _tdFotosNormalizar(p){
+  const arr = (Array.isArray(p.fotos)?p.fotos:[]).filter(f=>f&&_tdEsUrl(f.url)).slice(0,TD_MAX_FOTOS)
+    .map(f=>{ const o={url:String(f.url)}; if(f.color) o.color=String(f.color); if(f.estampado) o.estampado=String(f.estampado); return o; });
+  const cover = _tdEsUrl(p.foto_url) ? String(p.foto_url) : '';
+  if(!arr.length || !cover || arr[0].url===cover) return arr;
+  const i = arr.findIndex(f=>f.url===cover);
+  if(i>0){ const f=arr.splice(i,1)[0]; arr.unshift(f); return arr; }
+  arr[0] = {url:cover};
+  return arr;
+}
+function _tdNombreAuto(p){ return String(p&&p.nombre||'').replace(/\s+(al\s+)?(detal|mayor|D|M)\s*$/i,'').trim(); }
+/* Por qué un producto publicado no se ve en la tienda (vacío = sí se ve) */
+function _tdMotivoOculto(p){
+  if(!p || p.publicado!==true) return '';
+  if(p.estado==='inactivo') return 'Está inactivo';
+  if((p.tipo_venta||'detal')==='mayor') return 'Es un producto al mayor';
+  if(!(parseFloat(p.precio_venta)>0)) return 'No tiene precio';
+  return '';
+}
+function _tdEstadoProdHtml(p){
+  if(!p) return '';
+  const nF=_tdFotosDe(p).length;
+  const motivo=_tdMotivoOculto(p);
+  const pub=p.publicado===true;
+  const color = !pub ? 'var(--muted)' : (motivo ? 'var(--warn, #d97706)' : 'var(--ok, #16a34a)');
+  const txt = !pub ? 'No publicado en la tienda' : (motivo ? 'Publicado, pero no se ve: '+motivo.toLowerCase() : 'Publicado en la tienda'+(p.pub_destacado?' · destacado':''));
+  return `<div class="td-estado"><span class="td-dot" style="background:${color}"></span><strong style="font-weight:600">${esc(txt)}</strong><span style="color:var(--muted)">· ${nF} foto${nF===1?'':'s'}</span></div>`;
+}
+
+/* ── Hoja «Tienda y fotos» de un producto ── */
+function abrirTiendaProd(idx){
+  const cat=loadCat(), p=cat[idx]; if(!p){ toast('Producto no encontrado','err'); return; }
+  _tdProdId=String(p.id);
+  _tdEdit={
+    publicado: p.publicado===true,
+    destacado: p.pub_destacado===true,
+    nombre: p.pub_nombre||'',
+    descripcion: p.pub_descripcion||'',
+    dias: p.pub_dias_prod||'',
+    fotos: _tdFotosDe(p),
+    fotosIniciales: _tdFotosDe(p).map(f=>f.url)
+  };
+  qs('#mtp-title').textContent='Tienda y fotos · '+p.nombre;
+  _tdRenderProd();
+  openModal('m-tienda-prod');
+}
+function _tdProdActual(){ return loadCat().find(x=>String(x.id)===_tdProdId)||null; }
+function _tdLeerCamposProd(){
+  if(!_tdEdit) return;
+  const n=qs('#mtp-nombre'), d=qs('#mtp-desc'), t=qs('#mtp-dias');
+  if(n) _tdEdit.nombre=n.value.trim();
+  if(d) _tdEdit.descripcion=d.value.trim();
+  if(t) _tdEdit.dias=t.value.trim();
+}
+function _tdRenderProd(){
+  const p=_tdProdActual(); const body=qs('#mtp-body'); if(!p||!body||!_tdEdit) return;
+  const e=_tdEdit;
+  const tiempoAuto = p.es_textil ? 'de 6 a 7 días' : 'unos 4 días';
+  const motivo = e.publicado ? _tdMotivoOculto({...p, publicado:true}) : '';
+  const tog=(id,on,fn)=>`<label class="gm-toggle-mini"><input type="checkbox" id="${id}" ${on?'checked':''} onchange="${fn}"/><span class="gm-toggle-track"><span class="gm-toggle-thumb"></span></span></label>`;
+  body.innerHTML=`
+    <div class="td-row"><div><div class="td-row-t">Publicar en la tienda</div><div class="td-row-s">Los clientes lo ven en la tienda online con su precio con diferencial, en Bs y el precio en divisas.</div></div>${tog('mtp-pub',e.publicado,'_tdEdit.publicado=this.checked;_tdLeerCamposProd();_tdRenderProd()')}</div>
+    ${motivo?`<div class="td-estado" style="background:rgba(217,119,6,.12)"><span class="td-dot" style="background:var(--warn, #d97706)"></span>No se verá en la tienda: ${esc(motivo.toLowerCase())}. Solo salen productos activos, al detal y con precio.</div>`:''}
+    <div class="td-row"><div><div class="td-row-t">Destacado</div><div class="td-row-s">Sale primero en la tienda.</div></div>${tog('mtp-dest',e.destacado,'_tdEdit.destacado=this.checked')}</div>
+    <div class="fg"><label>Fotos (${e.fotos.length} de ${TD_MAX_FOTOS}) · la primera es la portada</label><div class="td-fotos" id="mtp-fotos"></div>
+      <div class="td-row-s" style="margin-top:6px">La portada es la misma foto que se usa en ventas, pedidos y cotizaciones. Las fotos se guardan al momento de subirlas; los cambios de orden se guardan con «Guardar».</div></div>
+    <div class="fg"><label for="mtp-nombre">Nombre en la tienda</label><input type="text" id="mtp-nombre" maxlength="80" placeholder="${esc(_tdNombreAuto(p))}" value="${esc(e.nombre)}"/>
+      <div class="td-row-s" style="margin-top:4px">Si lo dejas vacío se usa el nombre del catálogo sin «D», «M», «detal» o «mayor» al final.</div></div>
+    <div class="fg"><label for="mtp-desc">Descripción corta</label><textarea id="mtp-desc" rows="3" maxlength="300" placeholder="Ej.: Franela de microdurazno, sublimada a todo color.">${esc(e.descripcion)}</textarea></div>
+    <div class="fg"><label for="mtp-dias">Tiempo de producción</label><input type="text" id="mtp-dias" maxlength="40" placeholder="${esc(tiempoAuto)} (por defecto)" value="${esc(e.dias)}"/></div>`;
+  _tdRenderFotos();
+}
+function _tdOpcionesVariante(p){
+  const out=[];
+  const cols=Array.isArray(p.textil_colores)?p.textil_colores:[];
+  if(cols.length>1) cols.forEach(c=>out.push({v:'c:'+c, t:c, g:'Color'}));
+  const est=Array.isArray(p.textil_estampados)?p.textil_estampados:[];
+  est.forEach(s=>out.push({v:'e:'+s, t:s, g:'Estampado'}));
+  return out;
+}
+function _tdRenderFotos(){
+  const wrap=qs('#mtp-fotos'); const p=_tdProdActual(); if(!wrap||!p||!_tdEdit) return;
+  const fotos=_tdEdit.fotos; const opts=_tdOpcionesVariante(p);
+  let html=fotos.map((f,i)=>{
+    const sel = f.color ? 'c:'+f.color : (f.estampado ? 'e:'+f.estampado : '');
+    return `<div class="td-foto${f.subiendo?' subiendo':''}">
+      ${i===0?'<span class="td-foto-tag">Portada</span>':''}
+      <img src="${esc(f.preview||f.url)}" alt="Foto ${i+1}" loading="lazy"/>
+      ${f.subiendo?'<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600">Subiendo…</div>':`
+      <div class="td-foto-acts">
+        <button type="button" onclick="_tdMoverFoto(${i},-1)" ${i===0?'disabled':''} aria-label="Mover a la izquierda">◀</button>
+        <button type="button" onclick="_tdMoverFoto(${i},-${i})" ${i===0?'disabled':''} aria-label="Usar como portada" title="Usar como portada">★</button>
+        <button type="button" onclick="_tdMoverFoto(${i},1)" ${i===fotos.length-1?'disabled':''} aria-label="Mover a la derecha">▶</button>
+        <button type="button" onclick="_tdQuitarFoto(${i})" aria-label="Quitar foto" style="color:var(--danger, #dc2626)">✕</button>
+      </div>
+      ${opts.length?`<select onchange="_tdFotoVariante(${i},this.value)" aria-label="Variante de la foto ${i+1}"><option value="">Todas</option>${['Color','Estampado'].map(g=>{ const og=opts.filter(o=>o.g===g); return og.length?`<optgroup label="${g}">${og.map(o=>`<option value="${esc(o.v)}" ${o.v===sel?'selected':''}>${esc(o.t)}</option>`).join('')}</optgroup>`:''; }).join('')}</select>`:''}`}
+    </div>`;
+  }).join('');
+  if(fotos.length<TD_MAX_FOTOS) html+=`<button type="button" class="td-foto-add" onclick="qs('#mtp-file').click()"><strong>＋</strong>Agregar fotos</button>`;
+  wrap.innerHTML=html;
+  const lbl=wrap.parentElement && wrap.parentElement.querySelector('label');
+  if(lbl) lbl.textContent=`Fotos (${fotos.length} de ${TD_MAX_FOTOS}) · la primera es la portada`;
+}
+function _tdMoverFoto(i,d){
+  if(!_tdEdit) return; const a=_tdEdit.fotos; const j=i+d;
+  if(j<0||j>=a.length||i===j) return;
+  const f=a.splice(i,1)[0]; a.splice(j,0,f); _tdRenderFotos();
+}
+function _tdQuitarFoto(i){ if(!_tdEdit) return; _tdEdit.fotos.splice(i,1); _tdRenderFotos(); }
+function _tdFotoVariante(i,v){
+  if(!_tdEdit||!_tdEdit.fotos[i]) return; const f=_tdEdit.fotos[i];
+  delete f.color; delete f.estampado;
+  if(v.startsWith('c:')) f.color=v.slice(2); else if(v.startsWith('e:')) f.estampado=v.slice(2);
+}
+async function _tdAgregarFotos(ev){
+  const input=ev&&ev.target; const files=input&&input.files?Array.from(input.files):[];
+  if(input) input.value='';
+  if(!files.length||!_tdEdit) return;
+  if(!window._supaConectado){ toast('Necesitas conexión a internet para subir fotos','err'); return; }
+  const libres=TD_MAX_FOTOS-_tdEdit.fotos.length;
+  if(libres<=0){ toast(`Máximo ${TD_MAX_FOTOS} fotos por producto`,'warn'); return; }
+  if(files.length>libres) toast(`Solo se agregan ${libres} (máximo ${TD_MAX_FOTOS} fotos)`,'warn');
+  const prodId=_tdProdId;
+  const lote=files.slice(0,libres).filter(f=>/^image\//.test(f.type||'image/'));
+  const btn=qs('#mtp-guardar');
+  for(let k=0;k<lote.length;k++){
+    if(!_tdEdit || _tdProdId!==prodId) break;
+    let item=null;
+    try{
+      const dataUrl=await comprimirImagen(lote[k],1200,1200,0.8);
+      item={url:'', preview:dataUrl, subiendo:true};
+      _tdEdit.fotos.push(item); _tdSubiendo++; if(btn) btn.disabled=true; _tdRenderFotos();
+      const url=await subirFotoStorage(dataUrl, `${prodId}/${Date.now()}_${k}`);
+      if(!url) throw new Error('sin url');
+      item.url=url; delete item.preview; delete item.subiendo;
+    }catch(e){
+      console.warn('[Tienda] No se pudo subir una foto:', e&&e.message);
+      if(item && _tdEdit){ const i=_tdEdit.fotos.indexOf(item); if(i>=0) _tdEdit.fotos.splice(i,1); }
+      toast('No se pudo subir una foto. Revisa la conexión e intenta de nuevo','err');
+    }finally{
+      if(item){ _tdSubiendo=Math.max(0,_tdSubiendo-1); }
+      if(btn && !_tdSubiendo) btn.disabled=false;
+      if(_tdProdId===prodId) _tdRenderFotos();
+    }
+  }
+}
+function _tdGuardarProd(){
+  if(!_tdEdit) return;
+  if(_tdSubiendo){ toast('Espera a que terminen de subir las fotos','warn'); return; }
+  _tdLeerCamposProd();
+  const cat=loadCat(); const p=cat.find(x=>String(x.id)===_tdProdId);
+  if(!p){ toast('Producto no encontrado','err'); return; }
+  const e=_tdEdit;
+  const fotos=e.fotos.filter(f=>_tdEsUrl(f.url)).slice(0,TD_MAX_FOTOS).map(f=>{ const o={url:f.url}; if(f.color) o.color=f.color; if(f.estampado) o.estampado=f.estampado; return o; });
+  p.publicado=e.publicado===true;
+  p.pub_destacado=e.destacado===true;
+  p.pub_nombre=e.nombre||'';
+  p.pub_descripcion=e.descripcion||'';
+  p.pub_dias_prod=e.dias||'';
+  p.fotos=fotos;
+  const coverAntes=p.foto_url||'';
+  if(fotos.length){ if(p.foto_url!==fotos[0].url){ p.foto_url=fotos[0].url; p.foto=''; } }
+  else if(_tdEsUrl(coverAntes) && e.fotosIniciales.includes(coverAntes)){ p.foto_url=''; p.foto=''; }
+  // Borrar del Storage solo las fotos subidas desde aquí (carpeta del producto) que se quitaron
+  const quedan=new Set(fotos.map(f=>f.url));
+  e.fotosIniciales.concat(e.fotos.map(f=>f.url)).forEach(u=>{
+    if(_tdEsUrl(u) && !quedan.has(u) && u.includes('/productos-fotos/productos/'+p.id+'/')) eliminarFotoStorage(u);
+  });
+  saveCat(cat);
+  syncProductoAhora(p);
+  closeModal('m-tienda-prod');
+  _tdEdit=null;
+  renderCatalogo();
+  const motivo=_tdMotivoOculto(p);
+  toast(p.publicado ? (motivo ? 'Guardado. No se verá en la tienda: '+motivo.toLowerCase() : 'Guardado · publicado en la tienda') : 'Guardado · no publicado', motivo?'warn':'ok', motivo?4500:2600);
+}
+function _tdCancelarProd(){
+  // Las fotos que se subieron en esta ventana y no se guardaron se borran del Storage
+  if(_tdEdit && !_tdSubiendo){
+    const ini=new Set(_tdEdit.fotosIniciales||[]);
+    _tdEdit.fotos.forEach(f=>{ if(_tdEsUrl(f.url) && !ini.has(f.url) && f.url.includes('/productos-fotos/productos/'+_tdProdId+'/')) eliminarFotoStorage(f.url); });
+  }
+  _tdEdit=null;
+  closeModal('m-tienda-prod');
+}
+/* ── Publicar / ocultar varios a la vez (Selección múltiple) ── */
+function _catPublicarMasivo(pub){
+  const n=_catSeleccionados.size;
+  if(!n){ toast('No hay productos seleccionados','warn'); return; }
+  if(!confirm(pub ? `¿Publicar ${n} producto${n===1?'':'s'} en la tienda online?` : `¿Ocultar ${n} producto${n===1?'':'s'} de la tienda online?`)) return;
+  const cat=loadCat(); let cambiados=0, ocultos=0;
+  cat.forEach(p=>{
+    if(!_catSeleccionados.has(String(p.id))) return;
+    if((p.publicado===true)!==pub){ p.publicado=pub; syncProductoAhora(p); cambiados++; }
+    if(pub && _tdMotivoOculto(p)) ocultos++;
+  });
+  saveCat(cat);
+  _catSeleccionados.clear(); _catSeleccionMultiple=false;
+  const btn=qs('#btn_cat_seleccion'); if(btn) btn.classList.remove('btn-brand');
+  renderCatalogo();
+  let msg=`${cambiados} producto${cambiados===1?'':'s'} ${pub?'publicado':'ocultado'}${cambiados===1?'':'s'}`;
+  if(ocultos) msg+=` · ${ocultos} no se ve${ocultos===1?'':'n'} (inactivo, al mayor o sin precio)`;
+  toast(msg, ocultos?'warn':'ok', ocultos?5000:2600);
+}
+
+/* ── Configuración de la tienda (claves tienda_* en la tabla config) ── */
+function _tdCfgParse(v){ if(typeof v==='string'){ try{ return JSON.parse(v); }catch(e){ return v; } } return v; }
+async function _tdCfgLeer(){
+  const out={};
+  if(!window._supaConectado) return null;
+  try{
+    const {data,error}=await SUPA.from('config').select('clave,valor').like('clave','tienda%');
+    if(error) throw error;
+    (data||[]).forEach(r=>{ out[r.clave]=_tdCfgParse(r.valor); });
+    return out;
+  }catch(e){ console.warn('[Tienda] No se pudo leer la configuración:', e.message); return null; }
+}
+function _tdWaNormalizar(t){
+  let d=String(t||'').replace(/\D/g,'');
+  if(d.startsWith('00')) d=d.slice(2);
+  if(d.startsWith('0')) d='58'+d.slice(1);
+  else if(d.length===10 && d.startsWith('4')) d='58'+d;
+  return d;
+}
+function _tdWaVisible(d){ d=String(d||''); return d.startsWith('58') ? '0'+d.slice(2) : d; }
+let _tdCfgCache=null;
+async function abrirTiendaOnline(){
+  const body=qs('#mto-body'); if(!body) return;
+  body.innerHTML='<p class="muted" style="font-size:13px">Cargando…</p>';
+  const gbtn=qs('#mto-guardar'); if(gbtn) gbtn.style.display='none';
+  openModal('m-tienda');
+  const cfg=await _tdCfgLeer();
+  if(!cfg){ body.innerHTML='<p style="font-size:13px">Necesitas conexión a internet para ver y cambiar la configuración de la tienda.</p>'; return; }
+  if(gbtn) gbtn.style.display='';
+  _tdCfgCache=cfg;
+  const cat=loadCat();
+  const publ=cat.filter(p=>p.publicado===true);
+  const visibles=publ.filter(p=>!_tdMotivoOculto(p)).length;
+  const conVarias=publ.filter(p=>_tdFotosDe(p).length>1).length;
+  const url=String(cfg.tienda_url||TD_URL_DEFAULT);
+  const tiempos=(cfg.tienda_tiempos&&typeof cfg.tienda_tiempos==='object')?cfg.tienda_tiempos:{textil:'6 a 7 días',otros:'unos 4 días'};
+  const divisas=Array.isArray(cfg.tienda_metodos_divisas)?cfg.tienda_metodos_divisas:['efectivo_usd','binance','zelle'];
+  const activos=CFG.metodos_activos||[];
+  const activa=cfg.tienda_activa!==false;
+  const mets=[['efectivo_usd','Efectivo $'],['binance','Binance'],['zelle','Zelle']];
+  body.innerHTML=`
+    <div class="td-kpis">
+      <div class="td-kpi"><b>${visibles}</b><span>se ven en la tienda</span></div>
+      <div class="td-kpi"><b>${publ.length-visibles}</b><span>publicados sin verse</span></div>
+      <div class="td-kpi"><b>${conVarias}</b><span>con varias fotos</span></div>
+    </div>
+    <div class="td-row"><div><div class="td-row-t">Tienda abierta</div><div class="td-row-s">Si la cierras, los clientes ven el mensaje de abajo en lugar de los productos.</div></div>
+      <label class="gm-toggle-mini"><input type="checkbox" id="mto-activa" ${activa?'checked':''}/><span class="gm-toggle-track"><span class="gm-toggle-thumb"></span></span></label></div>
+    <div class="fg"><label for="mto-cerrada">Mensaje con la tienda cerrada</label><input type="text" id="mto-cerrada" maxlength="140" value="${esc(cfg.tienda_cerrada_msg||'')}"/></div>
+    <div class="fg"><label for="mto-url">Dirección de la tienda</label>
+      <div style="display:flex;gap:6px"><input type="text" inputmode="url" autocapitalize="off" id="mto-url" style="flex:1;min-width:0" value="${esc(url)}" oninput="_tdRenderQR()"/>
+      <button type="button" class="btn btn-sm" onclick="_tdCopiarEnlace()">Copiar</button>
+      <button type="button" class="btn btn-sm" onclick="window.open((qs('#mto-url').value||'').trim(),'_blank','noopener')">Abrir</button></div></div>
+    <div class="fg"><label>Código QR de la tienda</label><div class="td-qr" id="mto-qr"></div>
+      <div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="btn btn-sm" onclick="_tdDescargarQR()">Descargar QR</button></div></div>
+    <div class="fg"><label for="mto-wa">WhatsApp que recibe los mensajes</label><input type="tel" id="mto-wa" inputmode="tel" value="${esc(_tdWaVisible(cfg.tienda_wa||''))}" placeholder="0412-0000000"/></div>
+    <div class="fg"><label for="mto-msg">Mensaje de bienvenida (opcional)</label><textarea id="mto-msg" rows="2" maxlength="200" placeholder="Ej.: Hacemos todo por encargo. ¡Escríbenos!">${esc(cfg.tienda_mensaje||'')}</textarea></div>
+    <div class="fg"><label>Tiempo de producción por defecto</label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div><div class="td-row-s" style="margin:0 0 4px">Textiles</div><input type="text" id="mto-t-textil" maxlength="40" value="${esc(tiempos.textil||'')}"/></div>
+        <div><div class="td-row-s" style="margin:0 0 4px">Los demás</div><input type="text" id="mto-t-otros" maxlength="40" value="${esc(tiempos.otros||'')}"/></div>
+      </div>
+      <div class="td-row-s" style="margin-top:4px">Cada producto puede tener su propio tiempo en «Tienda y fotos».</div></div>
+    <div class="fg"><label>Pagos en divisas (precio base)</label>
+      <div style="display:flex;flex-wrap:wrap;gap:12px">${mets.map(([k,t])=>`<label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" class="mto-div" value="${k}" ${divisas.includes(k)?'checked':''}/> ${t}${activos.includes(k)?'':' <span class="muted" style="font-size:11px">(inactivo en Configuración)</span>'}</label>`).join('')}</div>
+      <div class="td-row-s" style="margin-top:4px">En la tienda solo aparecen los que también estén activos en Configuración → Métodos de pago.</div></div>`;
+  _tdRenderQR();
+}
+function _tdRenderQR(){
+  const box=qs('#mto-qr'); if(!box) return;
+  const url=(qs('#mto-url')?.value||'').trim();
+  try{ box.innerHTML = url ? gmQrSvg(url,{cls:'td-qr-svg'}) : '<span class="muted" style="font-size:12px">Escribe la dirección</span>'; }
+  catch(e){ box.innerHTML='<span class="muted" style="font-size:12px">Dirección demasiado larga para el QR</span>'; }
+}
+function _tdCopiarEnlace(){
+  const url=(qs('#mto-url')?.value||'').trim(); if(!url) return;
+  navigator.clipboard.writeText(url).then(()=>toast('Enlace copiado','ok')).catch(()=>toast('No se pudo copiar','err'));
+}
+function _tdDescargarQR(){
+  const svg=qs('#mto-qr svg'); if(!svg){ toast('No hay QR','warn'); return; }
+  const txt=new XMLSerializer().serializeToString(svg);
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([txt],{type:'image/svg+xml'})); a.download='qr-tienda.svg';
+  document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500);
+}
+async function _tdGuardarTienda(){
+  if(!window._supaConectado){ toast('Sin conexión: no se pudo guardar','err'); return; }
+  const wa=_tdWaNormalizar(qs('#mto-wa')?.value||'');
+  if(wa && !/^58\d{10}$/.test(wa)){ toast('Revisa el número de WhatsApp (ej. 0412-6013079)','err'); return; }
+  const divisas=Array.from(document.querySelectorAll('.mto-div')).filter(c=>c.checked).map(c=>c.value);
+  const filas=[
+    { clave:'tienda_activa',      valor: JSON.stringify(qs('#mto-activa')?.checked!==false) },
+    { clave:'tienda_cerrada_msg', valor: JSON.stringify((qs('#mto-cerrada')?.value||'').trim()) },
+    { clave:'tienda_url',         valor: JSON.stringify((qs('#mto-url')?.value||'').trim()||TD_URL_DEFAULT) },
+    { clave:'tienda_wa',          valor: JSON.stringify(wa) },
+    { clave:'tienda_mensaje',     valor: JSON.stringify((qs('#mto-msg')?.value||'').trim()) },
+    { clave:'tienda_tiempos',     valor: JSON.stringify({ textil:(qs('#mto-t-textil')?.value||'').trim(), otros:(qs('#mto-t-otros')?.value||'').trim() }) },
+    { clave:'tienda_metodos_divisas', valor: JSON.stringify(divisas) },
+  ];
+  const btn=qs('#mto-guardar'); if(btn) btn.disabled=true;
+  try{
+    const {error}=await SUPA.from('config').upsert(filas,{onConflict:'clave'});
+    if(error) throw error;
+    toast('Tienda online guardada','ok');
+    closeModal('m-tienda');
+  }catch(e){ toast('No se pudo guardar: '+(e.message||e),'err'); }
+  finally{ if(btn) btn.disabled=false; }
+}
+
 function toggleEstado(){ if(_catIdx===null) return; const cat=loadCat(); cat[_catIdx].estado=cat[_catIdx].estado==='activo'?'inactivo':'activo'; if(cat[_catIdx].calculo) cat[_catIdx].calculo.estado=cat[_catIdx].estado; saveCat(cat); syncProductoAhora(cat[_catIdx]); closeModal('m-ver-prod'); renderCatalogo(); renderDash(); toast('Estado actualizado','ok'); }
 function editarDesdeModal(){ closeModal('m-ver-prod'); editarProd(_catIdx); }
 function eliminarDesdeModal(){ closeModal('m-ver-prod'); eliminarProd(_catIdx); }
@@ -11492,7 +11905,7 @@ function editarProd(idx){
 function duplicarProd(idx){
   const cat=loadCat(); const p=cat[idx]; if(!p) return;
   const newId=Date.now();
-  const copia={...JSON.parse(JSON.stringify(p)), id:newId, nombre:p.nombre+' (copia)', sku:'P-'+newId, fecha:new Date().toISOString(), foto_url:''};
+  const copia={...JSON.parse(JSON.stringify(p)), id:newId, nombre:p.nombre+' (copia)', sku:'P-'+newId, fecha:new Date().toISOString(), foto_url:'', publicado:false, pub_destacado:false, fotos:[]}; // v16.64: la copia no sale en la tienda ni reutiliza la galería
   cat.push(copia); saveCat(cat); syncProductoAhora(copia);
   renderCatalogo(); renderDash();
   toast('Producto duplicado: '+copia.nombre,'ok');
@@ -13664,6 +14077,8 @@ async function _sincTasasAutoSupa(){
       { clave:'tasa_paralela', valor: JSON.stringify(CFG.tasa_paralela||0) },
       { clave:'tasa_paralela_live', valor: JSON.stringify(CFG.tasa_paralela_live||0) },
     ];
+    // v16.64: fecha (hora de Venezuela) de la tasa BCV, para que la tienda online sepa si es la de hoy
+    _tasaCamposFecha().forEach(c=>campos.push(c));
     await SUPA.from('config').upsert(campos, { onConflict:'clave' });
     console.log('[Config] Tasas sincronizadas (el diferencial no se sube desde aqui) — dif vigente:', CFG.dif_bloqueado, CFG.dif_congelado);
   } catch(e){ console.warn('[Config] Error sincronizando tasas auto:', e.message); }
@@ -13722,6 +14137,64 @@ function _aplicarEstiloToggle(auto){
   if(thumb) thumb.style.left=auto?'21px':'3px';
 }
 
+/* ══ v16.65: TASA BCV FIJA POR DÍA (igual que Divisas BCV) ══
+   - La primera consulta del día (hora de Venezuela) fija la tasa BCV de hoy; no cambia hasta las 12:00 am.
+   - Fuentes: web del BCV por la función propia en Vercel (con su «fecha valor»), DolarAPI y DolarVZLA.
+   - Si el BCV ya publicó la del día siguiente (en la tarde), se guarda como «tasa de mañana»,
+     se muestra en Configuración y se aplica sola al pasar la medianoche. */
+const GM_BCV_API_URL='https://divisas-bcv-api.vercel.app/api/bcv';
+function _tasaBcvFijaHoy(){ return (CFG.tasa_bcv>0) && CFG.tasa_bcv_fecha===_tdHoyVET(); }
+/* Número desde una API: acepta 939.32 o «1.006,03» */
+function _tasaNum(v){
+  if(typeof v==='number') return (isFinite(v)&&v>0)?v:NaN;
+  if(v==null) return NaN;
+  let s=String(v).trim().replace(/[^0-9.,]/g,''); if(!s) return NaN;
+  const c=s.lastIndexOf(',');
+  if(c!==-1) s=s.slice(0,c).replace(/\./g,'')+'.'+s.slice(c+1).replace(/[.,]/g,'');
+  else { const d=(s.match(/\./g)||[]).length; if(d>1 || (d===1 && (s.split('.')[1]||'').length===3)) s=s.replace(/\./g,''); }
+  const n=parseFloat(s); return (isFinite(n)&&n>0)?n:NaN;
+}
+async function _gmBcvApi(){
+  try{
+    const ctrl=new AbortController(); const t=setTimeout(()=>ctrl.abort(),10000);
+    const r=await fetch(GM_BCV_API_URL,{signal:ctrl.signal, cache:'no-store'}); clearTimeout(t);
+    if(!r.ok) return null;
+    const j=await r.json(); const usd=_tasaNum(j&&j.usd);
+    if(!isFinite(usd)) return null;
+    const f=j&&j.fechaValor; return { usd, fecha: (typeof f==='string' && /^\d{4}-\d{2}-\d{2}$/.test(f)) ? f : null };
+  }catch(e){ return null; }
+}
+function _fechaCortaGM(iso){
+  const p=String(iso||'').split('-'); if(p.length!==3) return iso||'';
+  const dias=['dom','lun','mar','mié','jue','vie','sáb'];
+  const d=new Date(Date.UTC(+p[0],+p[1]-1,+p[2],12));
+  return dias[d.getUTCDay()]+' '+p[2]+'/'+p[1];
+}
+function _tasaCamposFecha(){
+  const out=[];
+  if(CFG.tasa_bcv_fecha) out.push({ clave:'tasa_bcv_fecha', valor: JSON.stringify(CFG.tasa_bcv_fecha) });
+  if(CFG.tasa_bcv_manana && CFG.tasa_bcv_manana.fecha) out.push({ clave:'tasa_bcv_manana', valor: JSON.stringify(CFG.tasa_bcv_manana) });
+  return out;
+}
+function _tasaEstadoHtml(usdBcv, parRate, hora, fuente){
+  const f=n=>isFinite(n)?fmtBs(n):'—';
+  let h=`✓ BCV de hoy (${esc(_fechaCortaGM(_tdHoyVET()))}): <b>${f(usdBcv)}</b> Bs/$ · fija hasta las 11:59 pm${fuente&&fuente!=='fija'?' · fuente: '+esc(fuente):''}  ·  Paralela: ${f(parRate)} Bs/$  ·  ${esc(hora)}`;
+  const m=CFG.tasa_bcv_manana;
+  if(m && m.fecha>_tdHoyVET() && parseFloat(m.usd)>0) h+=`<br><span style="color:var(--brand-ink);font-weight:600">Tasa del ${esc(_fechaCortaGM(m.fecha))} (ya publicada por el BCV): ${fmtBs(m.usd)} Bs/$ · se usará desde las 12:00 am</span>`;
+  return h;
+}
+/* Al cambiar el día con la app abierta, buscar la tasa nueva (solo con la app visible, sin gastar batería) */
+setInterval(()=>{
+  try{
+    if(document.visibilityState!=='visible') return;
+    if(localStorage.getItem(LS_TASA_AUTO)!=='1') return;
+    if(!_tasaBcvFijaHoy() && typeof fetchTasasGM==='function') fetchTasasGM(false);
+  }catch(e){}
+}, 5*60*1000);
+document.addEventListener('visibilitychange',()=>{
+  try{ if(document.visibilityState==='visible' && localStorage.getItem(LS_TASA_AUTO)==='1' && !_tasaBcvFijaHoy()) fetchTasasGM(false); }catch(e){}
+});
+
 async function fetchTasasGM(force=false, avisar=false){
   // v16.40: avisar=true (botón) → el resultado también sale en pantalla como aviso
   const btn=qs('#btn_fetch_tasas');
@@ -13732,7 +14205,8 @@ async function fetchTasasGM(force=false, avisar=false){
   // Throttle: no refrescar si fue hace menos de 1 hora (salvo force)
   if(!force){
     const lastOk=parseInt(localStorage.getItem(LS_TASA_LAST_OK)||'0');
-    if(lastOk && (Date.now()-lastOk)<3600000){
+    // v16.65: si la tasa BCV guardada no es la de hoy (pasó la medianoche) se consulta igual
+    if(lastOk && (Date.now()-lastOk)<3600000 && _tasaBcvFijaHoy()){
       if(st){ st.textContent='✓ Tasas actualizadas recientemente.'; st.style.color='var(--ok)'; }
       if(avisar) toast('Las tasas ya se actualizaron hace menos de 1 hora.','ok',4000);
       if(btn){ btn.disabled=false; }
@@ -13769,30 +14243,65 @@ async function fetchTasasGM(force=false, avisar=false){
   // V15_79: adoptar el diferencial real de Supabase antes de recalcular la paralela congelada
   await _refrescarDifDesdeSupa();
 
-  // ── 1) BCV: intentar DolarAPI directo primero (tiene CORS abierto) ──
+  // ── 1) BCV · v16.65: una sola tasa por día (como Divisas BCV) ──
+  // La tasa BCV de hoy se fija la primera vez que se consulta en el día (hora de Venezuela) y no cambia
+  // hasta las 12:00 am, aunque el BCV publique en la tarde la del día siguiente. Esa se guarda aparte
+  // como «tasa de mañana» y se aplica sola al cambiar el día.
+  const _hoyBcv=_tdHoyVET();
+  const _pBcvApi=_gmBcvApi(); // web del BCV (con su fecha valor): sirve para validar y para ver la de mañana
+  let _fuenteBcv='';
+  if(_tasaBcvFijaHoy()){
+    usdBcv=CFG.tasa_bcv; _fuenteBcv='fija';
+    // Si la web del BCV confirma con fecha de hoy otro valor, manda la del BCV (corrige una tasa mal fijada)
+    const bcvHoy=await _pBcvApi;
+    if(bcvHoy && bcvHoy.fecha===_hoyBcv && Math.abs(bcvHoy.usd-usdBcv)>0.001){ usdBcv=bcvHoy.usd; _fuenteBcv='BCV (corregida)'; }
+  } else {
+    const man=CFG.tasa_bcv_manana;
+    if(man && man.fecha===_hoyBcv && parseFloat(man.usd)>0){
+      usdBcv=parseFloat(man.usd); _fuenteBcv='publicada por el BCV ayer';
+    } else {
+      // DolarAPI directo (CORS abierto)
+      let dApi=NaN;
+      try{
+        const ctrl1=new AbortController(); const t1=setTimeout(()=>ctrl1.abort(),5000);
+        const r = await fetch('https://ve.dolarapi.com/v1/dolares/oficial', { signal: ctrl1.signal, cache:'no-store' }); clearTimeout(t1);
+        if(r.ok){ const j=await r.json(); dApi=_tasaNum(j?.promedio ?? j?.venta); }
+      }catch(e){}
+      if(!isFinite(dApi)){
+        try{ const j=await fetchConProxy('https://ve.dolarapi.com/v1/dolares/oficial'); dApi=_tasaNum(j?.promedio ?? j?.venta); }catch(e){}
+      }
+      const bcvApi=await _pBcvApi;
+      // DolarAPI a veces manda 1,006 en vez de 1.006,03: si es ~1000 veces menor que el BCV, se descarta
+      if(isFinite(dApi) && bcvApi && bcvApi.usd/dApi>100) dApi=NaN;
+      const bcvEsHoy = !!bcvApi && (bcvApi.fecha ? bcvApi.fecha===_hoyBcv : (isFinite(dApi) && Math.abs(bcvApi.usd-dApi)<0.01));
+      const bcvEsFutura = !!bcvApi && !!bcvApi.fecha && bcvApi.fecha>_hoyBcv;
+      const dApiEsFutura = bcvEsFutura && isFinite(dApi) && Math.abs(bcvApi.usd-dApi)<0.01;
+      if(bcvEsHoy){ usdBcv=bcvApi.usd; _fuenteBcv='BCV'; }
+      else if(isFinite(dApi) && !dApiEsFutura){ usdBcv=dApi; _fuenteBcv='DolarAPI'; }
+      else if(dApiEsFutura && CFG.tasa_bcv>0){
+        // La consulta llegó después de que el BCV publicó la de mañana: la vigente sigue siendo la última que se usó
+        usdBcv=CFG.tasa_bcv; _fuenteBcv='la última vigente (el BCV ya publicó la de mañana)';
+      } else {
+        try{
+          const j = await fetchConProxy('https://api.dolarvzla.com/public/exchange-rate');
+          const u = _tasaNum(j?.current?.usd);
+          if(isFinite(u) && !(bcvEsFutura && Math.abs(bcvApi.usd-u)<0.01)){ usdBcv=u; _fuenteBcv='DolarVZLA'; }
+        }catch(e){}
+      }
+    }
+    if(isFinite(usdBcv)) CFG.tasa_bcv_fecha=_hoyBcv; // queda fija hasta las 12:00 am
+  }
+  // Tasa de mañana (si el BCV ya la publicó): se muestra, no se aplica
   try{
-    const ctrl1=new AbortController(); const t1=setTimeout(()=>ctrl1.abort(),5000);
-    const r = await fetch('https://ve.dolarapi.com/v1/dolares/oficial', { signal: ctrl1.signal }); clearTimeout(t1);
-    if(r.ok){ const j=await r.json(); const u=parseFloat(j?.promedio); if(isFinite(u)&&u>0) usdBcv=u; }
+    const bcvApi=await _pBcvApi;
+    if(bcvApi && bcvApi.fecha && bcvApi.fecha>_hoyBcv && isFinite(usdBcv) && Math.abs(bcvApi.usd-usdBcv)>0.001){
+      const prev=CFG.tasa_bcv_manana;
+      if(!prev || prev.fecha!==bcvApi.fecha || Math.abs((parseFloat(prev.usd)||0)-bcvApi.usd)>0.001){
+        CFG.tasa_bcv_manana={fecha:bcvApi.fecha, usd:round2(bcvApi.usd)};
+        toast(`El BCV publicó la tasa del ${_fechaCortaGM(bcvApi.fecha)}: Bs ${fmtBs(bcvApi.usd)}. Se usará desde las 12:00 am.`,'ok',6000);
+      }
+    }
   }catch(e){}
-
-  // Fallback BCV: DolarVZLA vía proxy
-  if(!isFinite(usdBcv)){
-    try{
-      const j = await fetchConProxy('https://api.dolarvzla.com/public/exchange-rate');
-      const u = parseFloat(j?.current?.usd);
-      if(isFinite(u)&&u>0) usdBcv=u;
-    }catch(e){}
-  }
-
-  // Fallback BCV: DolarAPI vía proxy
-  if(!isFinite(usdBcv)){
-    try{
-      const j = await fetchConProxy('https://ve.dolarapi.com/v1/dolares/oficial');
-      const u = parseFloat(j?.promedio);
-      if(isFinite(u)&&u>0) usdBcv=u;
-    }catch(e){}
-  }
 
   // ── 2) Paralelo: DolarAPI directo primero ──
   try{
@@ -13846,7 +14355,7 @@ async function fetchTasasGM(force=false, avisar=false){
     _actualizarDiferencial();
     _lsSet(LS_CFG, JSON.stringify(CFG));
     const hora=new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
-    if(st){ st.textContent=`✓ BCV: ${isFinite(usdBcv)?usdBcv.toFixed(2).replace('.',','):'—'} Bs/$  ·  Paralela: ${isFinite(parRate)?parRate.toFixed(2).replace('.',','):'—'} Bs/$  ·  ${hora}`; st.style.color='var(--ok)'; }
+    if(st){ st.innerHTML=_tasaEstadoHtml(usdBcv, parRate, hora, _fuenteBcv); st.style.color='var(--ok)'; }
     if(avisar) toast(`Tasas actualizadas · BCV ${isFinite(usdBcv)?usdBcv.toFixed(2).replace('.',','):'—'} · Paralela ${isFinite(parRate)?parRate.toFixed(2).replace('.',','):'—'}`,'ok',4500);
     const tasaLive=qs('#tasa_live'); if(tasaLive&&isFinite(usdBcv)) tasaLive.value=usdBcv.toFixed(2).replace('.',',');
     renderSaldosMoneda();
@@ -18604,7 +19113,7 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ pedToggleFiltros
 /* ── Catálogo: filtros por defecto = solo activos ── */
 function catLimpiarFiltros(){
   const set=(id,v)=>{ const el=qs('#'+id); if(!el) return; el.value=v; el.dispatchEvent(new Event('gmsync')); };
-  set('cat_fcat',''); set('cat_ftipo',''); set('cat_fest','activo');
+  set('cat_fcat',''); set('cat_ftipo',''); set('cat_fest','activo'); set('cat_ftienda','');
   renderCatalogo();
 }
 function _catActualizarBadgeFiltros(){
@@ -18613,6 +19122,7 @@ function _catActualizarBadgeFiltros(){
   if((qs('#cat_fcat')?.value||'')!=='') n++;
   const _fe=qs('#cat_fest'); if(_fe && _fe.value!=='activo') n++;
   if(CFG.tipos_venta_on && (qs('#cat_ftipo')?.value||'')!=='') n++;
+  if((qs('#cat_ftienda')?.value||'')!=='') n++; // v16.64
   badge.style.display = n ? 'inline-block' : 'none';
   badge.textContent = n;
 }
@@ -28366,7 +28876,7 @@ window.addEventListener('popstate',e=>{
   const btnCheck = document.getElementById('btn_pwa_check_updates');
   const btnApply = document.getElementById('btn_pwa_apply_update');
   const statusEl = document.getElementById('pwa_update_status');
-  const APP_VERSION = 'v16_63';
+  const APP_VERSION = 'v16_65';
 
   function setStatus(t){ if(statusEl) statusEl.textContent = t; }
   function hasSW(){ return ('serviceWorker' in navigator); }
