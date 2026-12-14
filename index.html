@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" data-app-version="GestioMada_V16_43">
+<html lang="es" data-app-version="GestioMada_V16_70">
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
@@ -4154,7 +4154,7 @@ body.dark .pbk-btn.pbk-main{color:#f4a3c4}
 .pbw-monto span{font-size:11px;color:var(--muted)}
 .pbw-btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:0;border-radius:999px;background:#25d366;color:#fff;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .pbw-row.enviado .pbw-btn{background:var(--fill);color:var(--ink)}
-.pbw-row.enviado .pbw-btn::after{content:' ✓'}
+.pbw-row.enviado .pbw-btn::after{content:'';display:inline-block;width:1em;height:1em;margin-left:.3em;vertical-align:-.15em;background:currentColor;-webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='20 6 9 17 4 12'/></svg>") center/contain no-repeat;mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='20 6 9 17 4 12'/></svg>") center/contain no-repeat}
 .pbw-sin{font-size:11.5px;color:var(--muted)}
 @media(max-width:640px){
   .pbw-row{grid-template-columns:minmax(0,1fr) auto}
@@ -4548,9 +4548,15 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
 #gm-print-root table.gp-tab .gp-c{text-align:center}
 #gm-print-root .gp-cant{font-size:13pt;font-weight:800}
 #gm-print-root .gp-nt{border:.3mm solid #000;border-radius:2mm;padding:3mm;min-height:18mm;white-space:pre-wrap;font-size:10pt;margin-top:1mm}
+/* v16.70: notas de producción resaltadas (mismo estilo que el cuadro NOTAS del detalle del pedido) */
+#gm-print-root .gp-notas-on .gp-nt{border:.5mm solid #ef4444;background:#fdecec;color:#dc2626;border-radius:3mm;white-space:normal;margin-top:0}
+#gm-print-root .gp-notas-on .gp-lbl{color:#dc2626;font-weight:700;font-size:9pt;margin-bottom:1.5mm}
+#gm-print-root .gp-nt-txt{white-space:pre-wrap;font-size:12pt;font-weight:700;line-height:1.35}
 #gm-print-root .gp-pie{display:flex;gap:4mm;align-items:stretch;margin-bottom:4mm;break-inside:avoid;page-break-inside:avoid}
 #gm-print-root .gp-pago{flex:0 0 62mm;border:.6mm solid #000;border-radius:2mm;padding:3mm;font-weight:800;font-size:11pt}
 #gm-print-root .gp-pago.gp-pend{border-style:dashed}
+#gm-print-root .gp-rest{margin-top:2mm;padding-top:2mm;border-top:.3mm solid #000;font-size:10pt;font-weight:600}
+#gm-print-root .gp-rest b{font-size:15pt;font-weight:900;white-space:nowrap}
 #gm-print-root .gp-checks{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:2.5mm 4mm;border:.3mm solid #000;border-radius:2mm;padding:3mm;font-size:10pt;align-content:center}
 #gm-print-root .gp-checks div{display:flex;align-items:center;gap:2mm}
 #gm-print-root .gp-foot{font-size:7.5pt;color:#333;text-align:center;margin-top:3mm}
@@ -4634,7 +4640,7 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
 <!-- v16.15: aviso antes de subir un precio más viejo que el de la nube -->
 <div class="modal-bg" id="m-prec-viejo" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:520px;padding:18px">
-    <button class="modal-close" onclick="precViejoResolver('nube')" aria-label="Cerrar">✕</button>
+    <button class="modal-close" onclick="precViejoResolver('nube')" aria-label="Cerrar"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Precio más nuevo en la nube</div>
     <div id="pv_cuerpo" style="font-size:13px;line-height:1.5"></div>
     <div class="btn-row" style="margin-top:14px;gap:8px;flex-wrap:wrap">
@@ -4645,7 +4651,7 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
 </div>
 <div class="modal-bg" id="m-pers-lista" role="dialog" aria-modal="true" onclick="if(event.target===this)closeModal('m-pers-lista')">
   <div class="modal" tabindex="-1" style="max-width:900px;padding:18px">
-    <button class="modal-close" onclick="closeModal('m-pers-lista')" aria-label="Cerrar">✕</button>
+    <button class="modal-close" onclick="closeModal('m-pers-lista')" aria-label="Cerrar"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg> Lista completa de productos</div>
     <div class="frow" style="gap:8px;margin-bottom:8px">
       <input type="search" id="pl_q" placeholder="Buscar por nombre, SKU o categoría…" autocomplete="off" oninput="persListaRender()" style="flex:1 1 220px"/>
@@ -4667,7 +4673,7 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
 </div>
 <div class="modal-bg" id="m-catalogo" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1">
-    <button class="modal-close" onclick="closeModal('m-catalogo')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-catalogo')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg> Agregar al Catálogo</div>
     <div class="fg"><label>Nombre del producto *</label><input type="text" id="mc_nombre" placeholder="Ej. Taza Premium 11oz"/></div>
     <div class="frow">
@@ -4812,7 +4818,7 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
 <!-- ══ MODAL: Producto Manual ══ -->
 <div class="modal-bg" id="m-prod-manual" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1">
-    <button class="modal-close" onclick="closeModal('m-prod-manual')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-prod-manual')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title" id="mpm-title"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg> Nuevo producto</div>
     <!-- Foto -->
     <div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:10px">
@@ -4981,7 +4987,7 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
 <!-- ══ MODAL: Revisión de importación CSV (Insumos) ══ -->
 <div class="modal-bg" id="m-ins-import" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:640px">
-    <button class="modal-close" onclick="closeModal('m-ins-import')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-ins-import')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg> Revisar importación de insumos</div>
     <div id="ins-import-resumen"></div>
     <div id="ins-import-errores"></div>
@@ -4990,7 +4996,7 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
     <div style="margin:10px 0 4px;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em">Insumos nuevos a crear</div>
     <div id="ins-import-nuevos" style="margin-bottom:14px"></div>
     <div class="btn-row">
-      <button class="btn btn-brand" onclick="_insConfirmarImportCSV()">✓ Confirmar importación</button>
+      <button class="btn btn-brand" onclick="_insConfirmarImportCSV()"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg> Confirmar importación</button>
       <button class="btn" onclick="closeModal('m-ins-import')">Cancelar</button>
     </div>
   </div>
@@ -4999,7 +5005,7 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
 <!-- ══ MODAL: Revisión de importación CSV (Catálogo) ══ -->
 <div class="modal-bg" id="m-cat-import" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:640px">
-    <button class="modal-close" onclick="closeModal('m-cat-import')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-cat-import')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg> Revisar importación de catálogo</div>
     <div id="cat-import-resumen"></div>
     <div id="cat-import-errores"></div>
@@ -5008,7 +5014,7 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
     <div style="margin:10px 0 4px;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em">Productos nuevos a crear</div>
     <div id="cat-import-nuevos" style="margin-bottom:14px"></div>
     <div class="btn-row">
-      <button class="btn btn-brand" onclick="_catConfirmarImportCSV()">✓ Confirmar importación</button>
+      <button class="btn btn-brand" onclick="_catConfirmarImportCSV()"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg> Confirmar importación</button>
       <button class="btn" onclick="closeModal('m-cat-import')">Cancelar</button>
     </div>
   </div>
@@ -5017,7 +5023,7 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
 <!-- ══ MODAL: Ver Producto ══ -->
 <div class="modal-bg" id="m-ver-prod" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1">
-    <button class="modal-close" onclick="closeModal('m-ver-prod')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-ver-prod')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title" id="mvp-title">Producto</div>
     <div id="mvp-body"></div>
     <div class="btn-row" style="margin-top:16px">
@@ -5034,7 +5040,7 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
 <!-- ══ v16.64 MODAL: Tienda y fotos de un producto ══ -->
 <div class="modal-bg" id="m-tienda-prod" role="dialog" aria-modal="true" aria-labelledby="mtp-title">
   <div class="modal" tabindex="-1">
-    <button class="modal-close" onclick="_tdCancelarProd()" aria-label="Cerrar">✕</button>
+    <button class="modal-close" onclick="_tdCancelarProd()" aria-label="Cerrar"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title" id="mtp-title">Tienda y fotos</div>
     <div id="mtp-body"></div>
     <input type="file" id="mtp-file" accept="image/*" multiple style="display:none" onchange="_tdAgregarFotos(event)"/>
@@ -5048,7 +5054,7 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
 <!-- ══ v16.64 MODAL: Tienda online (configuración) ══ -->
 <div class="modal-bg" id="m-tienda" role="dialog" aria-modal="true" aria-labelledby="mto-title">
   <div class="modal" tabindex="-1">
-    <button class="modal-close" onclick="closeModal('m-tienda')" aria-label="Cerrar">✕</button>
+    <button class="modal-close" onclick="closeModal('m-tienda')" aria-label="Cerrar"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title" id="mto-title">Tienda online</div>
     <div id="mto-body"><p class="muted" style="font-size:13px">Cargando…</p></div>
     <div class="btn-row" style="margin-top:16px">
@@ -5062,7 +5068,7 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
 <!-- ══ MODAL: Restaurar respaldo ══ -->
 <div class="modal-bg" id="m-restaurar-respaldo" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1">
-    <button class="modal-close" onclick="closeModal('m-restaurar-respaldo')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-restaurar-respaldo')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><polyline points="8 17 12 21 16 17"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.88 18.09A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.72"/></svg> Restaurar respaldo</div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:10px">
       Fecha del respaldo: <strong id="rr-fecha">—</strong><br/>
@@ -5088,7 +5094,7 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
 
 <div class="modal-bg" id="m-cliente" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1">
-    <button class="modal-close" onclick="closeModal('m-cliente')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-cliente')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title" id="mc-title"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Nuevo Cliente</div>
     <div class="fg">
       <label>Nombre completo *</label>
@@ -5111,7 +5117,7 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
 <!-- ══ MODAL: Ver Cliente ══ -->
 <div class="modal-bg" id="m-ver-cli" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1">
-    <button class="modal-close" onclick="closeModal('m-ver-cli')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-ver-cli')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title" id="mvc-title">Cliente</div>
     <div id="mvc-body"></div>
     <div class="btn-row" style="margin-top:16px">
@@ -5209,7 +5215,7 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
       <button class="pin-key" onclick="pinKey('7')">7</button>
       <button class="pin-key" onclick="pinKey('8')">8</button>
       <button class="pin-key" onclick="pinKey('9')">9</button>
-      <button class="pin-key pin-key-cancel" onclick="cerrarPinModal()">✕</button>
+      <button class="pin-key pin-key-cancel" onclick="cerrarPinModal()"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       <button class="pin-key" onclick="pinKey('0')">0</button>
       <button class="pin-key pin-key-del" onclick="pinBorrar()">⌫</button>
     </div>
@@ -5220,7 +5226,7 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
 <!-- ══ MODAL USUARIO ══ -->
 <div id="m-usuario" class="modal-bg" onclick="if(event.target===this)cerrarModalUsuario()" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:520px">
-    <button class="modal-close" onclick="cerrarModalUsuario()">✕</button>
+    <button class="modal-close" onclick="cerrarModalUsuario()"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title" id="musr-title">Nuevo usuario</div>
     <div style="max-height:65vh;overflow-y:auto;padding:0 2px">
       <div class="frow" style="gap:12px">
@@ -5371,7 +5377,7 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
         <!-- Saludo + acciones rápidas -->
         <div class="dh-greet">
           <div>
-            <div class="dh-greet-h1" id="dh-greet-name">Hola 👋</div>
+            <div class="dh-greet-h1" id="dh-greet-name">Hola</div>
             <div class="dh-greet-sub" id="dh-greet-date">—</div>
           </div>
           <div class="dh-greet-right">
@@ -5556,9 +5562,9 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
           <div class="btn-row pers-io">
             <button class="btn btn-brand" id="btn_add_cat"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg> Agregar al Catálogo</button>
             <button class="btn" id="btn_reg_insumo1" title="Registra este producto como insumo en Inventario, con el costo directo como costo de referencia"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M9 3h6M9 3v7l-4 9h14L15 10V3"/><line x1="6" y1="14" x2="18" y2="14"/></svg> Registrar en Inventario</button>
-            <button class="btn" id="pers_export_json">⬇ JSON</button>
-            <button class="btn" id="pers_export_csv">⬇ CSV</button>
-            <label class="btn" style="cursor:pointer">⬆ Importar<input type="file" id="pers_import" accept="application/json" style="display:none"/></label>
+            <button class="btn" id="pers_export_json"><svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> JSON</button>
+            <button class="btn" id="pers_export_csv"><svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> CSV</button>
+            <label class="btn" style="cursor:pointer"><svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg> Importar<input type="file" id="pers_import" accept="application/json" style="display:none"/></label>
             <span style="flex:1"></span>
             <button class="btn btn-sm" id="pers_export_catalog_json" title="Exportar catálogo completo JSON"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg> Cat. JSON</button>
             <button class="btn btn-sm" id="pers_export_catalog_csv"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg> Cat. CSV</button>
@@ -5756,7 +5762,7 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
             Selección múltiple
           </button>
           <button type="button" class="btn btn-sm" onclick="abrirTiendaOnline()" title="Configurar la tienda online: enlace, QR, WhatsApp y tiempos"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0V9z"/><path d="M5 13v7h14v-7"/></svg> Tienda online</button>
-          <button class="btn btn-sm" onclick="_catAbrirImportCSV()" title="Importar productos desde un archivo CSV">⬆ Importar CSV</button>
+          <button class="btn btn-sm" onclick="_catAbrirImportCSV()" title="Importar productos desde un archivo CSV"><svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg> Importar CSV</button>
           <input type="file" id="cat_import_csv_file" accept=".csv,text/csv" style="display:none" onchange="_catImportCSVFile(event)"/>
           <button class="btn btn-sm" onclick="_catDescargarPlantillaCSV()" title="Descargar un CSV de ejemplo con las columnas esperadas">Plantilla CSV</button>
           <button class="btn btn-sm" onclick="nav('editor',document.querySelector('[data-v=editor]'))" title="Crear con cálculo de costos"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg> Con cálculo</button>
@@ -5783,13 +5789,13 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
           </div>
         </div>
         <div class="ped-panel-bg" id="cat-panel-bg" onclick="catToggleFiltros(false)"></div>
-        <div id="cat-reorder-hint" class="cat-reorder-hint" style="margin-bottom:10px">✦ Modo reordenar activo — arrastra las tarjetas para cambiar el orden. El orden se sincroniza con todos los dispositivos.</div>
+        <div id="cat-reorder-hint" class="cat-reorder-hint" style="margin-bottom:10px"><svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/></svg> Modo reordenar activo — arrastra las tarjetas para cambiar el orden. El orden se sincroniza con todos los dispositivos.</div>
         <div id="cat-bulk-bar" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;background:var(--brand);color:var(--on-brand);border-radius:16px;padding:10px 14px;margin-bottom:10px">
           <strong style="font-size:13px"><span id="cat-bulk-count">0</span> seleccionados</strong>
           <button type="button" class="btn btn-sm" style="background:rgba(255,255,255,.4);color:var(--on-brand);border-color:transparent" onclick="_catSeleccionarTodosVisibles()">Seleccionar todos</button>
           <button type="button" class="btn btn-sm" style="background:rgba(255,255,255,.4);color:var(--on-brand);border-color:transparent" onclick="_catLimpiarSeleccion()">Limpiar selección</button>
-          <button type="button" class="btn btn-sm" style="background:var(--card);color:var(--ok, #16a34a);font-weight:700;margin-left:auto;border:1px solid var(--border)" onclick="_catCambiarEstadoMasivo('activo')">▶ Activar</button>
-          <button type="button" class="btn btn-sm" style="background:var(--card);color:var(--danger, #dc2626);font-weight:700;border:1px solid var(--border)" onclick="_catCambiarEstadoMasivo('inactivo')">⏸ Desactivar</button>
+          <button type="button" class="btn btn-sm" style="background:var(--card);color:var(--ok, #16a34a);font-weight:700;margin-left:auto;border:1px solid var(--border)" onclick="_catCambiarEstadoMasivo('activo')"><svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><polygon points="6 3 20 12 6 21 6 3"/></svg> Activar</button>
+          <button type="button" class="btn btn-sm" style="background:var(--card);color:var(--danger, #dc2626);font-weight:700;border:1px solid var(--border)" onclick="_catCambiarEstadoMasivo('inactivo')"><svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg> Desactivar</button>
           <button type="button" class="btn btn-sm" style="background:var(--card);color:var(--brand-ink);font-weight:700;border:1px solid var(--border)" onclick="_catPublicarMasivo(true)">Publicar en tienda</button>
           <button type="button" class="btn btn-sm" style="background:var(--card);color:var(--ink);font-weight:600;border:1px solid var(--border)" onclick="_catPublicarMasivo(false)">Ocultar de tienda</button>
         </div>
@@ -6252,15 +6258,15 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
           <input type="date" id="ped_fentrega_fecha" style="display:none" onchange="renderPedidos()"/>
           <select id="ped_fcanal" onchange="renderPedidos()">
             <option value="">Todos los canales</option>
-            <option value="local">🏪 Local</option>
-            <option value="whatsapp">📱 WhatsApp</option>
-            <option value="online">🌐 Online</option>
+            <option value="local">Local</option>
+            <option value="whatsapp">WhatsApp</option>
+            <option value="online">Online</option>
           </select>
           <select id="ped_fenvio" onchange="renderPedidos()">
             <option value="">Todos los envíos</option>
-            <option value="delivery">🛵 Delivery</option>
-            <option value="envio">📦 Envío</option>
-            <option value="sin_envio"> 🚫 Sin envío</option>
+            <option value="delivery">Delivery</option>
+            <option value="envio">Envío</option>
+            <option value="sin_envio"> Sin envío</option>
           </select>
           <div class="ped-fprod-wrap" id="ped-fprod-wrap">
             <button type="button" class="ped-fprod-btn" id="ped-fprod-btn" onclick="event.stopPropagation();_pedFprodToggle()" aria-haspopup="true" aria-expanded="false" title="Filtrar por uno o varios productos">
@@ -6406,7 +6412,7 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
                       <div style="font-size:12px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="pos_cli_nombre">—</div>
                       <div style="font-size:10px;color:var(--muted)" id="pos_cli_meta">—</div>
                     </div>
-                    <button onclick="posQuitarCliente()" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:16px;line-height:1;padding:2px">✕</button>
+                    <button onclick="posQuitarCliente()" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:16px;line-height:1;padding:2px"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
                   </div>
                 </div>
               </div>
@@ -6457,9 +6463,9 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
                     <div class="pos-sale-channel" style="flex:1">
                       <label>Canal</label>
                       <select id="pos_canal">
-                        <option value="whatsapp">📱 WhatsApp</option>
-                        <option value="local">🏪 Local</option>
-                        <option value="online">🌐 Online</option>
+                        <option value="whatsapp">WhatsApp</option>
+                        <option value="local">Local</option>
+                        <option value="online">Online</option>
                       </select>
                     </div>
                   </div>
@@ -6651,9 +6657,9 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
             </select>
             <select id="ven_fcanal" onchange="renderVentas()">
               <option value="">Todos los canales</option>
-              <option value="local">🏪 Local</option>
-              <option value="whatsapp">📱 WhatsApp</option>
-              <option value="online">🌐 Online</option>
+              <option value="local">Local</option>
+              <option value="whatsapp">WhatsApp</option>
+              <option value="online">Online</option>
             </select>
             <select id="ven_fusr" onchange="renderVentas()">
               <option value="">Todos los empleados</option>
@@ -6788,7 +6794,7 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
               <option value="ok">Stock OK</option>
             </select>
             <button class="btn btn-brand btn-sm" onclick="abrirNuevoInsumo()">＋ Nuevo Insumo</button>
-            <button class="btn btn-sm" onclick="_insAbrirImportCSV()" title="Importar insumos desde un archivo CSV">⬆ Importar CSV</button>
+            <button class="btn btn-sm" onclick="_insAbrirImportCSV()" title="Importar insumos desde un archivo CSV"><svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg> Importar CSV</button>
             <input type="file" id="ins_import_csv_file" accept=".csv,text/csv" style="display:none" onchange="_insImportCSVFile(event)"/>
             <button class="btn btn-sm" onclick="_insDescargarPlantillaCSV()" title="Descargar un CSV de ejemplo con las columnas esperadas">Plantilla CSV</button>
           </div>
@@ -7494,7 +7500,7 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
 <!-- ══ MODAL: Nuevo / Editar Pedido ══ -->
 <div class="modal-bg" id="m-pedido" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:640px">
-    <button class="modal-close" onclick="closeModal('m-pedido')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-pedido')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title" id="mp-title"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg> Nuevo Pedido</div>
     <div class="card" style="margin-bottom:12px;padding:14px">
       <div class="card-title" style="margin-bottom:10px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Cliente</div>
@@ -7525,7 +7531,7 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
         <div class="list-item" style="background:#f7f7fb;margin-bottom:0">
           <div class="li-ico" style="font-size:14px;font-weight:700;color:var(--brand)" id="mp_cli_ini">??</div>
           <div class="li-body"><div class="li-name" id="mp_cli_nombre">—</div><div class="li-meta" id="mp_cli_meta">—</div></div>
-          <button class="btn btn-sm btn-danger" onclick="deseleccionarCliente()">✕</button>
+          <button class="btn btn-sm btn-danger" onclick="deseleccionarCliente()"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
         </div>
       </div>
     </div>
@@ -7666,9 +7672,9 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
       </div>
       <div class="fg"><label>Canal</label>
         <select id="mp_canal">
-          <option value="whatsapp">📱 WhatsApp</option>
-          <option value="local">🏪 Local</option>
-          <option value="online">🌐 Online</option>
+          <option value="whatsapp">WhatsApp</option>
+          <option value="local">Local</option>
+          <option value="online">Online</option>
         </select>
       </div>
       <div class="fg"><label>Notas</label><input type="text" id="mp_notas" placeholder="Observaciones, detalles especiales…"/></div>
@@ -7683,7 +7689,7 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
 <!-- ══ MODAL: Guardar Cotización ══ -->
 <div class="modal-bg" id="m-cot-guardar" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:420px">
-    <button class="modal-close" onclick="closeModal('m-cot-guardar')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-cot-guardar')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Guardar cotización</div>
     <p style="font-size:12px;color:var(--muted);margin:0 0 12px">Se guardará el carrito actual y se copiará el texto de la cotización. Se elimina automáticamente a los 7 días si no se convierte en pedido.</p>
     <div class="fg">
@@ -7708,7 +7714,7 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
 <!-- ══ MODAL: Detalle Pedido ══ -->
 <div class="modal-bg" id="m-ver-ped" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:640px">
-    <button class="modal-close" onclick="closeModal('m-ver-ped')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-ver-ped')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <button type="button" id="mvped-volver" class="mvped-volver" onclick="kpiVolverALista()" style="display:none"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>Volver</span></button>
     <div class="modal-title" id="mvped-title">Pedido</div>
     <div id="mvped-body"></div>
@@ -7732,6 +7738,7 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
     </div>
     <div class="btn-row" style="margin-top:14px">
       <button class="btn btn-sm" onclick="copiarResumenPedido()" title="Copia todos los datos del pedido para enviárselos al cliente"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copiar resumen</button>
+      <button class="btn btn-sm" id="btn-copiar-restante" onclick="copiarRestantePedido()" style="display:none" title="Copia el restante del pedido para enviárselo al cliente"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg> Copiar restante</button>
       <button class="btn btn-sm" onclick="abrirImprimirPedido()"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Imprimir</button>
       <button class="btn btn-brand btn-sm" onclick="editarPedidoDesdeModal()"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> Editar</button>
       <button class="btn btn-sm" onclick="cobrarPedidoDesdeModal()" id="btn-cobrar-pedido" style="display:none"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg> Cobrar restante</button>
@@ -7748,10 +7755,10 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
 <!-- v16.60: ventana Imprimir (hoja de pedido, hoja para proveedor, etiqueta, comprobante) -->
 <div class="modal-bg" id="m-imprimir" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:520px">
-    <button class="modal-close" onclick="closeModal('m-imprimir')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-imprimir')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> <span id="mimp-title-txt">Imprimir</span></div>
     <div id="mimp-tipos" class="mimp-tipos" onchange="_gpTipoCambio()">
-      <label class="mimp-opt" data-solo-pedido><input type="radio" name="mimp_tipo" value="hoja"/><div><b>Hoja de pedido</b><span>Para producción: productos, notas, estado de pago, casillas de control y QR. Sin montos.</span></div></label>
+      <label class="mimp-opt" data-solo-pedido><input type="radio" name="mimp_tipo" value="hoja"/><div><b>Hoja de pedido</b><span>Para producción: productos, notas, estado de pago, casillas de control y QR. Sin precios; si queda saldo, muestra el restante en $.</span></div></label>
       <label class="mimp-opt" data-solo-pedido><input type="radio" name="mimp_tipo" value="proveedor"/><div><b>Hoja para proveedor</b><span>Solo productos, tallas, cantidades, notas y fecha requerida. Sin precios, montos ni teléfono del cliente.</span></div></label>
       <label class="mimp-opt"><input type="radio" name="mimp_tipo" value="etiqueta"/><div><b>Etiqueta de envío</b><span>Remitente, destinatario, guía, bultos y QR. Sin montos.</span></div></label>
       <label class="mimp-opt" data-solo-pedido><input type="radio" name="mimp_tipo" value="comprobante"/><div><b>Comprobante con precios</b><span>El resumen completo del pedido con pagos (el de siempre).</span></div></label>
@@ -7781,7 +7788,7 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
 </div>
 <div class="modal-bg" id="m-envio" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:600px">
-    <button class="modal-close" onclick="closeModal('m-envio')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-envio')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <button type="button" id="menv-volver" class="mvped-volver" onclick="closeModal('m-envio')" style="display:none"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>Volver</span></button>
     <div class="modal-title" id="menv-title">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><rect x="1" y="3" width="15" height="13" rx="1"/><path d="M16 8h4l3 5v4h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
@@ -8033,7 +8040,7 @@ async function guardarConfigNegocio(){
     }
 
     if(status){ status.textContent = 'Guardado y sincronizado'; setTimeout(()=>{ if(status) status.textContent=''; }, 3000); }
-    toast('Datos del negocio guardados en la nube ✓', 'ok');
+    toast('✓ Datos del negocio guardados en la nube', 'ok');
   } catch(e) {
     if(status){ status.textContent = 'Error al sincronizar'; }
     toast('Error al guardar en nube: ' + e.message, 'warn');
@@ -8443,7 +8450,7 @@ function renderCatsCfg(){
   wrap.innerHTML=cats.map((c,i)=>`
     <div style="display:flex;align-items:center;gap:4px;background:var(--bg2);border:1px solid var(--border);border-radius:20px;padding:4px 10px 4px 12px;font-size:12px">
       <span>${c}</span>
-      <button onclick="eliminarCategoriaCfg(${i})" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:13px;line-height:1;padding:0 2px" title="Eliminar">✕</button>
+      <button onclick="eliminarCategoriaCfg(${i})" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:13px;line-height:1;padding:0 2px" title="Eliminar">${gmIco('x','1em','1em')}</button>
     </div>`).join('');
 }
 
@@ -8591,7 +8598,7 @@ function renderCaracteristicasTextilCfg(){
   wrap.innerHTML=loadCaracteristicasTextil().map((c,i)=>`
     <div style="display:flex;align-items:center;gap:4px;background:var(--bg2);border:1px solid var(--border);border-radius:20px;padding:4px 10px 4px 12px;font-size:12px">
       <span>${esc(c)}</span>
-      <button onclick="eliminarCaracteristicaTextilCfg(${i})" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:13px;line-height:1;padding:0 2px" title="Eliminar">✕</button>
+      <button onclick="eliminarCaracteristicaTextilCfg(${i})" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:13px;line-height:1;padding:0 2px" title="Eliminar">${gmIco('x','1em','1em')}</button>
     </div>`).join('');
 }
 function agregarCaracteristicaTextilCfg(){
@@ -8674,7 +8681,7 @@ function renderEstampadosTextilCfg(){
   wrap.innerHTML=loadEstampadosTextil().map((c,i)=>`
     <div style="display:flex;align-items:center;gap:4px;background:var(--bg2);border:1px solid var(--border);border-radius:20px;padding:4px 10px 4px 12px;font-size:12px">
       <span>${esc(c)}</span>
-      <button onclick="eliminarEstampadoTextilCfg(${i})" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:13px;line-height:1;padding:0 2px" title="Eliminar">✕</button>
+      <button onclick="eliminarEstampadoTextilCfg(${i})" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:13px;line-height:1;padding:0 2px" title="Eliminar">${gmIco('x','1em','1em')}</button>
     </div>`).join('');
 }
 function agregarEstampadoTextilCfg(){
@@ -8978,7 +8985,7 @@ function renderColoresTextilCfg(){
   wrap.innerHTML=colores.map((c,i)=>`
     <div style="display:flex;align-items:center;gap:4px;background:var(--bg2);border:1px solid var(--border);border-radius:20px;padding:4px 10px 4px 12px;font-size:12px">
       <span>${c}</span>
-      <button onclick="eliminarColorTextilCfg(${i})" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:13px;line-height:1;padding:0 2px" title="Eliminar">✕</button>
+      <button onclick="eliminarColorTextilCfg(${i})" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:13px;line-height:1;padding:0 2px" title="Eliminar">${gmIco('x','1em','1em')}</button>
     </div>`).join('');
 }
 
@@ -9006,7 +9013,7 @@ function renderTallasTextilCfg(){
         <span>${esc(String(t))}${(CFG.textil_tallas_alias&&CFG.textil_tallas_alias[t])?` <span style="color:var(--brand);font-weight:600">→ ${esc(CFG.textil_tallas_alias[t])}</span>`:''}</span>
         ${i>0?`<button onclick="moverTallaTextilCfg('${g}',${i},-1)" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:12px;line-height:1;padding:0 2px" title="Mover a la izquierda">${_gmI('left',12)}</button>`:''}${i<lista.length-1?`<button onclick="moverTallaTextilCfg('${g}',${i},1)" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:12px;line-height:1;padding:0 2px" title="Mover a la derecha">${_gmI('right',12)}</button>`:''}
         <button onclick="editarAliasTallaCfg('${g}',${i})" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:12px;line-height:1;padding:0 2px" title="Ponerle otro nombre">${_gmI('edit',12)}</button>
-        <button onclick="eliminarTallaTextilCfg('${g}',${i})" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:13px;line-height:1;padding:0 2px" title="Eliminar">✕</button>
+        <button onclick="eliminarTallaTextilCfg('${g}',${i})" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:13px;line-height:1;padding:0 2px" title="Eliminar">${gmIco('x','1em','1em')}</button>
       </div>`).join('');
     const vacio=cust?'Sin tallas todavía. Agrega la primera abajo.':'Sin tallas (se usarán las de fábrica)';
     return `<div style="margin-bottom:16px">
@@ -9366,6 +9373,25 @@ const GM_ICOS={
   calendar:'<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
   check:'<polyline points="20 6 9 17 4 12"/>',
   more:'<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+  /* v16.68: íconos de línea que reemplazan a los emojis */
+  x:'<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+  alert:'<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+  clock:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+  pin:'<line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24z"/>',
+  note:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>',
+  user:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  trend:'<polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>',
+  checkCircle:'<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
+  home:'<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+  truck:'<rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>',
+  pen:'<path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/>',
+  plus:'<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+  pause:'<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
+  play:'<polygon points="6 3 20 12 6 21 6 3"/>',
+  chevL:'<polyline points="15 18 9 12 15 6"/>',
+  chevR:'<polyline points="9 18 15 12 9 6"/>',
+  star:'<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+  move:'<polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/>',
 };
 function gmIco(name,w=16,h=16){ return '<svg viewBox="0 0 24 24" width="'+w+'" height="'+h+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0">'+(GM_ICOS[name]||'')+'</svg>'; }
 
@@ -9671,7 +9697,10 @@ async function _limpiarFotosBase64Manual(){
 }
 
 function _gmChangelogRaw(){
-  return 'v16.67: NUEVO (Tienda online, fase 3 · pedidos web en GestioMada) (1) Cuando un cliente toca «Enviar pedido por WhatsApp» en la tienda, el pedido se guarda solo en Ventas → Cotizaciones con la etiqueta «Web» y un código (W-0001, W-0002…). El mismo código va en el mensaje de WhatsApp, así sabes cuál es. (2) Los precios los calcula Supabase con tu catálogo (incluido el precio al mayor por grupo); la tienda no decide ningún precio. Si el cliente tenía precios viejos en pantalla, la tienda los actualiza y le pide revisar antes de enviar. (3) Cada cotización web muestra la entrega (retiro, delivery o envío nacional), cómo va a pagar (bolívares o divisas) y si se aplicó el precio al mayor. Los productos al mayor ya vienen con el producto «M». (4) Aviso: cuando llega un pedido de la tienda sale un mensaje en pantalla y un número en «Ventas» del menú y en la pestaña Cotizaciones. Se marcan como vistos al abrir la pestaña (cada equipo lleva su cuenta). En Cotizaciones hay filtros «Todas», «Tienda online» y «Hechas aquí», y el buscador encuentra el código. (5) «Convertir en pedido» abre el pedido ya lleno, con canal Online, la nota con el código, la entrega y el pago, y la casilla Envío marcada si el cliente eligió envío nacional. Al guardar el pedido, la cotización se borra como siempre. Tú eliges el cliente y registras el abono. (6) Si el cliente vuelve a enviar el mismo carrito con cambios, se actualiza la misma cotización (mismo código) y te avisa. (7) En «Tienda online» hay un acceso a los pedidos de la tienda. Protección: límite de envíos por conexión y por hora, y un campo oculto contra robots. Supabase: columnas nuevas en cotizaciones (origen, codigo, web) y función tienda_crear_cotizacion(). Las cotizaciones hechas en GestioMada no cambian. \n'+
+  return 'v16.70: AJUSTE (Hoja de pedido) Las notas de producci\u00f3n ahora salen resaltadas en la hoja impresa, igual que el cuadro NOTAS del detalle del pedido: cuadro con fondo rosado y borde rojo, el t\u00edtulo con su \u00edcono y el texto en rojo, en negrita y m\u00e1s grande. Si el pedido no tiene notas, se imprime \u00abSin notas\u00bb como antes. Tambi\u00e9n aplica al imprimir varias hojas a la vez. \n'+
+  'v16.69: AJUSTE (Todos los m\u00f3dulos \u00b7 \u00edconos) Se quitaron los emojis que se usaban como \u00edconos y se cambiaron por \u00edconos de l\u00ednea del mismo estilo que el resto de GestioMada. (1) Pedidos: Delivery, Env\u00edo, Dise\u00f1o y Extras en el detalle; bot\u00f3n Merma de cada producto; vendedor del pedido; aviso de talla y color; \u00abCambiar\u00bb y \u00abEditar variante\u00bb; ventana de entregar varios. (2) Inventario: Merma, Registrar merma, aviso de inventario en negativo y el \u00edcono de merma en los movimientos. (3) Ventas y Cotizaciones: vendedor, notas, Abono y Restante al retirar y la validez de la cotizaci\u00f3n impresa; \u00abVenta anulada\u00bb en el comprobante. (4) Cat\u00e1logo: Importar CSV, Activar y Desactivar, Modo reordenar, y las flechas y la estrella de las fotos de la tienda. (5) Finanzas y Reportes: Alquiler, Estado de resultados, alertas de liquidez y de cobranza. (6) Configuraci\u00f3n: estado de las tasas, exportar e importar del Editor y el registro de la restauraci\u00f3n. (7) Botones de cerrar (X) y marcas de \u00abPagado\u00bb o \u00abListo\u00bb, y los avisos que salen abajo con \u2713 o \u26a0. En las listas desplegables (Canal, Env\u00edo, Ubicaci\u00f3n) y en Reportes por canal se quit\u00f3 el emoji y queda solo el texto, porque una lista desplegable no puede llevar \u00edconos. En el saludo del Dashboard se quit\u00f3 la mano. Los textos que se copian para WhatsApp (resumen del pedido y cotizaci\u00f3n) conservan sus emojis, porque all\u00ed s\u00ed se ven bien. No cambia ning\u00fan c\u00e1lculo ni dato guardado. \n'+
+  'v16.68: NUEVO (Pedidos) (1) Al abrir un pedido que tiene restante aparece el botón «Copiar restante» junto a «Copiar resumen»: copia el mismo texto que la opción del menú ⋮ (por ejemplo «Restante: $19,00 en Bs. 18.000,00» con la tasa BCV de hoy; si se pagó solo en dólares, solo el monto en $). No aparece si el pedido está pagado o cancelado. (2) Hoja de pedido impresa: si el cliente tiene restante, el cuadro «Estado de pago» muestra el monto restante en $ (los mismos números de «Copiar restante»). En Bs no se imprime porque se calcula con la tasa BCV del día en que se pague. Si está pagado, se imprime igual que antes. No cambia ningún cálculo ni dato guardado. \n'+
+  'v16.67: NUEVO (Tienda online, fase 3 · pedidos web en GestioMada) (1) Cuando un cliente toca «Enviar pedido por WhatsApp» en la tienda, el pedido se guarda solo en Ventas → Cotizaciones con la etiqueta «Web» y un código (W-0001, W-0002…). El mismo código va en el mensaje de WhatsApp, así sabes cuál es. (2) Los precios los calcula Supabase con tu catálogo (incluido el precio al mayor por grupo); la tienda no decide ningún precio. Si el cliente tenía precios viejos en pantalla, la tienda los actualiza y le pide revisar antes de enviar. (3) Cada cotización web muestra la entrega (retiro, delivery o envío nacional), cómo va a pagar (bolívares o divisas) y si se aplicó el precio al mayor. Los productos al mayor ya vienen con el producto «M». (4) Aviso: cuando llega un pedido de la tienda sale un mensaje en pantalla y un número en «Ventas» del menú y en la pestaña Cotizaciones. Se marcan como vistos al abrir la pestaña (cada equipo lleva su cuenta). En Cotizaciones hay filtros «Todas», «Tienda online» y «Hechas aquí», y el buscador encuentra el código. (5) «Convertir en pedido» abre el pedido ya lleno, con canal Online, la nota con el código, la entrega y el pago, y la casilla Envío marcada si el cliente eligió envío nacional. Al guardar el pedido, la cotización se borra como siempre. Tú eliges el cliente y registras el abono. (6) Si el cliente vuelve a enviar el mismo carrito con cambios, se actualiza la misma cotización (mismo código) y te avisa. (7) En «Tienda online» hay un acceso a los pedidos de la tienda. Protección: límite de envíos por conexión y por hora, y un campo oculto contra robots. Supabase: columnas nuevas en cotizaciones (origen, codigo, web) y función tienda_crear_cotizacion(). Las cotizaciones hechas en GestioMada no cambian. \n'+
   'v16.66: NUEVO (Tienda online, fase 2 · carrito y precio al mayor) (1) Precio al mayor en la tienda: en «Tienda y fotos» de cada producto eliges su versión al mayor (el producto «M» o «Mayor»), su grupo (ej. Pijamas, Tazas) y, si quieres, un mínimo propio. El producto M vinculado ya no sale suelto en la tienda. (2) En «Tienda online» hay una lista de grupos con su mínimo (Pijamas 4 y Tazas 10 para empezar) y el botón «Vincular detal ↔ mayor», que busca para cada producto su versión M con el mismo nombre, te muestra la lista y solo cambia algo si confirmas. Las pijamas se agrupan solas en «Pijamas» (menos las de mascota) y las tazas en «Tazas». No cambia precios ni nombres. (3) La tienda tiene carrito: el cliente agrega varios productos con sus variantes, elige entrega (retiro, delivery o envío nacional) y cómo va a pagar (bolívares o cada pago en divisas activo), y envía todo en un solo mensaje de WhatsApp con el detalle, el total, el abono del 50% (o pago completo si es envío) y el resto a la tasa BCV del día del pago. (4) El precio al mayor se aplica solo en el carrito al llegar al mínimo, sumando tallas, colores y modelos del mismo grupo; antes de llegar, el cliente ve cuánto le falta y cuánto ahorraría. Supabase: columnas mayor_producto_id, mayor_grupo y mayor_min en productos, clave tienda_mayor_min en config y tienda_catalogo() entrega el precio al mayor (sin costos). \n'+
   'v16.65: CAMBIO (Tasas) La tasa BCV ahora queda fija todo el día, igual que en Divisas BCV. (1) La primera consulta del día (hora de Venezuela) fija la tasa BCV de hoy y no cambia hasta las 12:00 am, aunque el BCV publique en la tarde la del día siguiente. Antes, la actualización de cada hora la cambiaba apenas el BCV la publicaba. (2) Fuentes: la web del BCV (por la función propia divisas-bcv-api, que trae la «fecha valor»), DolarAPI y DolarVZLA. Nunca se toma una tasa cuya fecha valor sea de mañana. (3) Cuando el BCV ya publicó la del día siguiente, aparece un aviso y en Configuración → Tasas se ve «Tasa del lun 14/12 (ya publicada por el BCV) · se usará desde las 12:00 am»; al pasar la medianoche se aplica sola, aunque no haya internet en ese momento. (4) Si la consulta del día llega tarde (ya publicada la de mañana), se mantiene la última tasa vigente. Si la web del BCV confirma con fecha de hoy un valor distinto al fijado, se corrige sola. (5) Con la app abierta y visible, al pasar la medianoche busca la tasa del día nuevo (revisa cada 5 minutos, sin gastar batería con la pantalla apagada). (6) En modo manual, si cambias la tasa BCV en Configuración queda como la tasa de hoy. (7) Todos los dispositivos y la tienda online usan la misma tasa del día (se guarda en Supabase con su fecha y la de mañana). Importante: un equipo con una versión anterior abierta todavía puede cambiar la tasa en la tarde hasta que se actualice. \n'+
   'v16.64: NUEVO (Catálogo · Tienda online, fase 1) (1) Cada producto puede salir en la tienda online pública: en «Ver producto» hay un botón nuevo «Tienda y fotos» con «Publicar en la tienda», «Destacado», nombre y descripción para la tienda y tiempo de producción. Todos los productos empiezan sin publicar; solo se ven los activos, al detal y con precio. (2) Varias fotos por producto: hasta 8, se suben varias a la vez (galería o cámara), se ordenan con ◀ ▶, la estrella elige la portada y ✕ la quita. Cada foto puede asignarse a un color o estampado. La portada es la misma foto de siempre, así que ventas, pedidos, cotizaciones e impresiones no cambian. (3) En el catálogo, las tarjetas publicadas llevan la etiqueta «En tienda»; en Filtros hay un filtro «Tienda» y en Selección múltiple los botones «Publicar en tienda» y «Ocultar de tienda». (4) Botón «Tienda online» (en Filtros y acciones del catálogo): abrir o cerrar la tienda, dirección, QR para imprimir, WhatsApp que recibe los mensajes (0412-6013079), mensaje de bienvenida, tiempos de producción por defecto (textiles 6 a 7 días, lo demás unos 4 días) y qué pagos cuentan como divisas. (5) Las tasas que se suben a Supabase ahora llevan la fecha (hora de Venezuela) para que la tienda sepa si la tasa BCV es la de hoy. Supabase: columnas nuevas en productos (publicado, pub_nombre, pub_descripcion, pub_destacado, pub_dias_prod, fotos) y función pública tienda_catalogo(), que nunca entrega costos, márgenes, recetas ni notas. No cambia ningún cálculo, caja, inventario ni pedido. \n'+
@@ -9759,7 +9788,12 @@ function abrirChangelog(){
 function toast(msg, type='', ms=2600){
   const w=qs('#toastWrap');
   const t=document.createElement('div');
-  t.className='toast '+(type||''); t.textContent=msg; w.appendChild(t);
+  t.className='toast '+(type||'');
+  // v16.68: los avisos que empiezan con ✓ o ⚠ muestran el ícono de línea de GestioMada (sin emojis)
+  const _mi=/^\s*(✓|⚠\uFE0F?)\s*/.exec(String(msg));
+  if(_mi && typeof gmIco==='function'){ t.innerHTML=gmIco(_mi[1]==='✓'?'check':'alert','1.1em','1.1em')+' '; t.appendChild(document.createTextNode(String(msg).slice(_mi[0].length))); }
+  else t.textContent=msg;
+  w.appendChild(t);
   setTimeout(()=>{ t.style.opacity='0'; t.style.transition='opacity .3s'; setTimeout(()=>t.remove(),300); },ms);
 }
 
@@ -10106,7 +10140,7 @@ function makeDirRow(d={}){
     <div style="min-width:100px;flex:1"><label>Costo Ud.</label><input type="text" class="ud p-dir-ud" value="${CFG.moneda||'$'} 0,00" readonly/></div>
     <div style="min-width:90px;flex:1"><label>Cant. a usar</label><input type="text" class="p-dir-util" value="${d.utilcant||'1'}"/></div>
     <div style="min-width:110px;flex:1"><label>Costo utilizado</label><input type="text" class="ud p-dir-used" value="${CFG.moneda||'$'} 0,00" readonly/></div>
-    <div style="flex:0 0 auto;padding-top:20px"><button class="copy-btn" type="button">✕</button></div>`;
+    <div style="flex:0 0 auto;padding-top:20px"><button class="copy-btn" type="button">${gmIco('x','1em','1em')}</button></div>`;
   qs('.copy-btn',r).addEventListener('click',()=>{ r.remove(); persUpdate(); });
   r.addEventListener('input',e=>{ if(e.target.matches('input')) persUpdate(); },true);
   r.dataset.cmTipo='material'; r.insertAdjacentHTML('beforeend','<div class="cm-aviso"></div>'); _cmRestaurarVinculo(r,d);
@@ -10132,7 +10166,7 @@ function makeDepRow(d={}){
     <div style="min-width:100px;flex:1"><label>Costo Ud.</label><input type="text" class="ud p-dep-ud" value="${CFG.moneda||'$'} 0,00" readonly/></div>
     <div style="min-width:80px;flex:1"><label>Cant. usos</label><input type="text" class="p-dep-usos" value="${d.usos||'1'}"/></div>
     <div style="min-width:100px;flex:1"><label>Costo util.</label><input type="text" class="ud p-dep-used" value="${CFG.moneda||'$'} 0,00" readonly/></div>
-    <div style="flex:0 0 auto;padding-top:20px"><button class="copy-btn" type="button">✕</button></div>`;
+    <div style="flex:0 0 auto;padding-top:20px"><button class="copy-btn" type="button">${gmIco('x','1em','1em')}</button></div>`;
   const mSel=qs('.p-dep-modo',r), vW=qs('.p-dep-vida-w',r), cW=qs('.p-dep-cap-w',r);
   mSel.addEventListener('change',()=>{ const mv=mSel.value==='vida'; vW.style.display=mv?'block':'none'; cW.style.display=mv?'none':'flex'; persUpdate(); });
   qs('.copy-btn',r).addEventListener('click',()=>{ r.remove(); persUpdate(); });
@@ -10151,7 +10185,7 @@ function makeMoRow(d={}){
     <div style="min-width:80px;flex:1"><label>Run (min)</label><input type="text" class="p-mo-run" value="${d.runMin||'0'}"/></div>
     <div style="min-width:70px;flex:1"><label>Unidades</label><input type="text" class="p-mo-units" value="${d.units||'1'}"/></div>
     <div style="min-width:100px;flex:1"><label>MO por Ud.</label><input type="text" class="ud p-mo-ud" value="${CFG.moneda||'$'} 0,00" readonly/></div>
-    <div style="flex:0 0 auto;padding-top:20px"><button class="copy-btn p-mo-del" type="button">✕</button></div>`;
+    <div style="flex:0 0 auto;padding-top:20px"><button class="copy-btn p-mo-del" type="button">${gmIco('x','1em','1em')}</button></div>`;
   r.addEventListener('input',e=>{ if(e.target.matches('input,select')) persUpdate(); },true);
   return r;
 }
@@ -10176,7 +10210,7 @@ function makeAreaRow(d={}){
     <div style="min-width:140px"><label>$/cm² calc.</label><div class="pill" style="border-radius:12px"><span class="p-ar-ppcm2">${CFG.moneda||'$'} 0,000000</span></div></div>
     <div style="min-width:130px"><label>Área (cm²)</label><div class="pill" style="border-radius:12px"><span class="p-ar-parea">0,00</span></div></div>
     <div style="min-width:140px"><label>Costo material</label><div class="pill" style="border-radius:12px"><strong class="p-ar-pcost">${CFG.moneda||'$'} 0,00</strong></div></div>
-    <div style="flex:0 0 auto;padding-top:20px"><button class="copy-btn p-ar-del" type="button">✕</button></div>`;
+    <div style="flex:0 0 auto;padding-top:20px"><button class="copy-btn p-ar-del" type="button">${gmIco('x','1em','1em')}</button></div>`;
   r.dataset.cmTipo='area'; r.insertAdjacentHTML('beforeend','<div class="cm-aviso"></div>'); _cmRestaurarVinculo(r,d);
   return r;
 }
@@ -10791,7 +10825,7 @@ function mcAgregarLineaReceta(ins_id='', cant=1){
       ${insumos.map(i=>`<option value="${i.id}"${String(i.id)===String(ins_id)?'  selected':''}>${esc(i.nombre)}${i.unidad?' ('+esc(i.unidad)+')':''}</option>`).join('')}
     </select>
     <input type="text" class="mc-rec-cant" value="${String(cant).replace('.',',')}" placeholder="Cant." style="width:70px"/>
-    <button type="button" onclick="this.closest('div').remove()" style="background:none;border:none;cursor:pointer;color:var(--danger);font-size:16px;flex-shrink:0">✕</button>`;
+    <button type="button" onclick="this.closest('div').remove()" style="background:none;border:none;cursor:pointer;color:var(--danger);font-size:16px;flex-shrink:0">${gmIco('x','1em','1em')}</button>`;
   wrap.appendChild(row);
 }
 function mcLeerReceta(){
@@ -11001,7 +11035,7 @@ function mpmAgregarLineaReceta(ins_id='', cant=1){
       ${insumos.map(i=>`<option value="${i.id}"${String(i.id)===String(ins_id)?'  selected':''}>${esc(i.nombre)}${i.unidad?' ('+esc(i.unidad)+')':''}</option>`).join('')}
     </select>
     <input type="text" class="mpm-rec-cant" value="${String(cant).replace('.',',')}" placeholder="Cant." style="width:70px" title="Cantidad por unidad producida"/>
-    <button type="button" onclick="this.closest('div').remove()" style="background:none;border:none;cursor:pointer;color:var(--danger);font-size:16px;flex-shrink:0" title="Quitar">✕</button>`;
+    <button type="button" onclick="this.closest('div').remove()" style="background:none;border:none;cursor:pointer;color:var(--danger);font-size:16px;flex-shrink:0" title="Quitar">${gmIco('x','1em','1em')}</button>`;
   wrap.appendChild(row);
 }
 function mpmLeerReceta(){
@@ -11214,7 +11248,7 @@ function _catRenderRevisionImport(){
     </div>`;
   const errWrap = qs('#cat-import-errores');
   if(errWrap) errWrap.innerHTML = data.errores.length
-    ? `<div style="font-size:12px;color:var(--danger,#dc2626);max-height:110px;overflow:auto;margin-bottom:6px">${data.errores.map(e=>`<div>⚠ ${esc(e)}</div>`).join('')}</div>`
+    ? `<div style="font-size:12px;color:var(--danger,#dc2626);max-height:110px;overflow:auto;margin-bottom:6px">${data.errores.map(e=>`<div>${gmIco('alert','1.1em','1.1em')} ${esc(e)}</div>`).join('')}</div>`
     : '';
   const choqWrap = qs('#cat-import-choques');
   if(choqWrap){
@@ -11467,7 +11501,7 @@ function renderCatalogo(){
         <button class="btn btn-brand btn-sm" onclick="verProd(${ri})">Ver</button>
         <button class="btn btn-sm" onclick="editarProd(${ri})" aria-label="Editar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
         <button class="btn btn-sm" onclick="duplicarProd(${ri})" title="Duplicar" aria-label="Duplicar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
-        <button class="btn btn-danger btn-sm" onclick="eliminarProd(${ri})">✕</button>
+        <button class="btn btn-danger btn-sm" onclick="eliminarProd(${ri})">${gmIco('x','1em','1em')}</button>
       </div>`;
     return card;
   }
@@ -11580,7 +11614,7 @@ function verProd(idx){
     ${recetaHtml}
     ${histHtml}
     <p class="muted" style="margin-top:12px;font-size:11px">Creado: ${new Date(p.fecha||Date.now()).toLocaleDateString('es-ES')}</p>`;
-  const btn=qs('#mvp-toggle'); if(btn){ btn.textContent=p.estado==='activo'?'⏸ Desactivar':'▶ Activar'; btn.className='btn '+(p.estado==='activo'?'btn-danger':'btn-ok')+' btn-sm'; }
+  const btn=qs('#mvp-toggle'); if(btn){ btn.innerHTML=p.estado==='activo'?gmIco('pause','1.1em','1.1em')+' Desactivar':gmIco('play','1.1em','1.1em')+' Activar'; btn.className='btn '+(p.estado==='activo'?'btn-danger':'btn-ok')+' btn-sm'; }
   openModal('m-ver-prod');
 }
 /* ══════════════════════════════════════════════════════════════
@@ -11761,10 +11795,10 @@ function _tdRenderFotos(){
       <img src="${esc(f.preview||f.url)}" alt="Foto ${i+1}" loading="lazy"/>
       ${f.subiendo?'<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600">Subiendo…</div>':`
       <div class="td-foto-acts">
-        <button type="button" onclick="_tdMoverFoto(${i},-1)" ${i===0?'disabled':''} aria-label="Mover a la izquierda">◀</button>
-        <button type="button" onclick="_tdMoverFoto(${i},-${i})" ${i===0?'disabled':''} aria-label="Usar como portada" title="Usar como portada">★</button>
-        <button type="button" onclick="_tdMoverFoto(${i},1)" ${i===fotos.length-1?'disabled':''} aria-label="Mover a la derecha">▶</button>
-        <button type="button" onclick="_tdQuitarFoto(${i})" aria-label="Quitar foto" style="color:var(--danger, #dc2626)">✕</button>
+        <button type="button" onclick="_tdMoverFoto(${i},-1)" ${i===0?'disabled':''} aria-label="Mover a la izquierda">${gmIco('chevL','1.1em','1.1em')}</button>
+        <button type="button" onclick="_tdMoverFoto(${i},-${i})" ${i===0?'disabled':''} aria-label="Usar como portada" title="Usar como portada">${gmIco('star','1.1em','1.1em')}</button>
+        <button type="button" onclick="_tdMoverFoto(${i},1)" ${i===fotos.length-1?'disabled':''} aria-label="Mover a la derecha">${gmIco('chevR','1.1em','1.1em')}</button>
+        <button type="button" onclick="_tdQuitarFoto(${i})" aria-label="Quitar foto" style="color:var(--danger, #dc2626)">${gmIco('x','1em','1em')}</button>
       </div>
       ${opts.length?`<select onchange="_tdFotoVariante(${i},this.value)" aria-label="Variante de la foto ${i+1}"><option value="">Todas</option>${['Color','Estampado'].map(g=>{ const og=opts.filter(o=>o.g===g); return og.length?`<optgroup label="${g}">${og.map(o=>`<option value="${esc(o.v)}" ${o.v===sel?'selected':''}>${esc(o.t)}</option>`).join('')}</optgroup>`:''; }).join('')}</select>`:''}`}
     </div>`;
@@ -11975,7 +12009,7 @@ function _tdRenderGrupos(){
     return `<div class="mto-grow" style="display:grid;grid-template-columns:1fr 90px 36px;gap:6px;align-items:center;margin-bottom:6px">
       <input type="text" class="mto-g" maxlength="40" placeholder="Nombre del grupo" value="${esc(x.g)}"/>
       <input type="text" class="mto-n" inputmode="numeric" maxlength="4" placeholder="Mín." value="${esc(x.n)}" aria-label="Mínimo de unidades"/>
-      <button type="button" class="btn btn-sm" onclick="_tdGrupoQuitar(${i})" aria-label="Quitar grupo" title="${usados} producto${usados===1?'':'s'} en este grupo">✕</button>
+      <button type="button" class="btn btn-sm" onclick="_tdGrupoQuitar(${i})" aria-label="Quitar grupo" title="${usados} producto${usados===1?'':'s'} en este grupo">${gmIco('x','1em','1em')}</button>
     </div>`;
   }).join('') || '<div class="td-row-s">Aún no hay grupos.</div>';
 }
@@ -12170,7 +12204,7 @@ function renderClientes(){
         <div class="li-actions">
           <button class="btn btn-brand btn-sm" onclick="verCliente(${ri})">Ver</button>
           <button class="btn btn-sm" onclick="editarCliente2(${ri})" aria-label="Editar cliente"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
-          <button class="btn btn-danger btn-sm" onclick="eliminarCliente2(${ri})">✕</button>
+          <button class="btn btn-danger btn-sm" onclick="eliminarCliente2(${ri})">${gmIco('x','1em','1em')}</button>
         </div>
       </div>`;
     frag.appendChild(item);
@@ -12528,7 +12562,7 @@ function _dhChartTopProds(data){
   </svg>`;
 }
 function _dhGreeting(){
-  const g=qs('#dh-greet-name'); if(g) g.textContent='Hola, '+(CURRENT_USR_NOM ? CURRENT_USR_NOM.split(' ')[0] : (ROLES[CURRENT_ROL]?.label||'')) +' 👋';
+  const g=qs('#dh-greet-name'); if(g) g.textContent='Hola, '+(CURRENT_USR_NOM ? CURRENT_USR_NOM.split(' ')[0] : (ROLES[CURRENT_ROL]?.label||''));
   const d=qs('#dh-greet-date'); if(d) d.textContent=new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
   const b=qs('#dh-greet-bcv'); if(b){ const bcv=(typeof getTasaBCV==='function')?getTasaBCV():0; b.textContent= bcv>0 ? ('BCV Bs '+bcv.toFixed(2).replace('.',',')) : 'BCV —'; }
 }
@@ -12732,25 +12766,25 @@ async function ejecutarRestaurarRespaldo(){
     for(const nombreTabla of _ORDEN_RESTAURAR){
       const filas = tablas[nombreTabla];
       if(!Array.isArray(filas) || !filas.length) continue;
-      escribir(`⏳ ${nombreTabla}: ${filas.length} registros…`);
+      escribir(`${gmIco('clock','1.1em','1.1em')} ${nombreTabla}: ${filas.length} registros…`);
       for(let i=0;i<filas.length;i+=200){
         const bloque = filas.slice(i, i+200);
         const { error } = await SUPA.from(nombreTabla).upsert(bloque, { onConflict:'id' });
-        if(error){ escribir(`&nbsp;&nbsp;⚠ ${nombreTabla}: ${error.message}`); console.warn('[Restaurar]', nombreTabla, error.message); }
+        if(error){ escribir(`&nbsp;&nbsp;${gmIco('alert','1.1em','1.1em')} ${nombreTabla}: ${error.message}`); console.warn('[Restaurar]', nombreTabla, error.message); }
       }
-      escribir(`✓ ${nombreTabla} restaurado`);
+      escribir(`${gmIco('check','1em','1em')} ${nombreTabla} restaurado`);
     }
     if(Array.isArray(tablas.config) && tablas.config.length){
-      escribir(`⏳ config: ${tablas.config.length} ajustes…`);
+      escribir(`${gmIco('clock','1.1em','1.1em')} config: ${tablas.config.length} ajustes…`);
       const { error } = await SUPA.from('config').upsert(tablas.config, { onConflict:'clave' });
-      if(error) escribir(`&nbsp;&nbsp;⚠ config: ${error.message}`);
-      else escribir('✓ config restaurado');
+      if(error) escribir(`&nbsp;&nbsp;${gmIco('alert','1.1em','1.1em')} config: ${error.message}`);
+      else escribir(''+gmIco('check','1em','1em')+' config restaurado');
     }
-    escribir('<strong>✓ Restauración completa. Recargando la app…</strong>');
+    escribir('<strong>'+gmIco('check','1em','1em')+' Restauración completa. Recargando la app…</strong>');
     toast('Respaldo restaurado — recargando…','ok');
     setTimeout(()=>location.reload(), 1800);
   }catch(e){
-    escribir(`⚠ Error inesperado: ${e.message}`);
+    escribir(`${gmIco('alert','1.1em','1.1em')} Error inesperado: ${e.message}`);
     toast('Error durante la restauración: '+e.message,'err');
     if(btn) btn.disabled = false;
   }
@@ -13567,7 +13601,7 @@ function abrirModalSqlUsuarios(mensaje){
     div.innerHTML = `
 <div class="modal-bg" id="m-sql-usuarios" onclick="if(event.target===this)closeModal('m-sql-usuarios')" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:600px">
-    <button class="modal-close" onclick="closeModal('m-sql-usuarios')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-sql-usuarios')">${gmIco('x','1em','1em')}</button>
     <div class="modal-title">Verificar sync — Tabla "usuarios"</div>
     <div id="msql-msg" style="font-size:13px;margin:10px 0;padding:10px 12px;background:rgba(245,158,11,.10);border-radius:8px;color:var(--warn)"></div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:6px">SQL a ejecutar en Supabase → SQL Editor:</div>
@@ -14348,7 +14382,7 @@ function _tasaCamposFecha(){
 }
 function _tasaEstadoHtml(usdBcv, parRate, hora, fuente){
   const f=n=>isFinite(n)?fmtBs(n):'—';
-  let h=`✓ BCV de hoy (${esc(_fechaCortaGM(_tdHoyVET()))}): <b>${f(usdBcv)}</b> Bs/$ · fija hasta las 11:59 pm${fuente&&fuente!=='fija'?' · fuente: '+esc(fuente):''}  ·  Paralela: ${f(parRate)} Bs/$  ·  ${esc(hora)}`;
+  let h=`${gmIco('check','1em','1em')} BCV de hoy (${esc(_fechaCortaGM(_tdHoyVET()))}): <b>${f(usdBcv)}</b> Bs/$ · fija hasta las 11:59 pm${fuente&&fuente!=='fija'?' · fuente: '+esc(fuente):''}  ·  Paralela: ${f(parRate)} Bs/$  ·  ${esc(hora)}`;
   const m=CFG.tasa_bcv_manana;
   if(m && m.fecha>_tdHoyVET() && parseFloat(m.usd)>0) h+=`<br><span style="color:var(--brand-ink);font-weight:600">Tasa del ${esc(_fechaCortaGM(m.fecha))} (ya publicada por el BCV): ${fmtBs(m.usd)} Bs/$ · se usará desde las 12:00 am</span>`;
   return h;
@@ -14369,7 +14403,7 @@ async function fetchTasasGM(force=false, avisar=false){
   // v16.40: avisar=true (botón) → el resultado también sale en pantalla como aviso
   const btn=qs('#btn_fetch_tasas');
   const st=qs('#cfg_tasa_status');
-  if(st){ st.style.display='block'; st.textContent='⏳ Consultando tasas…'; st.style.color='var(--muted)'; }
+  if(st){ st.style.display='block'; st.innerHTML=gmIco('clock','1.1em','1.1em')+' Consultando tasas…'; st.style.color='var(--muted)'; }
   if(btn){ btn.disabled=true; }
 
   // Throttle: no refrescar si fue hace menos de 1 hora (salvo force)
@@ -14377,7 +14411,7 @@ async function fetchTasasGM(force=false, avisar=false){
     const lastOk=parseInt(localStorage.getItem(LS_TASA_LAST_OK)||'0');
     // v16.65: si la tasa BCV guardada no es la de hoy (pasó la medianoche) se consulta igual
     if(lastOk && (Date.now()-lastOk)<3600000 && _tasaBcvFijaHoy()){
-      if(st){ st.textContent='✓ Tasas actualizadas recientemente.'; st.style.color='var(--ok)'; }
+      if(st){ st.innerHTML=gmIco('check','1em','1em')+' Tasas actualizadas recientemente.'; st.style.color='var(--ok)'; }
       if(avisar) toast('Las tasas ya se actualizaron hace menos de 1 hora.','ok',4000);
       if(btn){ btn.disabled=false; }
       return;
@@ -14532,7 +14566,7 @@ async function fetchTasasGM(force=false, avisar=false){
     // Sincronizar tasas actualizadas a Supabase para todos los dispositivos
     _sincTasasAutoSupa();
   } else {
-    if(st){ st.textContent='⚠ No se pudo obtener tasas. Revisa la conexión o usa Modo Manual.'; st.style.color='var(--danger)'; }
+    if(st){ st.innerHTML=gmIco('alert','1.1em','1.1em')+' No se pudo obtener tasas. Revisa la conexión o usa Modo Manual.'; st.style.color='var(--danger)'; }
     if(avisar) toast('No se pudieron obtener las tasas. Revisa la conexión o usa Modo Manual.','err',5000);
   }
 
@@ -15453,7 +15487,7 @@ function varPilaAgregarFila(modo, prod){
   fila.innerHTML=
     '<div class="var-fila-head"><div class="var-fila-tit"></div><div class="var-fila-acc">'+
       '<button type="button" class="var-omitir" onclick="varPilaOmitir(\''+modo+'\',\''+pre+'\')">Omitir</button>'+
-      '<button type="button" class="var-x" title="Quitar esta fila" aria-label="Quitar esta fila" onclick="varPilaQuitar(\''+modo+'\',\''+pre+'\')">✕</button>'+
+      '<button type="button" class="var-x" title="Quitar esta fila" aria-label="Quitar esta fila" onclick="varPilaQuitar(\''+modo+'\',\''+pre+'\')">'+gmIco('x','1em','1em')+'</button>'+
     '</div></div>'+
     '<div class="var-fila-campos">'+
       '<div><label>Talla *</label><select id="'+pre+'_talla"></select></div>'+
@@ -16094,7 +16128,7 @@ function renderCotizaciones(){
           </div>
           <div style="font-size:11px;color:var(--muted);margin-top:4px">${itemsPrev||'—'}</div>
           ${webHtml}
-          ${(c.notas && !esWeb)?`<div style="font-size:11px;color:var(--muted);margin-top:3px;font-style:italic">📝 ${esc(c.notas)}</div>`:''}
+          ${(c.notas && !esWeb)?`<div style="font-size:11px;color:var(--muted);margin-top:3px;font-style:italic">${gmIco('note','1.1em','1.1em')} ${esc(c.notas)}</div>`:''}
         </div>
         <div style="text-align:right;flex-shrink:0">
           <div class="cot-tot" style="font-weight:700;font-size:14px;color:var(--brand)">${totalStr}</div>
@@ -16332,11 +16366,11 @@ function cotImprimir(id){
     ${abonoPct>0 ? `
     <div style="background:#fff3cd;border-radius:8px;padding:12px 16px;margin-top:8px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-        <span style="font-size:12px;color:#856404;font-weight:700">📌 Abono ${abonoPct}%</span>
+        <span style="font-size:12px;color:#856404;font-weight:700">${gmIco('pin','1.1em','1.1em')} Abono ${abonoPct}%</span>
         <span style="font-size:16px;font-weight:900;color:#856404">Bs ${abonoBs.toFixed(2).replace('.',',')} <span style="font-size:12px;font-weight:600">ó ${fmtUsd(abonoUsd)}</span></span>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #f5d06a;padding-top:6px">
-        <span style="font-size:12px;color:#856404;font-weight:700">📌 Restante al retirar</span>
+        <span style="font-size:12px;color:#856404;font-weight:700">${gmIco('pin','1.1em','1.1em')} Restante al retirar</span>
         <span style="font-size:14px;font-weight:700;color:#856404">${fmtUsd(restUsd)} al BCV del día</span>
       </div>
     </div>` : ''}
@@ -16349,11 +16383,11 @@ function cotImprimir(id){
     ${abonoPct>0 ? `
     <div style="background:#fff3cd;border-radius:8px;padding:12px 16px;margin-top:8px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-        <span style="font-size:12px;color:#856404;font-weight:700">📌 Abono ${abonoPct}%</span>
+        <span style="font-size:12px;color:#856404;font-weight:700">${gmIco('pin','1.1em','1.1em')} Abono ${abonoPct}%</span>
         <span style="font-size:16px;font-weight:900;color:#856404">${fmtUsd(abonoUsd)}</span>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #f5d06a;padding-top:6px">
-        <span style="font-size:12px;color:#856404;font-weight:700">📌 Restante al retirar</span>
+        <span style="font-size:12px;color:#856404;font-weight:700">${gmIco('pin','1.1em','1.1em')} Restante al retirar</span>
         <span style="font-size:14px;font-weight:700;color:#856404">${fmtUsd(restUsd)}</span>
       </div>
     </div>` : ''}
@@ -16456,7 +16490,7 @@ function cotImprimir(id){
     </div>` : ''}
 
     <div class="validez">
-      <span>⏳ Esta cotización es válida por 24 horas desde su emisión</span>
+      <span>${gmIco('clock','1.1em','1.1em')} Esta cotización es válida por 24 horas desde su emisión</span>
       <span style="font-weight:700">Vence: ${fechaVence}</span>
     </div>
 
@@ -17073,7 +17107,7 @@ function renderItemsVenta(){
       </div>
       <input type="text" value="${it.precio_unit.toFixed(2).replace('.',',')}" onchange="venPrecio(${i},this.value)" style="width:80px;text-align:right;padding:4px 8px;font-size:13px;border-radius:8px;border:1px solid #e5e7eb"/>
       <div style="min-width:80px;text-align:right;font-weight:700">${euro(it.precio_unit*it.cant)}</div>
-      <button class="copy-btn" onclick="venQuit(${i})" style="color:var(--danger)">✕</button>
+      <button class="copy-btn" onclick="venQuit(${i})" style="color:var(--danger)">${gmIco('x','1em','1em')}</button>
     </div>`).join('');
 }
 function venCant(i,d){ if(_venItems[i]){ _venItems[i].cant=Math.max(1,(_venItems[i].cant||1)+d); renderItemsVenta(); recalcVenta(); } }
@@ -17275,7 +17309,7 @@ function renderVentas(){
     const tipoChip=VEN_TIPO_COLOR[v.tipo]||'chip-ok';
     const canalLbl=CANALES_LABEL[v.canal]||CANALES_LABEL.local;
     const canalStyle=CANALES_COLOR[v.canal]||CANALES_COLOR.local;
-    const autorBadge=v.usuario_nom?`<span class="chip" style="font-size:10px;background:#f0f4ff">👤 ${v.usuario_nom.split(' ')[0]}</span>`:'';
+    const autorBadge=v.usuario_nom?`<span class="chip" style="font-size:10px;background:#f0f4ff">${gmIco('user','1.1em','1.1em')} ${v.usuario_nom.split(' ')[0]}</span>`:'';
     const item=document.createElement('div'); item.className='list-item'; item.style.cssText='margin-bottom:10px;flex-wrap:wrap;gap:8px';
     item.innerHTML=`
       <div class="li-ico ven-num" style="background:#eef2f5;font-size:12px;font-weight:700;color:#1e40af">${v.numero.replace('VEN-','#')}</div>
@@ -17354,11 +17388,11 @@ function verVenta(idx){
 
   qs('#mvven-body').innerHTML=`
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-      <span class="chip chip-ok">✓ Completada</span>
+      <span class="chip chip-ok">${gmIco('check','1em','1em')} Completada</span>
       <span class="chip chip-info">${METODOS_LABEL[v.metodo]||v.metodo}</span>
       ${v.canal?`<span class="chip" style="${CANALES_COLOR[v.canal]||CANALES_COLOR.local}">${CANALES_LABEL[v.canal]||CANALES_LABEL.local}</span>`:''}
       <span class="chip">${new Date(v.fecha).toLocaleDateString('es-ES',{day:'2-digit',month:'short',year:'numeric'})}</span>
-      ${v.usuario_nom?`<span class="chip" style="background:#f0f4ff;color:#3b5bdb;font-weight:600">👤 ${esc(v.usuario_nom)}</span>`:''}
+      ${v.usuario_nom?`<span class="chip" style="background:#f0f4ff;color:#3b5bdb;font-weight:600">${gmIco('user','1.1em','1.1em')} ${esc(v.usuario_nom)}</span>`:''}
       ${v.estado==='anulada'?'<span class="chip chip-danger">ANULADA</span>':''}
     </div>
     <div class="card" style="padding:12px;margin-bottom:10px">
@@ -17500,7 +17534,7 @@ function imprimirComprobante(){
   <button class="print-btn" onclick="window.print()"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Imprimir recibo</button>
   <div class="page">
     <div class="top-bar"></div>
-    ${v.estado==='anulada'?'<div class="anulada">⚠ VENTA ANULADA</div>':''}
+    ${v.estado==='anulada'?'<div class="anulada">'+gmIco('alert','1.1em','1.1em')+' VENTA ANULADA</div>':''}
 
     <div class="header-row">
       <div>
@@ -18697,15 +18731,15 @@ function _renderVarianteItemEdit(it, i) {
     .map(v => '<span style="font-size:10px;padding:1px 7px;border-radius:999px;background:#ffe3ee;color:#be185d;font-weight:600">'+esc(v)+'</span>')
     .join('');
   if (prod && prodConVariantes(prod)) {
-    html += '<button type="button" onclick="pedToggleEditVariante('+i+')" style="font-size:10px;padding:1px 8px;border-radius:999px;border:1px solid #e07ab0;color:#be185d;background:transparent;cursor:pointer;margin-left:2px">✏ Cambiar</button>';
-    html += '<button type="button" onclick="pedLimpiarVariante('+i+')" style="font-size:10px;padding:1px 8px;border-radius:999px;border:1px solid #e07ab0;color:#be185d;background:transparent;cursor:pointer">✕ Quitar</button>';
+    html += '<button type="button" onclick="pedToggleEditVariante('+i+')" style="font-size:10px;padding:1px 8px;border-radius:999px;border:1px solid #e07ab0;color:#be185d;background:transparent;cursor:pointer;margin-left:2px">'+gmIco('edit','1.1em','1.1em')+' Cambiar</button>';
+    html += '<button type="button" onclick="pedLimpiarVariante('+i+')" style="font-size:10px;padding:1px 8px;border-radius:999px;border:1px solid #e07ab0;color:#be185d;background:transparent;cursor:pointer">'+gmIco('x','1em','1em')+' Quitar</button>';
   }
   html += '</div>';
   if (enEdicion && prod) {
     const tallaOpts = tallas.map(t => '<option value="'+esc(t)+'"'+(it.talla===t?' selected':'')+'>'+esc(tallaOptLabel(prod,t))+'</option>').join('');
     const colorOpts = colores.map(c => '<option value="'+esc(c)+'"'+(it.color===c?' selected':'')+'>'+esc(colorOptLabel(prod,c))+'</option>').join('');
     html += '<div style="margin-top:6px;padding:8px 10px;background:rgba(234,141,185,.10);border:1px solid rgba(234,141,185,.45);border-radius:8px">';
-    html += '<div style="font-size:11px;font-weight:600;color:#be185d;margin-bottom:6px">✏ Editar variante</div>';
+    html += '<div style="font-size:11px;font-weight:600;color:#be185d;margin-bottom:6px">'+gmIco('edit','1.1em','1.1em')+' Editar variante</div>';
     html += '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end">';
     if (tallas.length) {
       html += '<div style="flex:1;min-width:80px"><label style="font-size:10px;color:var(--muted)">Talla</label>';
@@ -18756,7 +18790,7 @@ ${it._necesita_variante ? (()=>{
   const tallas = prod ? tallasParaGrupos(gruposTallaDeProducto(prod)) : [];
   const colores = prod ? (prod.textil_colores||[]) : [];
   return `<div style="margin-top:6px;padding:8px 10px;background:rgba(245,158,11,.10);border:1px solid rgba(245,158,11,.45);border-radius:8px">
-    <div style="font-size:11px;font-weight:600;color:var(--warn);margin-bottom:6px">⚠ ${tallas.length?'Selecciona talla y color':'Selecciona el color'} para este producto</div>
+    <div style="font-size:11px;font-weight:600;color:var(--warn);margin-bottom:6px">${gmIco('alert','1.1em','1.1em')} ${tallas.length?'Selecciona talla y color':'Selecciona el color'} para este producto</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end">
       ${tallas.length?`<div style="flex:1;min-width:80px"><label style="font-size:10px;color:var(--muted)">Talla *</label>
         <select id="_pv_talla_${i}" style="font-size:12px;padding:4px 6px;width:100%"><option value="">—</option>${tallas.map(t=>`<option value="${t}">${esc(tallaOptLabel(prod,t))}</option>`).join('')}</select>
@@ -18780,7 +18814,7 @@ ${it._necesita_variante ? (()=>{
   </div>`;
 })() : ''}
         </div>
-        <button class="copy-btn" onclick="quitarItem(${i})" style="color:var(--danger);flex-shrink:0">✕</button>
+        <button class="copy-btn" onclick="quitarItem(${i})" style="color:var(--danger);flex-shrink:0">${gmIco('x','1em','1em')}</button>
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <div style="display:flex;align-items:center;gap:4px">
@@ -19499,7 +19533,7 @@ function renderPedidos(){
           <span class="chip ${CHIP_PAGO[ep]||'chip-warn'}">${PED_PAGOS[ep]||ep}</span>
           ${vencido?'<span class="chip chip-danger">Vencido</span>':''}
           ${p.canal?`<span class="chip" style="font-size:10px;${CANALES_COLOR[normalizarCanalVenta(p.canal)]||CANALES_COLOR.local}">${CANALES_LABEL[normalizarCanalVenta(p.canal)]||CANALES_LABEL.local}</span>`:''}
-          ${p.usuario_nom?`<span class="chip" style="font-size:10px;background:#f0f4ff;color:#3b5bdb">👤 ${esc(p.usuario_nom.split(' ')[0])}</span>`:''}
+          ${p.usuario_nom?`<span class="chip" style="font-size:10px;background:#f0f4ff;color:#3b5bdb">${gmIco('user','1.1em','1.1em')} ${esc(p.usuario_nom.split(' ')[0])}</span>`:''}
         </div>
         ${(p.items&&p.items.length)?`<div class="ped-items-preview">${p.items.map(it=>`<span style="display:inline-block;margin-right:6px">${it.cant}× ${esc(it.nombre)}${(it.talla||it.color||it.estampado||it.caracteristica||it.con_caja)?` <span style="font-size:10px;color:#be185d;font-weight:600">${esc([tallaVisible(it.talla),it.color,it.estampado,it.caracteristica,cajaTxt(it)].filter(Boolean).join(' · '))}</span>`:''}</span>`).join('')}</div>`:''}
         ${(()=>{ const notasLimpias=(p.notas||'').split(' | ').filter(s=>!s.startsWith('Delivery:')&&!s.startsWith('Envío:')&&!s.startsWith('Diseño:')&&!s.startsWith('Extras:')).join(' | ').trim(); return notasLimpias?`<div class="ped-items-preview" style="color:var(--danger-ink);margin-top:2px"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0;margin-right:3px"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg>${esc(notasLimpias)}</div>`:''; })()}
@@ -19521,13 +19555,13 @@ function renderPedidos(){
           if(_usdPuro){
             const restUsdBase=Math.max(0,p.total-totalPagado(p));
             return `<div style="font-weight:700;font-size:18px;letter-spacing:-.02em;color:var(--brand-ink)">$${p.total.toFixed(2).replace('.',',')}</div>`+
-              (restUsdBase>PED_SALDO_TOLERANCIA?`<div style="font-size:12px;color:var(--danger-ink);font-weight:600">Restante: $${restUsdBase.toFixed(2).replace('.',',')}</div>`:`<div style="font-size:12px;color:var(--ok-ink);font-weight:600">✓ Pagado</div>`);
+              (restUsdBase>PED_SALDO_TOLERANCIA?`<div style="font-size:12px;color:var(--danger-ink);font-weight:600">Restante: $${restUsdBase.toFixed(2).replace('.',',')}</div>`:`<div style="font-size:12px;color:var(--ok-ink);font-weight:600">${gmIco('check','1em','1em')} Pagado</div>`);
           }
           return `<div style="font-weight:700;font-size:18px;letter-spacing:-.02em;color:var(--brand-ink)">$${totalCDif.toFixed(2).replace('.',',')}</div>`+
             (totalBs>0?`<div style="font-size:14px;font-weight:600;color:var(--ok-ink)">Bs ${fmtBs(totalBs)}</div>`:'') +
             (restCDif>PED_SALDO_TOLERANCIA?
               `<div style="font-size:12px;color:var(--danger-ink);font-weight:600">Restante: $${restCDif.toFixed(2).replace('.',',')}</div>`+(_bcvL>0?`<div style="font-size:11px;color:var(--danger-ink);font-weight:600">Restante Bs: ${fmtBs(restBs)}</div>`:'')
-              :`<div style="font-size:12px;color:var(--ok-ink);font-weight:600">✓ Pagado</div>`);
+              :`<div style="font-size:12px;color:var(--ok-ink);font-weight:600">${gmIco('check','1em','1em')} Pagado</div>`);
         })()}
         ${p.fecha_entrega?`<div style="font-size:13px;color:var(--muted);font-weight:600">Entrega: ${fmtFecha(p.fecha_entrega)}</div>`:''}
       </div>
@@ -19617,6 +19651,17 @@ function _pimRestante(p){
   const bs=bcv>0?Math.max(0,round2(usdToBs(totalCDif,bcv)-usdToBs(pagCDif,bcv))):0;
   return {hay:r>PED_SALDO_TOLERANCIA, usd:r, bs};
 }
+/* v16.68: texto del restante (el mismo en el menú ⋮ y en el detalle del pedido) */
+function _pimRestanteTxt(p){
+  const r=_pimRestante(p);
+  return 'Restante: $'+r.usd.toFixed(2).replace('.',',')+(r.bs>0?' en Bs. '+fmtBs(r.bs):'');
+}
+/* v16.68: botón «Copiar restante» en el detalle del pedido */
+function copiarRestantePedido(){
+  const p=loadPed()[_pedIdx]; if(!p){ toast('Pedido no encontrado','warn'); return; }
+  if(!_pimRestante(p).hay){ toast('Este pedido no tiene restante','warn'); return; }
+  _pbkCopiarTexto(_pimRestanteTxt(p),'Restante copiado');
+}
 function pedItemMenuCerrar(){
   qs('#ped-item-menu')?.classList.remove('open');
   qs('#ped-item-menu-bg')?.classList.remove('open');
@@ -19632,11 +19677,7 @@ function pedItemAccion(acc, ri){
     return _pedToggleSeleccion(p.id);
   }
   if(acc==='copiar') return _pbkCopiarTexto(textoResumenPedido(p), 'Resumen del pedido copiado');
-  if(acc==='restante'){
-    const r=_pimRestante(p);
-    const txt='Restante: $'+r.usd.toFixed(2).replace('.',',')+(r.bs>0?' en Bs. '+fmtBs(r.bs):'');
-    return _pbkCopiarTexto(txt,'Restante copiado');
-  }
+  if(acc==='restante') return _pbkCopiarTexto(_pimRestanteTxt(p),'Restante copiado');
   if(acc==='imprimir') return abrirImprimirPedido(ri); // v16.60: elige hoja, proveedor, etiqueta o comprobante
   // v16.39: cobrar desde el menú
   if(acc==='cobrar') return cobrarPedidoDesdeModal();
@@ -20024,7 +20065,7 @@ function mostrarKpiDetalle(grupo, titulo){
       <h3 style="margin:0;font-size:16px">${titulo} <span style="color:var(--muted);font-weight:400">(${pedidos.length})</span></h3>
       <div style="display:flex;gap:8px;align-items:center">
         <button onclick="imprimirKpiDetalle('${grupo}','${titulo}')" class="btn btn-sm" style="padding:5px 10px" title="Imprimir" aria-label="Imprimir"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button>
-        <button onclick="qs('#kpi-detalle-bg').style.display='none'" style="background:none;border:none;font-size:20px;cursor:pointer;color:var(--muted)">✕</button>
+        <button onclick="qs('#kpi-detalle-bg').style.display='none'" style="background:none;border:none;font-size:20px;cursor:pointer;color:var(--muted)">${gmIco('x','1em','1em')}</button>
       </div>
     </div>
     <div style="padding:16px 18px">
@@ -20074,7 +20115,7 @@ body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 
   // Tabla
   html+=`<table><thead><tr>
-    <th class="check-col">✓</th>
+    <th class="check-col">${gmIco('check','1em','1em')}</th>
     <th>#</th>
     <th>Cliente</th>
     <th>Productos</th>
@@ -20189,14 +20230,14 @@ function _previsualizarRangoPedidos(){
   const prev=qs('#mirang_preview');
   if(!prev) return;
   if(!desde && !hasta){ prev.innerHTML=''; return; }
-  if(desde && hasta && desde > hasta){ prev.innerHTML='<span style="color:var(--danger)">⚠ El número inicial debe ser menor o igual al final</span>'; return; }
+  if(desde && hasta && desde > hasta){ prev.innerHTML='<span style="color:var(--danger)">'+gmIco('alert','1.1em','1.1em')+' El número inicial debe ser menor o igual al final</span>'; return; }
   const all=loadPed();
   const fil=all.filter(p=>{
     const n=parseInt((p.numero||'PED-0000').replace('PED-',''))||0;
     return (desde ? n >= desde : true) && (hasta ? n <= hasta : true);
   });
   if(!fil.length){ prev.innerHTML='<span style="color:var(--warn)">No se encontraron pedidos en ese rango</span>'; return; }
-  prev.innerHTML=`<span style="color:var(--ok);font-weight:600">✓ ${fil.length} pedido${fil.length>1?'s':''} encontrado${fil.length>1?'s':''}</span> — PED-${String(Math.min(...fil.map(p=>parseInt(p.numero.replace('PED-',''))||0))).padStart(4,'0')} a PED-${String(Math.max(...fil.map(p=>parseInt(p.numero.replace('PED-',''))||0))).padStart(4,'0')}`;
+  prev.innerHTML=`<span style="color:var(--ok);font-weight:600">${gmIco('check','1em','1em')} ${fil.length} pedido${fil.length>1?'s':''} encontrado${fil.length>1?'s':''}</span> — PED-${String(Math.min(...fil.map(p=>parseInt(p.numero.replace('PED-',''))||0))).padStart(4,'0')} a PED-${String(Math.max(...fil.map(p=>parseInt(p.numero.replace('PED-',''))||0))).padStart(4,'0')}`;
 }
 
 function ejecutarImprimirRangoPedidos(){
@@ -20397,7 +20438,7 @@ tr{break-inside:avoid}
       if(usdPuro) html+=`<div class="row"><span>Restante</span><span class="rest">${money(Math.max(0,p.total-pag))}</span></div>`;
       else if(conDif) html+=`<div class="row"><span>Restante</span><span class="rest">${money(restCDif)}</span></div><div class="row"><span class="muted">A BCV del día (${esc(fmtBs(bcv))})</span><span class="muted">Bs ${esc(fmtBs(usdToBs(restCDif,bcv)))}</span></div>`;
       else html+=`<div class="row"><span>Restante</span><span class="rest">${money(restCDif)}</span></div>`;
-    } else html+=`<div class="row"><span>Saldo</span><span class="ok">✓ Pagado completo</span></div>`;
+    } else html+=`<div class="row"><span>Saldo</span><span class="ok">${gmIco('check','1em','1em')} Pagado completo</span></div>`;
     html+=`</div>`;
   } else html+=`<div class="muted">Sin pagos registrados</div><div class="tot"><div class="row"><span>Restante</span><span class="rest">${money(conDif?totalCDif:p.total)}</span></div></div>`;
   html+=`</div>`;
@@ -20451,9 +20492,11 @@ tr{break-inside:avoid}
    productos − descuento + delivery/envío/diseño/extras sumen EXACTO el total. Lo usan el resumen
    que se copia y la ventana del pedido, así los dos muestran los mismos números. */
 function pedidoExtrasLista(p){
-  return [['🛵 Delivery',p.delivery_usd],['📦 Envío',p.envio_usd],['🎨 Diseño',p.diseno_usd],['➕ Extras',p.extras_usd]]
-    .filter(x=>_numPedido(x[1])>0).map(x=>[x[0], _numPedido(x[1])]);
+  // v16.68: el 3er dato es el ícono de línea para la pantalla (el emoji queda solo en el texto que se copia para WhatsApp)
+  return [['🛵 Delivery',p.delivery_usd,'truck'],['📦 Envío',p.envio_usd,'pkg'],['🎨 Diseño',p.diseno_usd,'pen'],['➕ Extras',p.extras_usd,'plus']]
+    .filter(x=>_numPedido(x[1])>0).map(x=>[x[0], _numPedido(x[1]), x[2]]);
 }
+function pedidoExtraEtiquetaHtml(x){ return gmIco(x[2]||'plus','1.1em','1.1em')+' '+esc(String(x[0]).replace(/^\S+\s/,'')); }
 function pedidoLineasConDif(p, mult, totalObjetivo){
   const items=p.items||[];
   const extrasTot=round2(pedidoExtrasLista(p).reduce((a,x)=>a+x[1],0));
@@ -20623,7 +20666,7 @@ function verPedido(idx){
   const itemsHtml=p.items.map((it,_ii)=>`
     <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid #f3f3f8">
       <div><div style="font-weight:600;font-size:13px">${esc(it.nombre)}</div><div style="font-size:11px;color:var(--muted)">×${it.cant} · ${_pedFmtMon(it.precio_unit)}</div>${(it.talla||it.color||it.estampado||it.caracteristica||it.con_caja)?`<div style="margin-top:2px;display:flex;gap:3px;flex-wrap:wrap">${[tallaVisible(it.talla),it.color,it.estampado,it.caracteristica,cajaTxt(it)].filter(Boolean).map(v=>`<span style="font-size:10px;padding:1px 6px;border-radius:999px;background:#ffe3ee;color:#be185d;font-weight:600">${esc(v)}</span>`).join('')}</div>`:''}</div>
-      <div style="text-align:right"><div style="font-weight:700">${_pedFmtMon(it.precio_unit*it.cant)}</div>${_lcV?_difTag(_lcV.lineas[_ii]):''}${(p.estado!=='cancelado'&&it.id_prod)?`<button type="button" onclick="abrirMermaDesdePedidoItem(${_ii})" style="font-size:10px;padding:1px 8px;margin-top:2px;border-radius:999px;border:1px solid #fdba74;color:#c2410c;background:transparent;cursor:pointer">⚠ Merma</button>`:''}</div>
+      <div style="text-align:right"><div style="font-weight:700">${_pedFmtMon(it.precio_unit*it.cant)}</div>${_lcV?_difTag(_lcV.lineas[_ii]):''}${(p.estado!=='cancelado'&&it.id_prod)?`<button type="button" onclick="abrirMermaDesdePedidoItem(${_ii})" style="font-size:10px;padding:1px 8px;margin-top:2px;border-radius:999px;border:1px solid #fdba74;color:#c2410c;background:transparent;cursor:pointer">${gmIco('alert','1.1em','1.1em')} Merma</button>`:''}</div>
     </div>`).join('');
 
   const pagosHtml=(p.pagos||[]).map(pg=>{
@@ -20670,7 +20713,7 @@ function verPedido(idx){
       ${p.canal?`<span class="chip" style="${CANALES_COLOR[normalizarCanalVenta(p.canal)]||CANALES_COLOR.local}">${CANALES_LABEL[normalizarCanalVenta(p.canal)]||CANALES_LABEL.local}</span>`:''}
       ${p.fecha_entrega?`<span class="chip chip-info">Entrega: ${fmtFecha(p.fecha_entrega)}</span>`:''}
       ${p.fecha_pedido?`<span class="chip">Pedido: ${fmtFecha(p.fecha_pedido)}</span>`:''}
-      ${p.usuario_nom?`<span class="chip" style="background:#f0f4ff;color:#3b5bdb;font-weight:600">👤 ${esc(p.usuario_nom)}</span>`:''}
+      ${p.usuario_nom?`<span class="chip" style="background:#f0f4ff;color:#3b5bdb;font-weight:600">${gmIco('user','1.1em','1.1em')} ${esc(p.usuario_nom)}</span>`:''}
     </div>
     ${_clienteCard}${_pedEnvioCardHtml(p)}
     <div class="card" style="padding:12px;margin-bottom:10px">
@@ -20679,7 +20722,7 @@ function verPedido(idx){
       ${htmlTotalItems(p.items)}
       ${(()=>{ /* v16.52: delivery, envío, diseño y extras — no llevan diferencial */
         const ex=pedidoExtrasLista(p); if(!ex.length) return '';
-        return '<div style="margin-top:6px">'+ex.map(x=>'<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:13px"><span>'+esc(x[0])+(_verConDif?' <span style="font-size:10px;color:var(--muted)">· sin diferencial</span>':'')+'</span><strong>'+euro(x[1])+'</strong></div>').join('')+'</div>';
+        return '<div style="margin-top:6px">'+ex.map(x=>'<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:13px"><span>'+pedidoExtraEtiquetaHtml(x)+(_verConDif?' <span style="font-size:10px;color:var(--muted)">· sin diferencial</span>':'')+'</span><strong>'+euro(x[1])+'</strong></div>').join('')+'</div>';
       })()}
       <div class="sep"></div>
       <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;align-items:flex-start">
@@ -20732,7 +20775,7 @@ function verPedido(idx){
             return '<div class="pill" style="background:#ffe3ee;margin-bottom:4px">Restante <strong style="color:var(--danger)">$'+restCDif.toFixed(2).replace('.',',')+'</strong> <span style="font-size:9px;color:var(--muted)">c/dif</span></div><div style="font-size:10px;color:var(--muted)">A BCV del día: <strong style="color:var(--danger)">Bs '+rbs+'</strong></div>';
           }
           return '<div class="pill" style="background:#ffe3ee">Restante <strong style="color:var(--danger)">'+euro(restCDif)+'</strong></div>';
-        })()}</div>`:'<div class="pill ok">✓ Saldo completo</div>'}
+        })()}</div>`:'<div class="pill ok">'+gmIco('check','1em','1em')+' Saldo completo</div>'}
       </div>
     </div>
     ${p.notas?`<div class="card" style="padding:12px;border:1.5px solid rgba(239,68,68,.35);background:rgba(239,68,68,.08)"><div style="font-size:12px;color:var(--danger);font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0;margin-right:3px"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg> Notas</div><p style="font-size:13px;color:var(--danger);font-weight:600">${esc(p.notas)}</p></div>`:''}`;
@@ -20748,6 +20791,8 @@ function verPedido(idx){
   }
   const cobrBtn=qs('#btn-cobrar-pedido');
   if(cobrBtn){ const rest=Math.max(0,(p.total||0)-totalPagado(p)); cobrBtn.style.display=(rest>0&&p.estado!=='cancelado')?'':'none'; }
+  const copRestBtn=qs('#btn-copiar-restante');   // v16.68
+  if(copRestBtn) copRestBtn.style.display=(p.estado!=='cancelado'&&_pimRestante(p).hay)?'':'none';
   const cobrEntBtn=qs('#btn-cobrar-y-entregar');
   if(cobrEntBtn){ const rest2=pedidoSaldoCDif(p); cobrEntBtn.style.display=(rest2>0&&p.estado!=='cancelado'&&p.estado!=='entregado')?'':'none'; }
 
@@ -21066,8 +21111,8 @@ function _pbeActualizarVista(){
     if(metodoWrap) metodoWrap.style.display = conSaldo.length ? '' : 'none';
 
     resumen.innerHTML =
-      `<div>✓ <strong>${sinSaldo.length}</strong> ya están pagados — se marcarán entregados directamente (sin movimiento de Caja).</div>`+
-      (conSaldo.length ? `<div style="color:var(--danger);font-weight:600;margin-top:4px">💵 <strong>${conSaldo.length}</strong> con restante — se cobrará un total de $${totalRestanteCDif.toFixed(2).replace('.',',')}${bcv>0?' (Bs '+fmtBs(totalRestanteBs)+')':''} y se generará su movimiento de Caja.</div>` : '')+
+      `<div>${gmIco('check','1em','1em')} <strong>${sinSaldo.length}</strong> ya están pagados — se marcarán entregados directamente (sin movimiento de Caja).</div>`+
+      (conSaldo.length ? `<div style="color:var(--danger);font-weight:600;margin-top:4px">${gmIco('dollar','1.1em','1.1em')} <strong>${conSaldo.length}</strong> con restante — se cobrará un total de $${totalRestanteCDif.toFixed(2).replace('.',',')}${bcv>0?' (Bs '+fmtBs(totalRestanteBs)+')':''} y se generará su movimiento de Caja.</div>` : '')+
       (yaEntregados ? `<div style="color:var(--muted);margin-top:4px">${yaEntregados} ya estaban entregados — se omiten.</div>` : '');
     if(btn) btn.textContent = candidatos.length ? `Confirmar — ${candidatos.length} pedidos` : 'Nada que hacer';
 
@@ -21076,7 +21121,7 @@ function _pbeActualizarVista(){
       const cli = p.cliente ? (p.cliente.nombre+' '+(p.cliente.apellido||'')) : 'Sin cliente';
       return `<div style="display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border);font-size:12px">
         <span><strong>${(p.numero||'').replace('PED-','#')}</strong> — ${cli}</span>
-        <span style="${saldo>0?'color:var(--danger);font-weight:600':'color:var(--ok);font-weight:600'}">${saldo>0?'Restante $'+saldo.toFixed(2).replace('.',','):'✓ Pagado'}</span>
+        <span style="${saldo>0?'color:var(--danger);font-weight:600':'color:var(--ok);font-weight:600'}">${saldo>0?'Restante $'+saldo.toFixed(2).replace('.',','):''+gmIco('check','1em','1em')+' Pagado'}</span>
       </div>`;
     }).join('') || '<div style="color:var(--muted);font-size:12px;text-align:center;padding:8px">No hay pedidos pendientes de entregar en la selección.</div>';
 
@@ -21487,7 +21532,7 @@ function verDescuadresPedidos(){
         ${r.motivos.map(m=>`<div style="font-size:12px;color:var(--danger);margin-top:3px">• ${esc(m)}</div>`).join('')}
       </div>
     </div>`;
-  }).join('') : '<div class="empty" style="padding:20px">Todo cuadra ✓</div>';
+  }).join('') : '<div class="empty" style="padding:20px">Todo cuadra '+gmIco('check','1em','1em')+'</div>';
   openModal('m-descuadres');
 }
 
@@ -21516,7 +21561,7 @@ function renderRepInventario(){
   const alertWrap = qs('#rep-inv-alertas');
   if(alertWrap){
     const bajos = [...ins.filter(i=>stockBajo(i)).map(i=>({...i,tipo:'Insumo'})), ...ter.filter(t=>stockBajo(t)).map(t=>({...t,tipo:'Terminado'}))].sort((a,b)=>((a.stock||0)/Math.max(a.stock_min||1,1))-((b.stock||0)/Math.max(b.stock_min||1,1)));
-    if(!bajos.length){ alertWrap.innerHTML='<div class="empty" style="padding:20px"><p style="color:var(--ok)">✓ Sin alertas de stock bajo</p></div>'; }
+    if(!bajos.length){ alertWrap.innerHTML='<div class="empty" style="padding:20px"><p style="color:var(--ok)">'+gmIco('check','1em','1em')+' Sin alertas de stock bajo</p></div>'; }
     else alertWrap.innerHTML = bajos.map(it=>`
       <div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #f3f3f8;font-size:12px">
         <div style="flex:1"><div style="font-weight:600">${esc(it.nombre)}</div><div style="color:var(--muted);font-size:11px">${it.tipo} · Mín: ${it.stock_min||0} ${it.unidad||'uds'}</div></div>
@@ -22188,7 +22233,7 @@ function _insRenderRevisionImport(){
     </div>`;
   const errWrap = qs('#ins-import-errores');
   if(errWrap) errWrap.innerHTML = data.errores.length
-    ? `<div style="font-size:12px;color:var(--danger,#dc2626);max-height:110px;overflow:auto;margin-bottom:6px">${data.errores.map(e=>`<div>⚠ ${esc(e)}</div>`).join('')}</div>`
+    ? `<div style="font-size:12px;color:var(--danger,#dc2626);max-height:110px;overflow:auto;margin-bottom:6px">${data.errores.map(e=>`<div>${gmIco('alert','1.1em','1.1em')} ${esc(e)}</div>`).join('')}</div>`
     : '';
   const choqWrap = qs('#ins-import-choques');
   if(choqWrap){
@@ -22477,7 +22522,7 @@ function renderCostosMat(){
       </div>
       <div class="inv-item-btns">
         <button class="btn btn-sm" onclick="cmEditar('${esc(String(m.id))}')">Editar</button>
-        ${puedeEliminar?`<button class="btn btn-danger btn-sm" onclick="cmEliminar('${esc(String(m.id))}')" aria-label="Eliminar">✕</button>`:''}
+        ${puedeEliminar?`<button class="btn btn-danger btn-sm" onclick="cmEliminar('${esc(String(m.id))}')" aria-label="Eliminar">${gmIco('x','1em','1em')}</button>`:''}
       </div>
     </div>`;
   }).join('');
@@ -22945,7 +22990,7 @@ function renderTerminados(){
         <button class="btn btn-ok btn-sm" onclick="_quickMovTer(${ri},'entrada')" title="Entrada">＋ Entrada</button>
         <button class="btn btn-sm" onclick="_quickMovTer(${ri},'salida')" title="Salida">− Salida</button>
         <button class="btn btn-sm" style="background:#e8efff;color:#1e40af" onclick="abrirTraslado(${ri},'terminado')" title="Trasladar">⇄</button>
-        <button class="btn btn-sm" style="background:#fff7ed;color:#c2410c" onclick="abrirMerma('terminado',${item.id})" title="Registrar merma">⚠ Merma</button>
+        <button class="btn btn-sm" style="background:#fff7ed;color:#c2410c" onclick="abrirMerma('terminado',${item.id})" title="Registrar merma">${gmIco('alert','1.1em','1.1em')} Merma</button>
         <button class="btn btn-brand btn-sm" onclick="editarTerminado(${ri})" aria-label="Editar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
       </div>`;
     c.appendChild(el);
@@ -23309,14 +23354,14 @@ function renderInvAlertasTop(){
   let html = '';
   if(neg.length){
     html += `<div style="border:1.5px solid var(--danger);background:#FCEBEB;color:#7f1d1d;border-radius:10px;padding:10px 14px;margin-bottom:10px;font-size:13px">
-      <div style="font-weight:700;margin-bottom:4px">⚠ Inventario en negativo (${neg.length})</div>
+      <div style="font-weight:700;margin-bottom:4px">${gmIco('alert','1.1em','1.1em')} Inventario en negativo (${neg.length})</div>
       ${neg.map(n=>`<div style="font-size:12px">• ${esc(n.nombre)}: ${n.local<0?'local '+f(n.local):''}${n.local<0&&n.dep<0?' · ':''}${n.dep<0?'depósito '+f(n.dep):''}</div>`).join('')}
       <div style="font-size:11px;margin-top:4px;opacity:.85">Se cubre registrando una entrada de stock en Inventario → Terminados.</div>
     </div>`;
   }
   html += `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:1px solid var(--border);background:var(--bg2);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:13px">
     <div><b>Merma del mes:</b> <span style="color:${perdida>0?'var(--danger)':'inherit'};font-weight:700">${euro(round2(perdida))}</span> <span style="color:var(--muted);font-size:12px">· ${f(unid)} unidad(es)</span></div>
-    <button class="btn btn-sm" onclick="abrirMerma('terminado', null)">⚠ Registrar merma</button>
+    <button class="btn btn-sm" onclick="abrirMerma('terminado', null)">${gmIco('alert','1.1em','1.1em')} Registrar merma</button>
   </div>`;
   wrap.innerHTML = html;
 }
@@ -23455,7 +23500,7 @@ function renderInvMovimientos(){
   if(!fil.length){ c.innerHTML='<div class="empty" style="padding:30px"><div class="empty-ico"><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg></div><h3>Sin movimientos</h3></div>'; return; }
   c.innerHTML=fil.map(m=>{
     const nombre=getNombreItem(m.item_id,insAll,terAll);
-    const ICO={ingreso:'↑',gasto:'↓',compra:'C',abono:'A',ajuste:'·',retiro:'R',venta:'V',merma:'⚠'};
+    const ICO={ingreso:'↑',gasto:'↓',compra:'C',abono:'A',ajuste:'·',retiro:'R',venta:'V',merma:''+gmIco('alert','1.1em','1.1em')+''};
     const esIng=m.tipo==='entrada';
     return `<div class="list-item" style="margin-bottom:8px">
       <div class="li-ico" style="background:${esIng?'#dcfce7':m.tipo==='ajuste'?'#dbeafe':'#fee2e2'}">${ICO[m.tipo]||'·'}</div>
@@ -24186,7 +24231,7 @@ function _texTablaGenHtml(g){
     + g.rows.map((r,i)=>'<tr style="border-bottom:1px solid var(--border);background:'+(i%2?'var(--bg2)':'')+'">'+r.map((v,j)=>{
         const warn=/^Sin (estampado|tela)$/.test(String(v));
         const isC=j===iCant, last=j===r.length-1;
-        return '<td style="padding:6px 8px;'+(isC?'text-align:right;font-weight:800;color:#185FA5;font-size:14px;':'')+(last?'font-size:11px;color:var(--muted);':'')+(warn?'color:#dc2626;font-weight:700;':'')+'">'+(warn?'⚠ ':'')+esc(String(v))+'</td>';
+        return '<td style="padding:6px 8px;'+(isC?'text-align:right;font-weight:800;color:#185FA5;font-size:14px;':'')+(last?'font-size:11px;color:var(--muted);':'')+(warn?'color:#dc2626;font-weight:700;':'')+'">'+(warn?''+gmIco('alert','1.1em','1.1em')+' ':'')+esc(String(v))+'</td>';
       }).join('')+'</tr>').join('')
     + '</tbody><tfoot><tr><td colspan="'+iCant+'" style="padding:6px 8px;text-align:right;color:var(--muted);font-size:11px">TOTAL</td><td style="padding:6px 8px;text-align:right;font-weight:800;color:#185FA5">'+tot+'</td><td colspan="'+(g.cols.length-iCant-1)+'"></td></tr></tfoot></table></div>';
 }
@@ -24763,7 +24808,7 @@ function renderRepVentas(){
   const byCan = {};
   ven.forEach(v=>{ const c=repVentaCanal(v); byCan[c]=(byCan[c]||0)+repVentaTotal(v); });
   const CANAL_COLORS_REP = { local:'#22c55e', whatsapp:'#25D366', online:'#3b82f6' };
-  const CANAL_LABEL_REP  = { local:'🏪 Local', whatsapp:'📱 WhatsApp', online:'🌐 Online' };
+  const CANAL_LABEL_REP  = { local:'Local', whatsapp:'WhatsApp', online:'Online' };
   const canWrap = qs('#rep-chart-canales');
   if(canWrap){
     const totalCan = Object.values(byCan).reduce((a,b)=>a+b,0)||1;
@@ -24965,7 +25010,7 @@ function renderRepProductos(){
 function renderRepPedidos(){
   const PED_ESTADOS_R = { pendiente:'Pendiente', produccion:'En producción', impresion:'Impresión', listo:'Listo', entregado:'Entregado', cancelado:'Cancelado' };
   const PED_PAGOS_R   = { sin_abono:'Sin abono', abonado:'Abonado', parcial:'Parcial', pagado:'Pagado' };
-  const CANAL_LABEL_P  = { local:'🏪 Local', whatsapp:'📱 WhatsApp', online:'🌐 Online' };
+  const CANAL_LABEL_P  = { local:'Local', whatsapp:'WhatsApp', online:'Online' };
   const CANAL_COLOR_P  = { local:'#22c55e', whatsapp:'#25D366', online:'#3b82f6' };
   const allSinColFiltro = loadPed().filter(p=>repInRango(p.fecha_creado||p.fecha_pedido));
 
@@ -25057,7 +25102,7 @@ function renderRepPedidos(){
   const hoy = hoyLocal();
   const pendientes = loadPed().filter(p=>p.estado!=='entregado'&&p.estado!=='cancelado').sort((a,b)=>(a.fecha_entrega||'').localeCompare(b.fecha_entrega||''));
   const ppWrap = qs('#rep-ped-pendientes'); if(!ppWrap) return;
-  if(!pendientes.length){ ppWrap.innerHTML='<div class="empty" style="padding:20px"><p>No hay pedidos pendientes ✓</p></div>'; }
+  if(!pendientes.length){ ppWrap.innerHTML='<div class="empty" style="padding:20px"><p>No hay pedidos pendientes '+gmIco('check','1em','1em')+'</p></div>'; }
   else ppWrap.innerHTML = pendientes.map(p=>{
     const rest = typeof pedidoSaldoCDif==='function' ? pedidoSaldoCDif(p) : repRestantePedido(p);
     const venc = pedEstaVencido(p, hoy);
@@ -25074,7 +25119,7 @@ function renderRepPedidos(){
       </div>
       <div style="text-align:right;flex-shrink:0">
         <div style="font-weight:700">${euro(typeof pedidoTotalCDifCalc==='function'?pedidoTotalCDifCalc(p):p.total)}</div>
-        ${rest>0?`<div style="font-size:11px;color:var(--danger)">Falta: ${euro(rest)}</div>`:'<div style="font-size:11px;color:var(--ok)">Pagado ✓</div>'}
+        ${rest>0?`<div style="font-size:11px;color:var(--danger)">Falta: ${euro(rest)}</div>`:'<div style="font-size:11px;color:var(--ok)">Pagado '+gmIco('check','1em','1em')+'</div>'}
       </div>
     </div>`;
   }).join('');
@@ -25109,7 +25154,7 @@ function renderRepPedidos(){
           <td style="padding:7px"><span class="chip ${CHIP_EST[p.estado]||'chip-warn'}" style="font-size:10px">${PED_ESTADOS_R[p.estado]||p.estado}</span></td>
           <td style="padding:7px;text-align:right;font-weight:700">${euro(_totCDif)}</td>
           <td style="padding:7px;text-align:right;color:var(--ok)">${euro(pag)}</td>
-          <td style="padding:7px;text-align:right;font-weight:700;color:${rest>0?'var(--danger)':'var(--ok)'}">${rest>0?euro(rest):'✓'}</td>
+          <td style="padding:7px;text-align:right;font-weight:700;color:${rest>0?'var(--danger)':'var(--ok)'}">${rest>0?euro(rest):''+gmIco('check','1em','1em')+''}</td>
         </tr>`;
       }).join('')}</tbody>
       <tfoot><tr style="border-top:2px solid var(--border);background:#f7f7fb">
@@ -25215,7 +25260,7 @@ function renderRepClientes(){
     const todosDB = loadCli();
     const idsActivos = new Set(Object.keys(byCli));
     const inactivos = todosDB.filter(c=>!idsActivos.has(c.id||c.nombre)).slice(0,15);
-    if(!inactivos.length){ inacWrap.innerHTML='<div class="empty" style="padding:20px"><p>Todos tus clientes compraron en este período 🎉</p></div>'; }
+    if(!inactivos.length){ inacWrap.innerHTML='<div class="empty" style="padding:20px"><p>Todos tus clientes compraron en este período</p></div>'; }
     else inacWrap.innerHTML = inactivos.map(c=>`
       <div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f3f3f8;font-size:12px">
         <div style="flex:1;font-weight:600">${esc(c.nombre)} ${esc(c.apellido||'')}</div>
@@ -26281,7 +26326,7 @@ function renderCuentaDetalle(){
       <td class="c-tasa r${x.tasa>0?'':' c-nada'}" data-l="Tasa">${x.tasa>0 ? fmtBs(x.tasa) : ''}</td>
       <td class="c-monto r" style="color:${x.delta>=0?'var(--ok)':'var(--danger)'}">${x.delta>=0?'+':'−'} ${F(Math.abs(x.delta))}</td>
       <td class="c-saldo r" data-l="Saldo después" style="color:${x.saldo<0?'var(--danger)':'var(--ink)'}">${F(x.saldo)}</td>
-      <td class="c-acc">${x.ctaMovId!=null && puedeBorrar ? `<button class="btn btn-sm" title="Eliminar" aria-label="Eliminar movimiento" style="padding:2px 7px;color:var(--danger)" onclick="eliminarCtaMov('${esc(String(x.ctaMovId))}','${idS}')">✕</button>` : ''}</td>
+      <td class="c-acc">${x.ctaMovId!=null && puedeBorrar ? `<button class="btn btn-sm" title="Eliminar" aria-label="Eliminar movimiento" style="padding:2px 7px;color:var(--danger)" onclick="eliminarCtaMov('${esc(String(x.ctaMovId))}','${idS}')">${gmIco('x','1em','1em')}</button>` : ''}</td>
     </tr>`;
   }).join('');
   det.innerHTML = `
@@ -26750,7 +26795,7 @@ function _cxpRowHtml(d, idx){
       <div class="inv-item-btns">
         ${!pagada?`<button class="btn btn-ok btn-sm" onclick="abrirPagoCxP(${idx})">＋ Pago</button>`:''}
         <button class="btn btn-sm" onclick="editarCxP(${idx})" aria-label="Editar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
-        <button class="btn btn-danger btn-sm" onclick="eliminarCxP(${idx})">✕</button>
+        <button class="btn btn-danger btn-sm" onclick="eliminarCxP(${idx})">${gmIco('x','1em','1em')}</button>
       </div>
     </div>`;
 }
@@ -27075,7 +27120,7 @@ function renderFinCxC(){
         <div style="min-width:80px;text-align:right;font-weight:700">${euro(d.v)}</div>
         <div style="min-width:30px;text-align:right;color:var(--muted)">${d.c}</div>
       </div>
-    `).join('') || '<p style="font-size:12px;color:var(--muted)">Sin saldos pendientes ✓</p>';
+    `).join('') || '<p style="font-size:12px;color:var(--muted)">Sin saldos pendientes '+gmIco('check','1em','1em')+'</p>';
   }
 
   // ── Indicadores ──
@@ -27109,7 +27154,7 @@ function renderFinCxC(){
         <div>
           <div style="color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Días Promedio de Cobro (DPC)</div>
           <div style="font-size:22px;font-weight:700;color:${dso>30?'var(--danger)':dso>15?'var(--warn)':'var(--ok)'}">${dso} días</div>
-          <div style="color:var(--muted);font-size:11px;margin-top:2px">${dso>30?'⚠ Crítico — cobranza muy lenta':dso>15?'Aceptable — vigilar':'Saludable'}</div>
+          <div style="color:var(--muted);font-size:11px;margin-top:2px">${dso>30?''+gmIco('alert','1.1em','1.1em')+' Crítico — cobranza muy lenta':dso>15?'Aceptable — vigilar':'Saludable'}</div>
         </div>
         <div>
           <div style="color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">% de cartera vencida</div>
@@ -27150,7 +27195,7 @@ function renderFinCxC(){
   const cont = qs('#fin-cxc-clientes');
   if(cont){
     if(!lista.length){
-      cont.innerHTML = '<div class="empty" style="padding:30px"><p>No hay saldos pendientes con ese filtro ✓</p></div>';
+      cont.innerHTML = '<div class="empty" style="padding:30px"><p>No hay saldos pendientes con ese filtro '+gmIco('check','1em','1em')+'</p></div>';
     } else {
       cont.innerHTML = lista.map((cli,i) => {
         const colorBucket = cli.maxDias <= 0 ? '#3b82f6' : cli.maxDias <= 15 ? '#f59e0b' : cli.maxDias <= 60 ? '#f97316' : '#dc2626';
@@ -27192,7 +27237,7 @@ function renderFinCxC(){
   if(venc){
     const vencidos = conSaldo.filter(x => x.diasVencido > 0).sort((a,b)=>b.diasVencido-a.diasVencido);
     if(!vencidos.length){
-      venc.innerHTML = '<div class="empty" style="padding:24px"><p>No hay pedidos vencidos ✓</p></div>';
+      venc.innerHTML = '<div class="empty" style="padding:24px"><p>No hay pedidos vencidos '+gmIco('check','1em','1em')+'</p></div>';
     } else {
       venc.innerHTML = `
         <div style="overflow-x:auto">
@@ -27339,7 +27384,7 @@ function renderFinPyL(){
     const ok = pctCob >= 99.5;
     const falta = alq.real - alq.absorbido;
     alqCard = `<div class="card" style="margin-bottom:14px">
-      <div class="card-title" style="margin-bottom:10px">\ud83c\udfe0 Cobertura del alquiler</div>
+      <div class="card-title" style="margin-bottom:10px">${gmIco('home','1.1em','1.1em')} Cobertura del alquiler</div>
       <div style="font-size:13px;margin-bottom:8px">Tus ventas del per\u00edodo cubrieron <strong>${euro(alq.absorbido)}</strong> de <strong>${euro(alq.real)}</strong> de alquiler (<strong style="color:${ok?'var(--ok)':'var(--danger)'}">${pctCob.toFixed(0)}%</strong>).</div>
       <div style="height:10px;border-radius:6px;background:var(--bg);overflow:hidden;margin-bottom:8px"><div style="height:100%;width:${Math.min(100,pctCob).toFixed(1)}%;background:${ok?'var(--ok)':'var(--danger)'}"></div></div>
       <div style="font-size:12px;color:var(--muted)">${ok
@@ -27349,7 +27394,7 @@ function renderFinPyL(){
     </div>`;
   } else if(alq.absorbido > 0.01){
     alqCard = `<div class="card" style="margin-bottom:14px">
-      <div class="card-title" style="margin-bottom:10px">\ud83c\udfe0 Alquiler</div>
+      <div class="card-title" style="margin-bottom:10px">${gmIco('home','1.1em','1.1em')} Alquiler</div>
       <div style="font-size:12px;color:var(--muted)">Tus productos incluyen <strong>${euro(alq.absorbido)}</strong> de alquiler en su costo en este per\u00edodo. Para medir el alquiler real y ver si tus ventas lo cubren, agr\u00e9galo en <strong>Flujo Proyectado \u2192 Gasto recurrente</strong> con la categor\u00eda <strong>Alquiler / Local</strong>.</div>
     </div>`;
   }
@@ -27376,7 +27421,7 @@ function renderFinPyL(){
       <table style="width:100%;border-collapse:collapse;font-size:13px">
         <tbody>
           <tr style="background:#EAF3DE">
-            <td style="padding:10px 12px;font-weight:700">📈 Ingresos por ventas</td>
+            <td style="padding:10px 12px;font-weight:700">${gmIco('trend','1.1em','1.1em')} Ingresos por ventas</td>
             <td style="padding:10px 12px;text-align:right;color:var(--muted);font-size:12px">100.0%</td>
             <td style="padding:10px 12px;text-align:right;font-weight:700;color:var(--ok)">${euro(ingresos)}</td>
           </tr>
@@ -27386,7 +27431,7 @@ function renderFinPyL(){
             <td style="padding:8px 12px;text-align:right">−${euro(cmv)}</td>
           </tr>
           <tr style="background:#E1F5EE;border-top:2px solid #0F6E56">
-            <td style="padding:10px 12px;font-weight:700">💰 Utilidad bruta</td>
+            <td style="padding:10px 12px;font-weight:700">${gmIco('dollar','1.1em','1.1em')} Utilidad bruta</td>
             <td style="padding:10px 12px;text-align:right;font-weight:600">${margenBruto.toFixed(1)}%</td>
             <td style="padding:10px 12px;text-align:right;font-weight:700">${euro(utilBruta)}</td>
           </tr>
@@ -27398,7 +27443,7 @@ function renderFinPyL(){
             <td style="padding:10px 12px;text-align:right;font-weight:700">−${euro(totalGastosOper)}</td>
           </tr>
           <tr style="background:${utilOperativa>=0?'#E1F5EE':'#FCEBEB'};border-top:2px solid ${utilOperativa>=0?'#0F6E56':'#A32D2D'}">
-            <td style="padding:12px;font-weight:700;font-size:14px">${utilOperativa>=0?'✅':'⚠️'} Utilidad operativa (EBITDA)</td>
+            <td style="padding:12px;font-weight:700;font-size:14px">${utilOperativa>=0?''+gmIco('checkCircle','1.1em','1.1em')+'':''+gmIco('alert','1.1em','1.1em')+''} Utilidad operativa (EBITDA)</td>
             <td style="padding:12px;text-align:right;font-weight:700">${margenOper.toFixed(1)}%</td>
             <td style="padding:12px;text-align:right;font-weight:700;font-size:14px;color:${utilOperativa>=0?'var(--ok)':'var(--danger)'}">${euro(utilOperativa)}</td>
           </tr>
@@ -27598,7 +27643,7 @@ function renderFinFlujo(){
       <div class="kpi-ico"><div class="kpi-ico-pill" style="background:${saldoFinal>=0?'#E1F5EE':'#FCEBEB'}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="${saldoFinal>=0?'#0F6E56':'#A32D2D'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${saldoFinal>=0?'<polyline points="20 6 9 17 4 12"/>':'<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>'}</svg></div></div>
       <div class="kpi-lbl">Saldo proyectado</div>
       <div class="kpi-val" style="color:${saldoFinal>=0?'var(--ok)':'var(--danger)'}">${euro(saldoFinal)}</div>
-      <div class="kpi-sub">${saldoFinal>=0?'al día '+dias:'⚠ Déficit proyectado'}</div>
+      <div class="kpi-sub">${saldoFinal>=0?'al día '+dias:''+gmIco('alert','1.1em','1.1em')+' Déficit proyectado'}</div>
     </div>
   `;
 
@@ -27626,13 +27671,13 @@ function renderFinFlujo(){
                 <td style="padding:6px 10px;color:var(--muted)">${esc(f.fecha)}</td>
                 <td style="padding:6px 10px;text-align:right;color:${f.ingreso>0?'var(--ok)':'var(--muted)'}">${f.ingreso>0?'+ '+euro(f.ingreso):'—'}</td>
                 <td style="padding:6px 10px;text-align:right;color:${f.egreso>0?'var(--danger)':'var(--muted)'}">${f.egreso>0?'− '+euro(f.egreso):'—'}</td>
-                <td style="padding:6px 10px;text-align:right;font-weight:700;color:${negativo?'var(--danger)':'var(--ink)'}">${euro(f.saldo)}${esCritico?' ⚠':''}</td>
+                <td style="padding:6px 10px;text-align:right;font-weight:700;color:${negativo?'var(--danger)':'var(--ink)'}">${euro(f.saldo)}${esCritico?' '+gmIco('alert','1.1em','1.1em')+'':''}</td>
               </tr>`;
             }).join('')}
           </tbody>
         </table>
       </div>
-      ${saldoMin < 0 ? `<div style="margin-top:10px;padding:10px 12px;background:#FCEBEB;border-left:3px solid var(--danger);border-radius:6px;font-size:12px;color:#5c1a1a">⚠ <strong>Alerta de liquidez:</strong> el saldo proyectado caerá a ${euro(saldoMin)} el ${esc(diaCriticoSaldo)}. Necesitas conseguir ${euro(Math.abs(saldoMin))} adicionales o adelantar cobros.</div>` : ''}
+      ${saldoMin < 0 ? `<div style="margin-top:10px;padding:10px 12px;background:#FCEBEB;border-left:3px solid var(--danger);border-radius:6px;font-size:12px;color:#5c1a1a">${gmIco('alert','1.1em','1.1em')} <strong>Alerta de liquidez:</strong> el saldo proyectado caerá a ${euro(saldoMin)} el ${esc(diaCriticoSaldo)}. Necesitas conseguir ${euro(Math.abs(saldoMin))} adicionales o adelantar cobros.</div>` : ''}
     `;
   }
 
@@ -27674,7 +27719,7 @@ function renderFinFlujo(){
             <div style="color:var(--muted);font-size:11px">Día ${g.dia} · ${esc(SUBCAT_GASTO_LABEL[g.cat]||g.cat)}</div>
           </div>
           <div style="font-weight:700">${euro(g.monto)}</div>
-          <button class="btn btn-sm" style="font-size:10px;padding:2px 6px;background:transparent;color:var(--danger);border:1px solid var(--danger)" onclick="eliminarGastoRecurrente(${i})">✕</button>
+          <button class="btn btn-sm" style="font-size:10px;padding:2px 6px;background:transparent;color:var(--danger);border:1px solid var(--danger)" onclick="eliminarGastoRecurrente(${i})">${gmIco('x','1em','1em')}</button>
         </div>`;
       }).join('') + `<div style="margin-top:8px;padding-top:8px;border-top:2px solid var(--border);font-size:12px;display:flex;justify-content:space-between"><strong>Total mensual</strong><strong>${euro(totalMes)}</strong></div>`;
     }
@@ -27859,7 +27904,7 @@ function renderFinCambiario(){
   if(exp){
     const conRiesgo = expuestos.filter(e => e.perdidaPotencial > 0.01).sort((a,b)=>b.perdidaPotencial-a.perdidaPotencial);
     if(!conRiesgo.length){
-      exp.innerHTML = '<div class="empty" style="padding:24px"><p>No hay pedidos con exposición cambiaria activa ✓</p></div>';
+      exp.innerHTML = '<div class="empty" style="padding:24px"><p>No hay pedidos con exposición cambiaria activa '+gmIco('check','1em','1em')+'</p></div>';
     } else {
       exp.innerHTML = `
         <div style="overflow-x:auto">
@@ -27995,7 +28040,7 @@ function renderDashFinanzas(){
     dFlu.style.color = proyectado < 0 ? 'var(--danger)' : '';
   }
   const dFluSub = qs('#d-fin-flujo-sub');
-  if(dFluSub) dFluSub.textContent = proyectado < 0 ? '⚠ déficit en 15d' : 'en 15 días';
+  if(dFluSub) dFluSub.innerHTML = proyectado < 0 ? gmIco('alert','1.1em','1.1em')+' déficit en 15d' : 'en 15 días';
 }
 
 
@@ -28059,7 +28104,7 @@ function renderDashFinanzas(){
 <!-- ══ MODAL: Insumo ══ -->
 <div class="modal-bg" id="m-insumo" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:520px">
-    <button class="modal-close" onclick="closeModal('m-insumo')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-insumo')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title" id="mins-title"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M9 3h6M9 3v7l-4 9h14L15 10V3"/><line x1="6" y1="14" x2="18" y2="14"/></svg> Nuevo Insumo</div>
     <div class="frow">
       <div class="fg" style="flex:2"><label>Nombre *</label><input type="text" id="ins_nombre" placeholder="Ej. Taza 11oz blanca"/></div>
@@ -28116,7 +28161,7 @@ function renderDashFinanzas(){
 <!-- ══ MODAL: Costo de material (V16_16) ══ -->
 <div class="modal-bg" id="m-costmat" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:520px">
-    <button class="modal-close" onclick="closeModal('m-costmat')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-costmat')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title" id="cm-title">Nuevo material</div>
     <div class="frow">
       <div class="fg" style="flex:2"><label>Nombre *</label><input type="text" id="cm_nombre" placeholder="Ej. Bolígrafo azul"/></div>
@@ -28180,7 +28225,7 @@ function renderDashFinanzas(){
 <!-- ══ MODAL: Traer materiales de mis productos (V16_16) ══ -->
 <div class="modal-bg" id="m-cmat-imp" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:680px">
-    <button class="modal-close" onclick="closeModal('m-cmat-imp')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-cmat-imp')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title">Traer materiales de mis productos</div>
     <p style="font-size:12px;color:var(--muted);margin-bottom:8px">Busca en los productos del Editor las líneas que aún no están en la lista y las agrupa por nombre. Tus productos no se modifican.</p>
     <div id="cmi-resumen" style="font-size:12px;font-weight:600;margin-bottom:8px"></div>
@@ -28199,7 +28244,7 @@ function renderDashFinanzas(){
 <!-- ══ MODAL: Cuenta (V15_71) ══ -->
 <div class="modal-bg" id="m-cuenta" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:480px">
-    <button class="modal-close" onclick="closeModal('m-cuenta')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-cuenta')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title" id="mcuenta-title">Nueva cuenta</div>
     <div class="frow">
       <div class="fg" style="flex:2"><label>Nombre *</label><input type="text" id="cta_nombre" placeholder="Ej. Banesco"/></div>
@@ -28235,7 +28280,7 @@ function renderDashFinanzas(){
 <!-- ══ MODAL: Transferencia entre cuentas (V15_72) ══ -->
 <div class="modal-bg" id="m-cta-transf" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:460px">
-    <button class="modal-close" onclick="closeModal('m-cta-transf')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-cta-transf')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title">⇄ Transferir entre cuentas</div>
     <div class="frow">
       <div class="fg"><label>Desde</label><select id="ctr_origen" onchange="ctrActualizar()"></select></div>
@@ -28262,7 +28307,7 @@ function renderDashFinanzas(){
 <!-- ══ MODAL: Retirar / Ingresar saldo (V15_74, van a Caja) ══ -->
 <div class="modal-bg" id="m-cta-caja" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:440px">
-    <button class="modal-close" onclick="closeModal('m-cta-caja')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-cta-caja')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title" id="mctacaja-title">Retirar saldo</div>
     <div class="frow">
       <div class="fg"><label>Cuenta</label><select id="ccj_cuenta" onchange="ccjActualizar()"></select></div>
@@ -28284,7 +28329,7 @@ function renderDashFinanzas(){
 <!-- ══ MODAL: Ajuste de saldo (V15_72) ══ -->
 <div class="modal-bg" id="m-cta-ajuste" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:440px">
-    <button class="modal-close" onclick="closeModal('m-cta-ajuste')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-cta-ajuste')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title">± Ajustar saldo</div>
     <div class="frow">
       <div class="fg"><label>Cuenta</label><select id="caj_cuenta" onchange="cajActualizar()"></select></div>
@@ -28309,7 +28354,7 @@ function renderDashFinanzas(){
 
 <div class="modal-bg" id="m-cxp" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:480px">
-    <button class="modal-close" onclick="closeModal('m-cxp')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-cxp')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title" id="mcxp-title"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg> Nueva Cuenta por Pagar</div>
     <div class="frow">
       <div class="fg" style="flex:2"><label>Proveedor / Acreedor *</label><input type="text" id="cxp_proveedor" placeholder="Ej. Distribuidora XYZ"/></div>
@@ -28331,7 +28376,7 @@ function renderDashFinanzas(){
 <!-- ══ MODAL: Registrar pago de Cuenta por Pagar ══ -->
 <div class="modal-bg" id="m-cxp-pago" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:420px">
-    <button class="modal-close" onclick="closeModal('m-cxp-pago')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-cxp-pago')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title" id="mcxppago-title"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg> Registrar pago</div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Saldo pendiente: <strong id="cxppago_saldo" style="color:var(--ink)">$ 0,00</strong></div>
     <div class="frow">
@@ -28364,7 +28409,7 @@ function renderDashFinanzas(){
 <!-- ══ MODAL: Producto terminado ══ -->
 <div class="modal-bg" id="m-terminado" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:480px">
-    <button class="modal-close" onclick="closeModal('m-terminado')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-terminado')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title" id="mter-title"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M12 2l9 4.5v11L12 22 3 17.5V6.5L12 2z"/><polyline points="3 6.5 12 11 21 6.5"/><line x1="12" y1="11" x2="12" y2="22"/></svg> Stock de Producto Terminado</div>
     <div class="fg"><label>Producto del catálogo *</label>
       <select id="ter_prod_sel" onchange="terProdSeleccionado()"><option value="">— Seleccionar producto —</option></select>
@@ -28403,7 +28448,7 @@ function renderDashFinanzas(){
 <!-- ══ MODAL: Movimiento de inventario ══ -->
 <div class="modal-bg" id="m-inv-mov" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:480px">
-    <button class="modal-close" onclick="closeModal('m-inv-mov')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-inv-mov')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title" id="minvmov-title">Registrar movimiento</div>
     <div class="fg"><label>Ítem *</label><input type="text" id="invmov_item_nombre" readonly style="background:#f0f0f8"/></div>
     <input type="hidden" id="invmov_item_id"/>
@@ -28437,7 +28482,7 @@ function renderDashFinanzas(){
 <!-- ══ MODAL: Detalle Insumo ══ -->
 <div class="modal-bg" id="m-ver-ins" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:520px">
-    <button class="modal-close" onclick="closeModal('m-ver-ins')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-ver-ins')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title" id="mverins-title">Insumo</div>
     <div id="mverins-body"></div>
     <div class="btn-row" style="margin-top:14px">
@@ -28456,7 +28501,7 @@ function renderDashFinanzas(){
 <!-- ══ MODAL: Venta Confirmada (POS) ══ -->
 <div class="modal-bg" id="m-venta-confirmada" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:420px">
-    <button class="modal-close" onclick="closeModal('m-venta-confirmada')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-venta-confirmada')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div style="text-align:center;padding:8px 0 16px">
       <div style="width:52px;height:52px;border-radius:50%;background:#dcfce7;display:flex;align-items:center;justify-content:center;margin:0 auto 12px">
         <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
@@ -28496,7 +28541,7 @@ function renderDashFinanzas(){
 <!-- ══ MODAL: Nueva Venta ══ -->
 <div class="modal-bg" id="m-venta" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:640px">
-    <button class="modal-close" onclick="closeModal('m-venta')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-venta')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title" id="mv-title"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg> Nueva Venta</div>
 
     <!-- Cliente (opcional) -->
@@ -28505,7 +28550,7 @@ function renderDashFinanzas(){
       <div class="frow">
         <div class="fg" style="flex:2"><label>Buscar por cédula, nombre o teléfono</label>
           <input type="text" id="mv_cli_q" placeholder="Escribe para buscar o deja vacío…" oninput="buscarClienteVenta()"/></div>
-        <div style="flex:0 0 auto;padding-top:20px"><button class="btn btn-sm btn-danger" onclick="deseleccionarClienteVenta()">✕ Quitar</button></div>
+        <div style="flex:0 0 auto;padding-top:20px"><button class="btn btn-sm btn-danger" onclick="deseleccionarClienteVenta()"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Quitar</button></div>
       </div>
       <div id="mv_cli_results" style="margin-top:6px"></div>
       <div id="mv_cli_sel" style="display:none;margin-top:6px">
@@ -28601,7 +28646,7 @@ function renderDashFinanzas(){
 <!-- ══ MODAL: Movimiento de Caja ══ -->
 <div class="modal-bg" id="m-movimiento" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:560px">
-    <button class="modal-close" onclick="closeModal('m-movimiento')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-movimiento')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title" id="mmov-title">Registrar movimiento</div>
     <input type="hidden" id="mmov_tipo"/>
 
@@ -28707,7 +28752,7 @@ function renderDashFinanzas(){
 <!-- ══ MODAL: Gasto Recurrente (V14_33) ══ -->
 <div class="modal-bg" id="m-gasto-recurrente" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:480px">
-    <button class="modal-close" onclick="closeModal('m-gasto-recurrente')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-gasto-recurrente')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title" id="mgrec-title">Gasto recurrente</div>
     <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Estos gastos mensuales se usan para proyectar el flujo de caja y para el cálculo del punto de equilibrio. <strong>No</strong> se registran automáticamente en Caja: solo informan la proyección.</p>
     <div class="frow">
@@ -28738,7 +28783,7 @@ function renderDashFinanzas(){
 <!-- ══ MODAL: Imprimir rango de pedidos (V14_34) ══ -->
 <div class="modal-bg" id="m-imprimir-rango-ped" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:420px">
-    <button class="modal-close" onclick="closeModal('m-imprimir-rango-ped')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-imprimir-rango-ped')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0;margin-right:6px"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Imprimir rango de pedidos</div>
     <p style="font-size:12px;color:var(--muted);margin-bottom:14px">Ingresa el número de pedido inicial y final. Se imprimirán todos los pedidos dentro de ese rango, sin importar su estado actual.</p>
     <div class="frow">
@@ -28763,7 +28808,7 @@ function renderDashFinanzas(){
 <!-- ══ MODAL: Ver Venta ══ -->
 <div class="modal-bg" id="m-ver-ven" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:520px">
-    <button class="modal-close" onclick="closeModal('m-ver-ven')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-ver-ven')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title" id="mvven-title">Venta</div>
     <div id="mvven-body"></div>
     <div class="btn-row" style="margin-top:14px">
@@ -28928,7 +28973,7 @@ window.addEventListener('popstate',e=>{
 <!-- ══ MODAL: Reprogramar Fechas de Entrega ══ -->
 <div class="modal-bg" id="m-reprog" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:520px">
-    <button class="modal-close" onclick="closeModal('m-reprog')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-reprog')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
       Reprogramar fechas de entrega
@@ -28990,7 +29035,7 @@ window.addEventListener('popstate',e=>{
 <!-- v16.29 · Resumen de producción de los pedidos seleccionados -->
 <div class="modal-bg" id="m-ped-produccion" role="dialog" aria-modal="true" aria-labelledby="pbp-title">
   <div class="modal" tabindex="-1" style="max-width:560px">
-    <button class="modal-close" onclick="closeModal('m-ped-produccion')" aria-label="Cerrar">✕</button>
+    <button class="modal-close" onclick="closeModal('m-ped-produccion')" aria-label="Cerrar"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title" id="pbp-title">Resumen de producción</div>
     <p class="pbk-modal-sub" id="pbp-sub"></p>
     <div id="pbp-body"></div>
@@ -29003,7 +29048,7 @@ window.addEventListener('popstate',e=>{
 <!-- v16.29 · Recordar saldo por WhatsApp -->
 <div class="modal-bg" id="m-ped-wa-saldo" role="dialog" aria-modal="true" aria-labelledby="pbw-title">
   <div class="modal" tabindex="-1" style="max-width:560px">
-    <button class="modal-close" onclick="closeModal('m-ped-wa-saldo')" aria-label="Cerrar">✕</button>
+    <button class="modal-close" onclick="closeModal('m-ped-wa-saldo')" aria-label="Cerrar"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title" id="pbw-title">Recordar saldo por WhatsApp</div>
     <p class="pbk-modal-sub" id="pbw-sub"></p>
     <div id="pbw-body"></div>
@@ -29013,7 +29058,7 @@ window.addEventListener('popstate',e=>{
 <!-- v16.41: lista de pedidos con cobro descuadrado (Caja vs. pagos del pedido) -->
 <div class="modal-bg" id="m-descuadres" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:600px">
-    <button class="modal-close" onclick="closeModal('m-descuadres')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-descuadres')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title">Pedidos con cobro descuadrado</div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Pedidos de los últimos 30 días donde lo registrado en Caja no coincide con los pagos del pedido, o que tienen el pago final pero no están entregados. Toca uno para abrirlo y corregirlo.</div>
     <div id="descuadres-lista"></div>
@@ -29022,7 +29067,7 @@ window.addEventListener('popstate',e=>{
 
 <div class="modal-bg" id="m-ped-bulk-estado" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:540px">
-    <button class="modal-close" onclick="closeModal('m-ped-bulk-estado')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-ped-bulk-estado')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg>
       Cambiar estado — <span id="pbe_count_titulo">0</span> pedidos seleccionados
@@ -29073,14 +29118,14 @@ window.addEventListener('popstate',e=>{
 <!-- V15_83: Modal Merma -->
 <div class="modal-bg" id="m-merma" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:440px">
-    <button class="modal-close" onclick="closeModal('m-merma')">✕</button>
-    <div class="modal-title">⚠ Registrar merma</div>
+    <button class="modal-close" onclick="closeModal('m-merma')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    <div class="modal-title"><svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Registrar merma</div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Unidades dañadas o con defecto. Se descuentan del inventario y la pérdida (al costo) se resta de la utilidad.</div>
     <div class="fg"><label>Artículo *</label><select id="merma_item" onchange="mermaActualizarInfo()"></select></div>
     <div class="frow">
       <div class="fg"><label>Cantidad *</label><input type="text" id="merma_cant" value="1" inputmode="decimal" oninput="mermaActualizarInfo()"/></div>
       <div class="fg"><label>Descontar de</label>
-        <select id="merma_loc" onchange="mermaActualizarInfo()"><option value="deposito">Depósito</option><option value="local">🏪 Local</option></select>
+        <select id="merma_loc" onchange="mermaActualizarInfo()"><option value="deposito">Depósito</option><option value="local">Local</option></select>
       </div>
     </div>
     <div class="fg"><label>Motivo *</label>
@@ -29103,7 +29148,7 @@ window.addEventListener('popstate',e=>{
 
 <div class="modal-bg" id="m-traslado" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:420px">
-    <button class="modal-close" onclick="closeModal('m-traslado')">✕</button>
+    <button class="modal-close" onclick="closeModal('m-traslado')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title">⇄ Trasladar entre locaciones</div>
     <input type="hidden" id="traslado_item_id"/>
     <input type="hidden" id="traslado_item_tipo"/>
@@ -29112,7 +29157,7 @@ window.addEventListener('popstate',e=>{
       <div style="flex:1;text-align:center">
         <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:4px">Origen</div>
         <select id="traslado_origen" onchange="traslado_actualizarStock()" style="width:100%;padding:8px;border-radius:8px;border:1.5px solid var(--border);background:var(--card)">
-          <option value="local">🏪 Local</option>
+          <option value="local">Local</option>
           <option value="deposito">Depósito</option>
         </select>
         <div id="traslado_stock_origen" style="font-size:22px;font-weight:700;margin-top:6px;color:var(--ok)">0</div>
@@ -29146,7 +29191,7 @@ window.addEventListener('popstate',e=>{
   const btnCheck = document.getElementById('btn_pwa_check_updates');
   const btnApply = document.getElementById('btn_pwa_apply_update');
   const statusEl = document.getElementById('pwa_update_status');
-  const APP_VERSION = 'v16_67';
+  const APP_VERSION = 'v16_70';
 
   function setStatus(t){ if(statusEl) statusEl.textContent = t; }
   function hasSW(){ return ('serviceWorker' in navigator); }
@@ -30376,8 +30421,11 @@ function _gpTipoCliente(p){
 function _gpEstadoPago(p){
   const saldo = (typeof pedidoSaldoCDif === 'function') ? pedidoSaldoCDif(p) : Math.max(0, (p.total||0) - totalPagado(p));
   if(saldo <= PED_SALDO_TOLERANCIA) return { txt:'PAGADO', cls:'ok' };
-  if(totalPagado(p) > 0) return { txt:'ABONADO — SALDO PENDIENTE', cls:'pend' };
-  return { txt:'SIN ABONO', cls:'pend' };
+  // v16.68: monto restante en $ (los mismos números que «Copiar restante»); en Bs no, porque se calcula con la tasa BCV del día en que se pague
+  let restante = 0;
+  try{ const r = _pimRestante(p); restante = r.hay ? r.usd : 0; }catch(e){ restante = saldo; }
+  if(totalPagado(p) > 0) return { txt:'ABONADO — SALDO PENDIENTE', cls:'pend', restante };
+  return { txt:'SIN ABONO', cls:'pend', restante };
 }
 function _gpProductoTxt(it){ return [it.caracteristica, cajaTxt(it)].filter(Boolean).join(' · '); }
 function _gpDisenoTxt(it){ return [it.estampado, it.nota||it.notas||it.detalle].filter(Boolean).join(' · '); }
@@ -30425,9 +30473,11 @@ function _gpHojaHtml(p, opt){
     <table class="gp-tab"><thead><tr><th>Producto</th><th>Diseño / nombre a sublimar</th><th class="gp-c">Talla</th><th class="gp-c">Color</th><th class="gp-c">Cant.</th>${prov?'<th class="gp-c">Listo</th>':''}</tr></thead>
       <tbody>${filas || `<tr><td colspan="${prov?6:5}" class="gp-mut">Sin productos</td></tr>`}</tbody>
       <tfoot><tr><td colspan="4" style="text-align:right">Total de piezas</td><td class="gp-c gp-cant">${cant}</td>${prov?'<td></td>':''}</tr></tfoot></table>
-    <div class="gp-sec gp-notas"><div class="gp-lbl">${prov?'Notas':'Notas de producción'}</div><div class="gp-nt">${notas ? esc(notas) : '<span class="gp-mut">Sin notas</span>'}</div></div>
+    ${notas
+      ? `<div class="gp-sec gp-notas gp-notas-on"><div class="gp-nt"><div class="gp-lbl"><svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-.2em;margin-right:1mm"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg>${prov?'Notas':'Notas de producción'}</div><div class="gp-nt-txt">${esc(notas)}</div></div></div>` /* v16.70: resaltadas como en el detalle del pedido */
+      : `<div class="gp-sec gp-notas"><div class="gp-lbl">${prov?'Notas':'Notas de producción'}</div><div class="gp-nt"><span class="gp-mut">Sin notas</span></div></div>`}
     ${prov ? '' : `<div class="gp-pie">
-      <div class="gp-pago gp-${pago.cls}"><div class="gp-lbl">Estado de pago</div><div>${pago.txt}</div></div>
+      <div class="gp-pago gp-${pago.cls}"><div class="gp-lbl">Estado de pago</div><div>${pago.txt}</div>${pago.restante?`<div class="gp-rest"><span>Restante</span> <b>$${fmtBs(pago.restante)}</b></div>`:''}</div>
       <div class="gp-checks">${['Diseño aprobado','Sublimado','Revisado','Empacado'].map(t => `<div><span class="gp-box"></span>${t}</div>`).join('')}</div>
     </div>`}
     <div class="gp-foot">Impreso el ${esc(_gpFechaHoraHoy())}${(typeof CURRENT_USR_NOM!=='undefined'&&CURRENT_USR_NOM)?' por '+esc(CURRENT_USR_NOM):''} · Escanea el QR para abrir el pedido en GestioMada</div>
@@ -30910,7 +30960,7 @@ if(location.search.includes('test') || localStorage.getItem('_gm_tests')==='1'){
 <!-- Modal Changelog (lazy) -->
 <div class="modal-bg" id="m-changelog" onclick="if(event.target===this)closeModal('m-changelog')" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:680px;max-height:80vh;overflow-y:auto;padding:18px">
-    <button class="modal-close" onclick="closeModal('m-changelog')" aria-label="Cerrar">✕</button>
+    <button class="modal-close" onclick="closeModal('m-changelog')" aria-label="Cerrar"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title">Historial de cambios</div>
     <div id="changelog-body" style="padding:4px 0;font-size:12px;color:var(--muted);line-height:1.7;white-space:pre-line"></div>
   </div>
@@ -30918,7 +30968,7 @@ if(location.search.includes('test') || localStorage.getItem('_gm_tests')==='1'){
 <!-- v16.40: alerta de conflictos de sincronización -->
 <div class="modal-bg" id="m-conf-aviso" onclick="if(event.target===this)closeModal('m-conf-aviso')" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:460px;padding:18px;border:1.5px solid var(--danger)">
-    <button class="modal-close" onclick="closeModal('m-conf-aviso')" aria-label="Cerrar">✕</button>
+    <button class="modal-close" onclick="closeModal('m-conf-aviso')" aria-label="Cerrar"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     <div class="modal-title" style="color:var(--danger)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0;margin-right:4px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Conflictos de sincronización</div>
     <div id="conf-aviso-body" style="font-size:13px;color:var(--ink);line-height:1.5;padding:4px 0 14px"></div>
     <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap">
