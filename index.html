@@ -4721,9 +4721,20 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
 #gm-print-root .gp-f-t10x15 .gp-num{font-size:15pt}
 #gm-print-root .gp-f-t10x15 .gp-fragil{font-size:34pt}
 #gm-print-root .gp-f-t10x15 .gp-et .gp-qr{width:31mm;height:31mm}
+/* v16.73: FRÁGIL grandes para recortar (mitad de abajo de la hoja A4 u hoja completa) */
+#gm-print-root .gp-frg{display:grid;width:100%;height:100%}
+#gm-print-root .gp-frg-c{border:.3mm dashed #888;padding:3mm;min-width:0;min-height:0}
+#gm-print-root .gp-frg-b{height:100%;border:1mm solid #000;border-radius:3mm;display:flex;align-items:center;justify-content:center;font-family:'Arial Black',Poppins,Impact,sans-serif;font-weight:900;letter-spacing:.1em;line-height:1;white-space:nowrap;overflow:hidden}
+#gm-print-root .gp-frg-hoja{display:flex}
 
 /* Ventana "Imprimir" */
 .mimp-tipos{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.mimp-seg{display:flex;gap:8px}
+.mimp-seg .mimp-opt{flex:1;justify-content:center;align-items:center;padding:8px 10px;min-height:42px}
+.mimp-seg .mimp-opt input{margin-top:0}
+.mimp-hint{font-size:12px;color:var(--muted);line-height:1.4;margin-top:6px}
+.mimp-chk{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:13px;font-weight:600;line-height:1.35}
+.mimp-chk input{margin-top:2px;width:18px;height:18px;accent-color:var(--brand);flex-shrink:0}
 .mimp-opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1.5px solid var(--border);border-radius:12px;cursor:pointer;background:var(--card,#fff)}
 .mimp-opt input{margin-top:3px;accent-color:var(--brand)}
 .mimp-opt b{display:block;font-size:13px}
@@ -7892,6 +7903,7 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
       <label class="mimp-opt" data-solo-pedido><input type="radio" name="mimp_tipo" value="hoja"/><div><b>Hoja de pedido</b><span>Para producción: productos, notas, estado de pago, casillas de control y QR. Sin precios; si queda saldo, muestra el restante en $.</span></div></label>
       <label class="mimp-opt" data-solo-pedido><input type="radio" name="mimp_tipo" value="proveedor"/><div><b>Hoja para proveedor</b><span>Solo productos, tallas, cantidades, notas y fecha requerida. Sin precios, montos ni teléfono del cliente.</span></div></label>
       <label class="mimp-opt"><input type="radio" name="mimp_tipo" value="etiqueta"/><div><b>Etiqueta de envío</b><span>Remitente, destinatario, guía, bultos y QR. Sin montos.</span></div></label>
+      <label class="mimp-opt"><input type="radio" name="mimp_tipo" value="fragil"/><div><b>Hoja de FRÁGIL para recortar</b><span>Solo la palabra FRÁGIL en grande, con líneas para recortar y pegar en la caja.</span></div></label>
       <label class="mimp-opt" data-solo-pedido><input type="radio" name="mimp_tipo" value="comprobante"/><div><b>Comprobante con precios</b><span>El resumen completo del pedido con pagos (el de siempre).</span></div></label>
     </div>
     <div id="mimp-prov" style="display:none">
@@ -7900,14 +7912,29 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
       <div id="mimp-items" style="border:1.5px solid var(--border);border-radius:10px;padding:2px 10px;max-height:220px;overflow:auto"></div>
     </div>
     <div id="mimp-et" style="display:none">
-      <div class="fg"><label>Número de bultos</label><input type="number" id="mimp-bultos" min="1" max="50" value="1" inputmode="numeric" style="max-width:120px"/></div>
+      <div class="fg"><label>Número de bultos</label><input type="number" id="mimp-bultos" min="1" max="50" value="1" inputmode="numeric" oninput="_gpTipoCambio()" style="max-width:120px"/></div>
       <div class="fg" id="mimp-mitad"><label>¿En qué mitad de la hoja A4?</label>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <label class="mimp-opt" style="flex:1;min-width:130px;padding:8px 10px"><input type="radio" name="mimp_mitad" value="arriba" checked onchange="_gpTipoCambio()"/><div><b>Arriba</b><span>Hoja nueva</span></div></label>
           <label class="mimp-opt" style="flex:1;min-width:130px;padding:8px 10px"><input type="radio" name="mimp_mitad" value="abajo" onchange="_gpTipoCambio()"/><div><b>Abajo</b><span>Hoja que ya tiene una etiqueta arriba</span></div></label>
         </div>
       </div>
+      <div class="fg" id="mimp-frg" style="display:none">
+        <label class="mimp-chk"><input type="checkbox" id="mimp-frg-on" onchange="_gpTipoCambio()"/><span>Llenar la mitad de abajo con FRÁGIL para recortar</span></label>
+        <div id="mimp-frg-cant" style="display:none;margin-top:10px">
+          <label>Cantidad</label>
+          <div class="mimp-seg">
+            <label class="mimp-opt"><input type="radio" name="mimp_frg_n" value="2" onchange="_gpTipoCambio()"/><b>2</b></label>
+            <label class="mimp-opt"><input type="radio" name="mimp_frg_n" value="4" onchange="_gpTipoCambio()"/><b>4</b></label>
+            <label class="mimp-opt"><input type="radio" name="mimp_frg_n" value="6" onchange="_gpTipoCambio()"/><b>6</b></label>
+          </div>
+          <div class="mimp-hint" id="mimp-frg-hint"></div>
+        </div>
+      </div>
       <div id="mimp-et-src" style="font-size:12px;line-height:1.4"></div>
+    </div>
+    <div id="mimp-frgh" style="display:none">
+      <div class="fg"><label>Cantidad por hoja</label><div class="mimp-seg" id="mimp-frgh-seg"></div><div class="mimp-hint" id="mimp-frgh-hint"></div></div>
     </div>
     <div id="mimp-fmt" style="font-size:11px;color:var(--muted);margin-top:12px"></div>
     <div style="font-size:11px;color:var(--muted);margin-top:2px">En el diálogo de impresión también puedes elegir «Guardar como PDF».</div>
@@ -9862,7 +9889,8 @@ async function _limpiarFotosBase64Manual(){
 }
 
 function _gmChangelogRaw(){
-  return 'v16.72: NUEVO (Pedidos) Calendario de entregas. Junto a «Orden» hay un selector Lista / Calendario (se recuerda en cada dispositivo). En el celular se ve una agenda de la semana, un bloque por día, con «Hoy» y flechas para cambiar de semana; en la PC (pantallas de 900 px o más), el mes completo. Arriba salen los pedidos «Atrasados» y abajo los activos sin fecha de entrega. Cada día muestra cuántos pedidos y piezas hay que entregar, y cada pedido su número, cliente, color según su estado, saldo pendiente, si va por envío y si está estancado. El calendario respeta la búsqueda, los filtros y «Ocultar estados». Al tocar un pedido se abre su detalle con «Volver al calendario». Nuevo «Mover a otra fecha» (en el calendario y en el menú ⋯ de cada pedido), que usa la ventana de Reprogramar fechas. CORREGIDO: al «Deshacer» un envío a producción, el contador de días de los pedidos que vuelven a Pendiente se reinicia al instante, también sin internet. \n'+
+  return 'v16.73: NUEVO (Imprimir) FRÁGIL para recortar. (1) Al imprimir una etiqueta de envío en A4 «Arriba», la casilla «Llenar la mitad de abajo con FRÁGIL para recortar» (empieza desmarcada) llena esa mitad con 2, 4 o 6 FRÁGIL grandes con línea punteada para recortar y pegar en la caja. Con varios bultos salen una sola vez. Con «Abajo» la opción no aparece. (2) Nuevo tipo «Hoja de FRÁGIL para recortar» en la ventana Imprimir: una hoja completa solo con FRÁGIL (4, 8 o 12 en A4 o Carta; 1, 2 o 3 en térmica 10×15). La cantidad elegida se recuerda en cada dispositivo. \n'+
+  'v16.72: NUEVO (Pedidos) Calendario de entregas. Junto a «Orden» hay un selector Lista / Calendario (se recuerda en cada dispositivo). En el celular se ve una agenda de la semana, un bloque por día, con «Hoy» y flechas para cambiar de semana; en la PC (pantallas de 900 px o más), el mes completo. Arriba salen los pedidos «Atrasados» y abajo los activos sin fecha de entrega. Cada día muestra cuántos pedidos y piezas hay que entregar, y cada pedido su número, cliente, color según su estado, saldo pendiente, si va por envío y si está estancado. El calendario respeta la búsqueda, los filtros y «Ocultar estados». Al tocar un pedido se abre su detalle con «Volver al calendario». Nuevo «Mover a otra fecha» (en el calendario y en el menú ⋯ de cada pedido), que usa la ventana de Reprogramar fechas. CORREGIDO: al «Deshacer» un envío a producción, el contador de días de los pedidos que vuelven a Pendiente se reinicia al instante, también sin internet. \n'+
   'v16.71: NUEVO (Pedidos) (1) Nuevo estado «Estampado», entre Impresión y Listo, con su propio KPI (toca para ver la lista, como los demás). Aparece en filtros, cambio de estado, cambio masivo, ocultar estados, impresión e historial. (2) Pedidos estancados: cada pedido cuenta cuántos días corridos lleva en su estado actual. Si pasa del límite se marca con una etiqueta roja «N días en …» en la tarjeta, cuenta en el nuevo KPI «Estancados», sale en el filtro de estados y como alerta en el Dashboard. Límites sugeridos: Pendiente 5, En producción 10, Impresión 5, Estampado 5 y Listo sin retirar 7 días; se cambian en Configuración → Alertas de pedidos estancados y se guardan en la nube. El dato lo guarda Supabase (columna estado_desde de pedidos, trigger trg_pedidos_estado_desde) cada vez que cambia el estado, venga de donde venga; los pedidos existentes se rellenaron con su último cambio del historial. (3) Orden por fecha de entrega creciente (más próxima primero) o decreciente (más lejana primero). \n'+
   'v16.70: AJUSTE (Hoja de pedido) Las notas de producci\u00f3n ahora salen resaltadas en la hoja impresa, igual que el cuadro NOTAS del detalle del pedido: cuadro con fondo rosado y borde rojo, el t\u00edtulo con su \u00edcono y el texto en rojo, en negrita y m\u00e1s grande. Si el pedido no tiene notas, se imprime \u00abSin notas\u00bb como antes. Tambi\u00e9n aplica al imprimir varias hojas a la vez. \n'+
   'v16.69: AJUSTE (Todos los m\u00f3dulos \u00b7 \u00edconos) Se quitaron los emojis que se usaban como \u00edconos y se cambiaron por \u00edconos de l\u00ednea del mismo estilo que el resto de GestioMada. (1) Pedidos: Delivery, Env\u00edo, Dise\u00f1o y Extras en el detalle; bot\u00f3n Merma de cada producto; vendedor del pedido; aviso de talla y color; \u00abCambiar\u00bb y \u00abEditar variante\u00bb; ventana de entregar varios. (2) Inventario: Merma, Registrar merma, aviso de inventario en negativo y el \u00edcono de merma en los movimientos. (3) Ventas y Cotizaciones: vendedor, notas, Abono y Restante al retirar y la validez de la cotizaci\u00f3n impresa; \u00abVenta anulada\u00bb en el comprobante. (4) Cat\u00e1logo: Importar CSV, Activar y Desactivar, Modo reordenar, y las flechas y la estrella de las fotos de la tienda. (5) Finanzas y Reportes: Alquiler, Estado de resultados, alertas de liquidez y de cobranza. (6) Configuraci\u00f3n: estado de las tasas, exportar e importar del Editor y el registro de la restauraci\u00f3n. (7) Botones de cerrar (X) y marcas de \u00abPagado\u00bb o \u00abListo\u00bb, y los avisos que salen abajo con \u2713 o \u26a0. En las listas desplegables (Canal, Env\u00edo, Ubicaci\u00f3n) y en Reportes por canal se quit\u00f3 el emoji y queda solo el texto, porque una lista desplegable no puede llevar \u00edconos. En el saludo del Dashboard se quit\u00f3 la mano. Los textos que se copian para WhatsApp (resumen del pedido y cotizaci\u00f3n) conservan sus emojis, porque all\u00ed s\u00ed se ven bien. No cambia ning\u00fan c\u00e1lculo ni dato guardado. \n'+
@@ -29602,7 +29630,7 @@ window.addEventListener('popstate',e=>{
   const btnCheck = document.getElementById('btn_pwa_check_updates');
   const btnApply = document.getElementById('btn_pwa_apply_update');
   const statusEl = document.getElementById('pwa_update_status');
-  const APP_VERSION = 'v16_72';
+  const APP_VERSION = 'v16_73';
 
   function setStatus(t){ if(statusEl) statusEl.textContent = t; }
   function hasSW(){ return ('serviceWorker' in navigator); }
@@ -30984,10 +31012,12 @@ function _gpEtiquetaHtml(d, bulto, bultos){
   </div>`;
 }
 // lista: [{ datos, bultos }] → páginas según el formato elegido
-function _gpEtiquetasPaginas(lista, formato, abajo){
+function _gpEtiquetasPaginas(lista, formato, abajo, fragilN){
   const ets = [];
   if(abajo && formato === 'a4x2') ets.push('<div class="gp-et gp-vacia"></div>'); // la mitad de arriba ya está usada
   lista.forEach(x => { for(let b = 1; b <= x.bultos; b++) ets.push(_gpEtiquetaHtml(x.datos, b, x.bultos)); });
+  const nEts = ets.filter(e => e.indexOf('gp-vacia') < 0).length;
+  if(fragilN && formato === 'a4x2' && !abajo) ets.push(_frgMitadHtml(fragilN));   // v16.73: una sola vez, en la mitad siguiente
   const porPag = formato === 'a4x2' ? 2 : (formato === 'carta4' ? 4 : 1);
   let html = '';
   for(let i = 0; i < ets.length; i += porPag){
@@ -30995,13 +31025,73 @@ function _gpEtiquetasPaginas(lista, formato, abajo){
     while(grupo.length < porPag) grupo.push('<div class="gp-et gp-vacia"></div>');
     html += `<div class="gp-page gp-ets gp-f-${formato}">${grupo.map(g => `<div class="gp-celda">${g}</div>`).join('')}</div>`;
   }
-  return { html, total: ets.length };
+  return { html, total: nEts };
 }
 
 /* ════════════════════════════════════════════
    VENTANA "IMPRIMIR" DEL PEDIDO
 ════════════════════════════════════════════ */
 let _gpCtx = null; // { modo:'pedido'|'envio'|'envio_form', pedIdx, envIdx, envio }
+/* ══ v16.73 · FRÁGIL para recortar ══
+   (1) En la etiqueta A4 «Arriba», la mitad de abajo puede salir llena de FRÁGIL (2, 4 o 6).
+       Con varios bultos va una sola vez, en la primera mitad libre después de las etiquetas.
+   (2) Tipo «Hoja de FRÁGIL para recortar»: una hoja completa, sin etiqueta.
+   La cantidad elegida se recuerda en el dispositivo; la casilla de la mitad empieza siempre desmarcada. */
+const LS_IMP_FRAGIL = 'POS.imp_fragil';
+const FRG_MITAD = { 2:[1,2], 4:[2,2], 6:[2,3] };            // columnas × filas en media hoja A4
+const FRG_MITAD_AREA = [196, 134.1];                         // área útil de media hoja A4 (mm)
+function _frgPref(){ try{ return JSON.parse(localStorage.getItem(LS_IMP_FRAGIL)||'{}')||{}; }catch(e){ return {}; } }
+function _frgPrefGuardar(k, v){ const o = _frgPref(); o[k] = v; try{ localStorage.setItem(LS_IMP_FRAGIL, JSON.stringify(o)); }catch(e){} }
+function _frgHojaOpc(formato){ return formato === 't10x15' ? { 1:[1,1], 2:[1,2], 3:[1,3] } : { 4:[1,4], 8:[2,4], 12:[2,6] }; }
+function _frgHojaDef(formato){ return formato === 't10x15' ? 2 : 4; }
+function _frgHojaArea(formato){
+  const pag = GM_PAG[formato === 'carta4' ? 'carta' : (formato === 't10x15' ? 't10x15' : 'a4')];
+  const pad = formato === 't10x15' ? 4 : 7;
+  return { pad, w: pag.w - 2*pad, h: pag.h - 0.8 - 2*pad };
+}
+function _frgMedida(cols, rows, w, h){ return Math.round(w/cols) + ' × ' + Math.round(h/rows) + ' mm'; }
+// Cuadrícula de FRÁGIL para un área de w × h mm: la letra se calcula para que llene cada recuadro
+function _frgGrid(cols, rows, w, h){
+  const cw = w/cols, ch = h/rows;
+  const fs = Math.max(6, Math.min((ch - 12) * 0.62, (cw - 12) / 6)).toFixed(1);
+  const uno = `<div class="gp-frg-c"><div class="gp-frg-b" style="font-size:${fs}mm">FRÁGIL</div></div>`;
+  return `<div class="gp-frg" style="grid-template-columns:repeat(${cols},minmax(0,1fr));grid-template-rows:repeat(${rows},minmax(0,1fr))">${Array(cols*rows).fill(uno).join('')}</div>`;
+}
+function _frgMitadHtml(n){ const cr = FRG_MITAD[n] || FRG_MITAD[2]; return _frgGrid(cr[0], cr[1], FRG_MITAD_AREA[0], FRG_MITAD_AREA[1]); }
+function _frgHojaHtml(formato, n){
+  const op = _frgHojaOpc(formato), cr = op[n] || op[_frgHojaDef(formato)], a = _frgHojaArea(formato);
+  return `<div class="gp-page gp-frg-hoja" style="padding:${a.pad}mm">${_frgGrid(cr[0], cr[1], a.w, a.h)}</div>`;
+}
+function _frgPrepararModal(c){
+  const pref = _frgPref();
+  const on = qs('#mimp-frg-on'); if(on) on.checked = false;   // siempre empieza desmarcada
+  const nm = FRG_MITAD[pref.mitad] ? pref.mitad : 2;
+  const rm = document.querySelector('input[name="mimp_frg_n"][value="'+nm+'"]'); if(rm) rm.checked = true;
+  const op = _frgHojaOpc(c.etiqueta), nh = op[pref['hoja_'+c.etiqueta]] ? pref['hoja_'+c.etiqueta] : _frgHojaDef(c.etiqueta);
+  const seg = qs('#mimp-frgh-seg');
+  if(seg) seg.innerHTML = Object.keys(op).map(k => `<label class="mimp-opt"><input type="radio" name="mimp_frgh_n" value="${k}" ${String(k)===String(nh)?'checked':''} onchange="_gpTipoCambio()"/><b>${k}</b></label>`).join('');
+}
+function _frgActualizarModal(t){
+  const c = gmImpCfg();
+  const arriba = document.querySelector('input[name="mimp_mitad"]:checked')?.value !== 'abajo';
+  const ver = t === 'etiqueta' && c.etiqueta === 'a4x2' && arriba;
+  if(qs('#mimp-frg')) qs('#mimp-frg').style.display = ver ? '' : 'none';
+  const on = ver && !!qs('#mimp-frg-on')?.checked;
+  if(qs('#mimp-frg-cant')) qs('#mimp-frg-cant').style.display = on ? '' : 'none';
+  if(on && qs('#mimp-frg-hint')){
+    const n = parseInt(document.querySelector('input[name="mimp_frg_n"]:checked')?.value) || 2, cr = FRG_MITAD[n] || FRG_MITAD[2];
+    const b = Math.max(1, parseInt(qs('#mimp-bultos')?.value||'1') || 1);
+    qs('#mimp-frg-hint').textContent = 'Cada FRÁGIL mide unos ' + _frgMedida(cr[0], cr[1], FRG_MITAD_AREA[0], FRG_MITAD_AREA[1]) + ', con línea punteada para recortar.'
+      + (b % 2 === 0 ? ' Con ' + b + ' bultos las etiquetas llenan las hojas: los FRÁGIL salen una vez, arriba de una hoja más.' : (b > 1 ? ' Salen una sola vez, debajo de la última etiqueta.' : ''));
+  }
+  if(qs('#mimp-frgh')) qs('#mimp-frgh').style.display = t === 'fragil' ? '' : 'none';
+  if(t === 'fragil' && qs('#mimp-frgh-hint')){
+    const op = _frgHojaOpc(c.etiqueta), n = parseInt(document.querySelector('input[name="mimp_frgh_n"]:checked')?.value) || _frgHojaDef(c.etiqueta);
+    const cr = op[n] || op[_frgHojaDef(c.etiqueta)], a = _frgHojaArea(c.etiqueta);
+    const pap = { a4x2:'A4', carta4:'Carta', t10x15:'térmica 10×15 cm' }[c.etiqueta];
+    qs('#mimp-frgh-hint').textContent = 'Hoja ' + pap + '. Cada FRÁGIL mide unos ' + _frgMedida(cr[0], cr[1], a.w, a.h) + ', con línea punteada para recortar.';
+  }
+}
 function abrirImprimirPedido(idx){
   if(idx === undefined || idx === null) idx = _pedIdx;
   const p = loadPed()[idx]; if(!p){ toast('Pedido no encontrado','warn'); return; }
@@ -31021,6 +31111,7 @@ function _gpPrepararModal(p, envio, tipo){
   if(qs('#mimp-bultos')) qs('#mimp-bultos').value = '1';
   if(qs('#mimp-mitad')) qs('#mimp-mitad').style.display = c.etiqueta === 'a4x2' ? '' : 'none';
   const _ar = document.querySelector('input[name="mimp_mitad"][value="arriba"]'); if(_ar) _ar.checked = true;
+  _frgPrepararModal(c);   // v16.73
   // Origen de los datos de la etiqueta
   const d = _gpDatosEtiqueta(envio ? { envio, pedido:p } : { pedido:p });
   const src = qs('#mimp-et-src');
@@ -31038,11 +31129,21 @@ function _gpTipoCambio(){
   const t = _gpTipo();
   if(qs('#mimp-prov')) qs('#mimp-prov').style.display = t === 'proveedor' ? '' : 'none';
   if(qs('#mimp-et')) qs('#mimp-et').style.display = t === 'etiqueta' ? '' : 'none';
+  _frgActualizarModal(t);   // v16.73
   document.querySelectorAll('#m-imprimir .mimp-opt').forEach(l => l.classList.toggle('sel', !!l.querySelector('input:checked')));
 }
 function gpImprimirDesdeModal(){
   const t = _gpTipo(), c = gmImpCfg();
   if(t === 'comprobante'){ closeModal('m-imprimir'); _pedIdx = _gpCtx.pedIdx; return imprimirPedido(); }
+  if(t === 'fragil'){   // v16.73: hoja completa de FRÁGIL, sin etiqueta
+    const op = _frgHojaOpc(c.etiqueta);
+    let n = parseInt(document.querySelector('input[name="mimp_frgh_n"]:checked')?.value) || _frgHojaDef(c.etiqueta);
+    if(!op[n]) n = _frgHojaDef(c.etiqueta);
+    _frgPrefGuardar('hoja_' + c.etiqueta, n);
+    closeModal('m-imprimir');
+    gmImprimir(_frgHojaHtml(c.etiqueta, n), _gpPagEtq(c.etiqueta), 'FRÁGIL para recortar');
+    return;
+  }
   const p = (_gpCtx && _gpCtx.pedIdx != null) ? loadPed()[_gpCtx.pedIdx] : null;
   if(t === 'hoja' || t === 'proveedor'){
     if(!p){ toast('Pedido no encontrado','warn'); return; }
@@ -31062,7 +31163,13 @@ function gpImprimirDesdeModal(){
   if(!d.nombre){ toast('Falta el nombre del destinatario','warn'); return; }
   closeModal('m-imprimir');
   const abajo = c.etiqueta === 'a4x2' && document.querySelector('input[name="mimp_mitad"]:checked')?.value === 'abajo';
-  const pg = _gpEtiquetasPaginas([{ datos:d, bultos }], c.etiqueta, abajo);
+  let frgN = 0;   // v16.73: llenar la mitad libre con FRÁGIL (solo A4 «Arriba»)
+  if(c.etiqueta === 'a4x2' && !abajo && qs('#mimp-frg-on')?.checked){
+    frgN = parseInt(document.querySelector('input[name="mimp_frg_n"]:checked')?.value) || 2;
+    if(!FRG_MITAD[frgN]) frgN = 2;
+    _frgPrefGuardar('mitad', frgN);
+  }
+  const pg = _gpEtiquetasPaginas([{ datos:d, bultos }], c.etiqueta, abajo, frgN);
   gmImprimir(pg.html, _gpPagEtq(c.etiqueta), 'Etiqueta ' + (d.numero || d.nombre));
   gmRegistrarImpresion([{ pedido_id: d.pedido ? d.pedido.id : null, pedido_num: d.numero || null, envio_id: d.envio && d.envio.id != null ? d.envio.id : null, tipo:'etiqueta', bultos }]);
   setTimeout(() => { if(typeof renderEnvios === 'function' && qs('#view-envios')?.classList.contains('active')) renderEnvios(); }, 300);
