@@ -2007,6 +2007,8 @@ html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--i
 .g3{grid-template-columns:repeat(3,1fr)}
 .g4{grid-template-columns:repeat(4,1fr)}
 .g5{grid-template-columns:repeat(5,1fr)}
+.g7{grid-template-columns:repeat(7,minmax(0,1fr))}   /* v16.71: KPIs de Pedidos */
+@media(max-width:1599px){.g7{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:900px){.g4,.g5{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:1fr 1fr}}
 
 /* ═══════════════════════════════════════════
@@ -2358,6 +2360,7 @@ label.btn{cursor:pointer}
 .chip-danger{background:#fee2e2;color:#991b1b}
 .chip-info{background:#dbeafe;color:#1e40af}
 .chip-pink{background:#ffe3ee;color:#be185d}
+.chip-coral{background:#FAECE7;color:#993C1D}
 
 /* ═══════════════ SEPARATORS ═══════════════ */
 .sep{height:1px;background:#eee;margin:14px 0}
@@ -3270,11 +3273,13 @@ body.dark .card{background:var(--card);border:0;box-shadow:none}
 .chip-danger{background:#fdecea;color:#b42318}
 .chip-info{background:#e6f1fb;color:#185fa5}
 .chip-pink{background:#fdeaf3;color:#8a3a5b}
+.chip-coral{background:#FAECE7;color:#993C1D}
 body.dark .chip-ok{background:rgba(48,209,88,.16);color:#6fd38a;border-color:transparent}
 body.dark .chip-warn{background:rgba(255,159,10,.16);color:#f6c177;border-color:transparent}
 body.dark .chip-danger{background:rgba(255,69,58,.16);color:#ff8a80;border-color:transparent}
 body.dark .chip-info{background:rgba(10,132,255,.2);color:#7db7ff;border-color:transparent}
 body.dark .chip-pink{background:rgba(234,141,185,.18);color:#f4a3c4;border-color:transparent}
+body.dark .chip-coral{background:rgba(240,153,123,.18);color:#F0997B;border-color:transparent}
 .list-item{border-radius:20px;box-shadow:none;transition:transform var(--press),background .2s,box-shadow .2s}
 .list-item[style*="cursor:pointer"]:active{transform:scale(.99)}
 @media(hover:hover){.list-item:hover{box-shadow:0 4px 18px rgba(0,0,0,.07)}body.dark .list-item:hover{box-shadow:none}}
@@ -3407,6 +3412,11 @@ body.dark :is(#view-pedidos,#view-catalogo,#pos-panel-hist) .ped-bar .ped-acts .
   #ped-kpis .kpi:nth-child(3) .kpi-val{color:#534ab7}
   body.dark #ped-kpis .kpi:nth-child(3) .kpi-val{color:#b9a7ff}
 }
+/* v16.71: color del número en Estampado (4.º) y Estancados (7.º), en celular y en pantalla grande */
+#ped-kpis .kpi:nth-child(4) .kpi-val{color:#993C1D}
+body.dark #ped-kpis .kpi:nth-child(4) .kpi-val{color:#F0997B}
+#ped-kpis .kpi:nth-child(7) .kpi-val{color:#A32D2D}
+body.dark #ped-kpis .kpi:nth-child(7) .kpi-val{color:#F09595}
 .ped-panel-link{border:0;background:none;color:var(--brand-ink);font-family:inherit;font-size:17px;font-weight:500;min-height:44px;padding:0;cursor:pointer}
 .ped-panel-done{justify-self:end;font-weight:600}
 #ped-container input[type=checkbox]{accent-color:var(--brand-ink)}
@@ -4166,6 +4176,101 @@ body.dark .pbk-btn.pbk-main{color:#f4a3c4}
 #view-pedidos .ped-orden-sel{height:40px;padding:0 34px 0 14px;border-radius:12px;font-size:14px;font-weight:600;flex-shrink:0;width:auto;min-width:0;cursor:pointer}
 @media(max-width:640px){
   #view-pedidos .ped-orden-sel{height:44px;flex:1 1 100%;order:4;font-size:14px;padding:0 34px 0 14px}
+}
+/* ═══ v16.72 · Pedidos: selector Lista / Calendario y calendario de entregas ═══ */
+#view-pedidos .ped-vista-seg{display:inline-flex;flex-shrink:0;background:var(--fill);border-radius:12px;padding:3px;gap:2px;height:40px;box-sizing:border-box}
+#view-pedidos .ped-vista-seg button{width:40px;border:0;background:transparent;color:var(--muted);border-radius:9px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:background .15s,color .15s}
+#view-pedidos .ped-vista-seg button.on{background:var(--card);color:var(--brand-ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+body.dark #view-pedidos .ped-vista-seg button.on{background:#3a3a3c;color:#f4a3c4}
+#view-pedidos.ped-modo-cal .ped-orden-sel{display:none}
+@media(max-width:640px){
+  #view-pedidos .ped-orden-sel{flex:1 1 auto;width:calc(100% - 120px)}
+  #view-pedidos .ped-vista-seg{order:5;height:44px}
+  #view-pedidos .ped-vista-seg button{width:48px}
+  #view-pedidos.ped-modo-cal .ped-vista-seg{order:4;margin-left:auto}
+}
+.cal-wrap{display:flex;flex-direction:column;gap:12px;margin-top:4px}
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.cal-title{display:flex;flex-direction:column;gap:1px;font-size:18px;font-weight:700;letter-spacing:-.02em;color:var(--ink)}
+.cal-sub{font-size:12px;font-weight:500;color:var(--muted);letter-spacing:0}
+.cal-nav{display:flex;gap:6px;align-items:center}
+.cal-nav .btn{height:38px;border-radius:10px;padding:0 14px;font-weight:600;font-size:13px;display:inline-flex;align-items:center;justify-content:center}
+.cal-nav .cal-nav-b{width:38px;padding:0}
+.cal-block{background:var(--card);border-radius:16px;padding:12px;border:1px solid var(--hair)}
+.cal-block-h{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:var(--ink);flex-wrap:wrap;margin-bottom:10px}
+.cal-block-sub{font-weight:500;font-size:12px;color:var(--muted)}
+.cal-count{background:var(--fill);border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700}
+.cal-atras{border-color:rgba(180,35,24,.25);background:linear-gradient(0deg,rgba(239,68,68,.04),rgba(239,68,68,.04)),var(--card)}
+.cal-atras .cal-block-h>svg{color:var(--danger-ink)}
+.cal-atras .cal-count{background:#fdecea;color:#b42318}
+body.dark .cal-atras .cal-count{background:rgba(255,69,58,.16);color:#ff8a80}
+.cal-toggle{width:100%;border:0;background:transparent;padding:0;margin:0;cursor:pointer;text-align:left;font-family:inherit}
+.cal-sinf .cal-toggle .cal-block-sub{margin-left:auto}
+.cal-sinf .cal-fichas{margin-top:10px}
+.cal-mas{margin-top:10px;width:100%;height:40px;border:0;border-radius:10px;background:var(--fill);color:var(--ink);font-weight:600;font-size:13px;cursor:pointer;font-family:inherit}
+.cal-fichas{display:flex;flex-direction:column;gap:8px}
+.cal-ficha{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--hair);border-left:4px solid var(--est-c,#9ca3af);border-radius:12px;padding:9px 8px 9px 12px;cursor:pointer;transition:transform var(--press,120ms)}
+.cal-ficha:active{transform:scale(.985)}
+.cal-ficha:focus-visible{outline:2px solid var(--brand-ink);outline-offset:2px}
+.cal-ficha.cal-done{opacity:.55}
+.cal-f-main{flex:1;min-width:0}
+.cal-f-top{display:flex;gap:8px;align-items:baseline;min-width:0}
+.cal-f-num{font-weight:700;font-size:14px;color:var(--brand-ink);flex-shrink:0}
+.cal-f-cli{font-weight:600;font-size:14px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-f-meta{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:4px;font-size:12px}
+.cal-f-meta .chip{font-size:11px;padding:1px 8px}
+.cal-f-txt{color:var(--muted);display:inline-flex;align-items:center;gap:3px;font-weight:500}
+.cal-f-debe{color:var(--danger-ink);font-weight:700;display:inline-flex;align-items:center;gap:3px}
+.cal-f-ok{color:var(--ok-ink);font-weight:600;display:inline-flex;align-items:center;gap:3px}
+.cal-f-mover{flex-shrink:0;width:40px;height:40px;border:0;border-radius:10px;background:var(--fill);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.cal-f-mover:active{transform:scale(.94)}
+/* Agenda semanal (celular y tablet) */
+.cal-semana{display:flex;flex-direction:column;gap:10px}
+.cal-dia{background:var(--card);border-radius:16px;padding:10px 12px;border:1px solid var(--hair)}
+.cal-dia.vacio{padding:9px 12px}
+.cal-dia.hoy{border:2px solid var(--brand)}
+.cal-dia.pasado:not(.hoy){opacity:.8}
+.cal-dia-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cal-dia:not(.vacio) .cal-dia-h{margin-bottom:8px}
+.cal-dia-n{font-weight:700;font-size:15px;color:var(--ink)}
+.cal-hoy{background:var(--brand);color:var(--on-brand);font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px}
+.cal-dia-r{margin-left:auto;font-size:12px;font-weight:600;color:var(--muted)}
+.cal-dia.vacio .cal-dia-n{font-weight:600;color:var(--muted)}
+/* Cuadrícula del mes (PC) */
+.cal-mes{background:var(--card);border-radius:16px;border:1px solid var(--hair);overflow:hidden}
+.cal-mes-dow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-bottom:1px solid var(--hair)}
+.cal-mes-dow div{padding:8px 10px;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.cal-mes-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.cal-cel{min-height:118px;padding:6px;border-right:1px solid var(--hair);border-bottom:1px solid var(--hair);display:flex;flex-direction:column;gap:4px;min-width:0}
+.cal-cel:nth-child(7n){border-right:0}
+.cal-cel.fuera{background:rgba(118,118,128,.05)}
+.cal-cel.fuera .cal-cel-n{color:var(--muted);opacity:.6}
+.cal-cel.hoy{box-shadow:inset 0 0 0 2px var(--brand)}
+.cal-cel-h{display:flex;align-items:center;gap:6px;min-height:24px}
+.cal-cel-n{font-weight:700;font-size:13px;color:var(--ink);width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;flex-shrink:0}
+.cal-cel.hoy .cal-cel-n{background:var(--brand);color:var(--on-brand)}
+.cal-cel-r{margin-left:auto;font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-cel-list{display:flex;flex-direction:column;gap:3px;min-width:0}
+.cal-chip{display:flex;align-items:center;gap:4px;width:100%;min-width:0;border:0;border-radius:7px;padding:3px 6px;font-size:11.5px;line-height:1.3;cursor:pointer;text-align:left;font-family:inherit}
+.cal-chip:hover{filter:brightness(.96)}
+body.dark .cal-chip:hover{filter:brightness(1.2)}
+.cal-chip.cal-done{opacity:.5}
+.cal-chip-n{font-weight:700;flex-shrink:0}
+.cal-chip-c{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.cal-chip-i{flex-shrink:0;display:inline-flex}
+.cal-chip-alerta{color:#b42318}
+body.dark .cal-chip-alerta{color:#ff8a80}
+.cal-chip-s{flex-shrink:0;font-weight:700;color:#b42318}
+body.dark .cal-chip-s{color:#ff8a80}
+.cal-cel-mas{border:0;background:transparent;color:var(--brand-ink);font-weight:600;font-size:11.5px;text-align:left;padding:2px 4px;cursor:pointer;font-family:inherit}
+.cal-pc .cal-atras .cal-fichas{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.cal-pc .cal-sinf .cal-fichas{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+@media(max-width:640px){
+  .cal-head{flex-direction:column;align-items:stretch}
+  .cal-nav{justify-content:space-between}
+  .cal-nav .cal-nav-b{width:48px;height:44px}
+  .cal-nav .cal-nav-hoy{flex:1;height:44px}
+  .cal-f-mover{width:44px;height:44px}
 }
 /* ═══ v16.31 · Pedidos en pantalla grande: una sola fila (buscador · Filtros · Nuevo pedido).
    Acciones y filtros van en un panel que se abre con «Filtros», igual que la hoja del celular. ═══ */
@@ -5397,6 +5502,10 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
             <span><b id="d-ped-venc">0</b> pedido(s) vencido(s)</span>
           </div>
+          <div class="dh-alert amber" id="dh-alert-estanc" onclick="pedVerEstancados()" title="Pedidos que llevan más días de lo normal en su estado">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span><b id="d-ped-estanc">0</b> pedido(s) estancado(s)</span>
+          </div>
           <div class="dh-alert red" id="dh-alert-inv" onclick="nav('inventario',document.querySelector('[data-v=inventario]'))">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
             <span><b id="d-inv-alertas">0</b> alerta(s) de inventario</span>
@@ -5848,6 +5957,22 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
             <span id="cfg_negocio_status" style="font-size:12px;color:var(--muted)"></span>
           </div>
         </div>
+        <div class="card" id="cfg-estanc-card">
+          <div class="card-title"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Alertas de pedidos estancados</div>
+          <p style="font-size:12px;color:var(--muted);margin:-2px 0 10px">Un pedido se marca como <b>estancado</b> cuando lleva estos días corridos (o más) en el mismo estado. Se guarda en la nube para todos los dispositivos.</p>
+          <div class="frow" style="flex-wrap:wrap;gap:12px">
+            <div class="fg" style="min-width:110px;flex:1"><label>Pendiente</label><input type="number" min="1" max="90" step="1" inputmode="numeric" id="cfg_estanc_pendiente"/></div>
+            <div class="fg" style="min-width:110px;flex:1"><label>En producción</label><input type="number" min="1" max="90" step="1" inputmode="numeric" id="cfg_estanc_produccion"/></div>
+            <div class="fg" style="min-width:110px;flex:1"><label>Impresión</label><input type="number" min="1" max="90" step="1" inputmode="numeric" id="cfg_estanc_impresion"/></div>
+            <div class="fg" style="min-width:110px;flex:1"><label>Estampado</label><input type="number" min="1" max="90" step="1" inputmode="numeric" id="cfg_estanc_estampado"/></div>
+            <div class="fg" style="min-width:110px;flex:1"><label>Listo sin retirar</label><input type="number" min="1" max="90" step="1" inputmode="numeric" id="cfg_estanc_listo"/></div>
+          </div>
+          <div style="margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <button class="btn btn-brand btn-sm" type="button" onclick="pedEstancCfgGuardar()">Guardar alertas</button>
+            <button class="btn btn-sm" type="button" onclick="pedEstancCfgDefecto()">Valores sugeridos</button>
+            <span id="cfg_estanc_status" style="font-size:12px;color:var(--muted)"></span>
+          </div>
+        </div>
         <div class="card" id="cfg-impresion-card">
           <div class="card-title"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Impresión de hojas y etiquetas</div>
           <p style="font-size:12px;color:var(--muted);margin:-2px 0 10px">Se guarda en este dispositivo: cada equipo puede tener su propia impresora.</p>
@@ -6191,8 +6316,13 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
           <button type="button" class="btn ped-filtros-btn" id="ped-filtros-btn" onclick="pedToggleFiltros()" aria-expanded="false" aria-controls="ped-panel"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg> Filtros<span id="ped-filtros-badge" class="chip chip-pink" style="display:none"></span></button>
           <select id="ped_orden" class="ped-orden-sel" aria-label="Ordenar pedidos" title="Ordenar pedidos" onchange="pedOrdenChange()">
             <option value="reciente">Orden: más recientes</option>
-            <option value="entrega">Orden: fecha de entrega</option>
+            <option value="entrega">Orden: entrega más próxima</option>
+            <option value="entrega_desc">Orden: entrega más lejana</option>
           </select>
+          <div class="ped-vista-seg" role="group" aria-label="Vista de pedidos">
+            <button type="button" data-vista="lista" class="on" aria-pressed="true" onclick="pedVistaSet('lista')" title="Ver como lista" aria-label="Ver como lista"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></button>
+            <button type="button" data-vista="calendario" aria-pressed="false" onclick="pedVistaSet('calendario')" title="Ver calendario de entregas" aria-label="Ver calendario de entregas"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></button>
+          </div>
           <button class="btn btn-brand btn-sm ped-new" onclick="abrirNuevoPedido()">＋ Nuevo Pedido</button>
           <div class="pedm-wrap">
             <button type="button" class="btn pedm-btn" id="pedm-filtros-btn" onclick="pedToggleMenu()" aria-haspopup="true" aria-expanded="false" aria-controls="pedm-panel" title="Más acciones" aria-label="Más acciones"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg><span class="pedm-dot" id="pedm-dot" hidden></span></button>
@@ -6233,9 +6363,10 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
             <div class="ped-filtros">
           <select id="ped_fest" onchange="renderPedidos()">
             <option value="">Todos los estados</option>
+            <option value="__estancado">Estancados</option>
             <option value="pendiente">Pendiente</option>
             <option value="produccion">En producción</option>
-            <option value="impresion">Impresión</option>
+            <option value="impresion">Impresión</option><option value="estampado">Estampado</option>
             <option value="listo">Listo</option>
             <option value="entregado">Entregado</option>
             <option value="cancelado">Cancelado</option>
@@ -6296,7 +6427,7 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
         </div>
         <div class="ped-panel-bg" id="ped-panel-bg" onclick="pedToggleFiltros(false)"></div>
         <div class="ped-panel-bg" id="pedm-panel-bg" onclick="pedToggleMenu(false)"></div>
-        <div class="grid g5" style="margin-bottom:14px" id="ped-kpis"></div>
+        <div class="grid g7" style="margin-bottom:14px" id="ped-kpis"></div>
         <div id="ped-bulk-bar" style="display:none">
           <div class="pbk-info">
             <strong id="ped-bulk-lbl"><span id="ped-bulk-count">0</span> seleccionados</strong>
@@ -6964,7 +7095,7 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
                 <select id="rep_ph_estado" onchange="renderRepPedHistorial(true)" style="font-size:12px;padding:6px 10px">
                   <option value="">Todos los cambios</option>
                   <option value="__nota">Solo cambios de nota</option>
-                  <option value="pendiente">Pendiente</option><option value="produccion">En producción</option><option value="impresion">Impresión</option>
+                  <option value="pendiente">Pendiente</option><option value="produccion">En producción</option><option value="impresion">Impresión</option><option value="estampado">Estampado</option>
                   <option value="listo">Listo</option><option value="entregado">Entregado</option><option value="cancelado">Cancelado</option>
                 </select>
               </span>
@@ -7664,7 +7795,7 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
         <select id="mp_estado">
           <option value="pendiente">Pendiente</option>
           <option value="produccion">En producción</option>
-          <option value="impresion">Impresión</option>
+          <option value="impresion">Impresión</option><option value="estampado">Estampado</option>
           <option value="listo">Listo</option>
           <option value="entregado">Entregado</option>
           <option value="cancelado">Cancelado</option>
@@ -7908,6 +8039,7 @@ function loadCfg(){
   if(_normalizarMetodosBinance(false)){ _lsSet(LS_CFG, JSON.stringify(CFG)); }
   qs('#cfg_neg').value = CFG.negocio||'';
   if(typeof gmImpCfgCargar==='function') gmImpCfgCargar(); // v16.60
+  if(typeof pedEstancCfgCargar==='function') pedEstancCfgCargar(); // v16.71
   if(qs('#cfg_rif')) qs('#cfg_rif').value = CFG.rif||'';
   if(qs('#cfg_rif_visible')) qs('#cfg_rif_visible').checked = CFG.rif_visible !== false;
   qs('#cfg_tel').value = CFG.telefono||'';
@@ -8063,7 +8195,7 @@ async function cargarConfigNegocioDesdeNube(){
     let changed = false;
     // Todos los campos que se sincronizan via tabla config
     const camposSyncables = ['negocio','rif','rif_visible','telefono','instagram','direccion','slogan','nota_recibo','logo_url',
-      'dif_bloqueado','dif_congelado','restante_usd_puro','tipos_venta_on','comision_detal','comision_mayor','caja_auto_apertura','capital_inicial','cat_order','gastos_recurrentes','envio_remitente',
+      'dif_bloqueado','dif_congelado','restante_usd_puro','tipos_venta_on','alertas_estancado','comision_detal','comision_mayor','caja_auto_apertura','capital_inicial','cat_order','gastos_recurrentes','envio_remitente',
       'tasa_auto','tasa_bcv','tasa_bcv_fecha','tasa_bcv_manana','tienda_mayor_min','tasa_paralela','tasa_paralela_live','criterio_tasa_caja','criterio_tasa_finanzas','imp_on','imp_pct','metodos_activos','metodos_split_binance','categorias','textil_colores_base','textil_caracteristicas','textil_telas','textil_estampados','produccion_historial','produccion_num_sig','textil_tallas','textil_tallas_alias','textil_grupos_custom','moneda','moneda2'];
     data.forEach(row => {
       if(camposSyncables.includes(row.clave)){
@@ -8137,6 +8269,8 @@ async function cargarConfigNegocioDesdeNube(){
 
 // ── Aplica TODOS los campos de CFG en la UI (formularios + comportamiento) ──
 function _aplicarConfigEnUI(){
+  // v16.71: límites de pedidos estancados → formulario y contadores
+  try{ pedEstancCfgCargar(); renderKpisPedidos(); renderDashPed(); }catch(e){}
   // Datos del negocio
   if(qs('#cfg_neg')) qs('#cfg_neg').value = CFG.negocio || '';
   if(qs('#cfg_rif')) qs('#cfg_rif').value = CFG.rif || '';
@@ -8364,6 +8498,7 @@ async function _sincConfigCompletaSupa(){
       { clave:'restante_usd_puro',valor: JSON.stringify(CFG.restante_usd_puro||false) },
       { clave:'tipos_venta_on',   valor: JSON.stringify(CFG.tipos_venta_on||false) },
       { clave:'comision_detal',   valor: JSON.stringify(CFG.comision_detal||5) },
+      ...(CFG.alertas_estancado ? [{ clave:'alertas_estancado', valor: JSON.stringify(CFG.alertas_estancado) }] : []),   // v16.71
       { clave:'comision_mayor',   valor: JSON.stringify(CFG.comision_mayor||2) },
       { clave:'caja_auto_apertura',valor: JSON.stringify(CFG.caja_auto_apertura!==false) },
       { clave:'capital_inicial',  valor: JSON.stringify(CFG.capital_inicial||0) },
@@ -9276,6 +9411,36 @@ function pedEstaVencido(p, hoy){
   if(['listo','entregado','cancelado'].includes(p.estado)) return false;
   return p.fecha_entrega < (hoy || hoyLocal());
 }
+/* v16.71: pedidos estancados — días corridos (hora de Venezuela) que lleva un pedido en su estado actual.
+   estado_desde lo escribe Supabase (trigger trg_pedidos_estado_desde) cada vez que cambia el estado;
+   la app lo anota también en el dispositivo para que el contador se reinicie al instante, aun sin internet. */
+const PED_ESTANC_DEF = { pendiente:5, produccion:10, impresion:5, estampado:5, listo:7 };
+function pedEstancLimites(){
+  const c = (typeof CFG!=='undefined' && CFG && CFG.alertas_estancado && typeof CFG.alertas_estancado==='object') ? CFG.alertas_estancado : {};
+  const o = {}; Object.keys(PED_ESTANC_DEF).forEach(k=>{ const v=parseInt(c[k],10); o[k] = v>0 ? v : PED_ESTANC_DEF[k]; });
+  return o;
+}
+function pedEstadoDesde(p){ return (p && (p.estado_desde || p.fecha_creado || p.created_at)) || ''; }
+function pedDiasEnEstado(p, hoy){
+  const d = fechaLocal(pedEstadoDesde(p)); if(!d) return null;
+  const ms = Date.parse((hoy||hoyLocal())+'T00:00:00') - Date.parse(d+'T00:00:00');
+  return isNaN(ms) ? null : Math.max(0, Math.round(ms/86400000));
+}
+function pedEstaEstancado(p, hoy){
+  if(!p || ['entregado','cancelado'].includes(p.estado)) return false;
+  const lim = pedEstancLimites()[p.estado]; if(!lim) return false;
+  const d = pedDiasEnEstado(p, hoy); return d!==null && d>=lim;
+}
+function pedEstancTxt(p, hoy){
+  const d = pedDiasEnEstado(p, hoy); if(d===null) return '';
+  const lbl = String((typeof PED_ESTADOS!=='undefined' && PED_ESTADOS[p.estado]) || p.estado).replace(/^En\s+/i,'').toLowerCase();
+  return d+' '+(d===1?'día':'días')+' en '+lbl;
+}
+function _pedSetEstado(p, nuevo){
+  if(!p) return p;
+  if(p.estado !== nuevo) p.estado_desde = new Date().toISOString();
+  p.estado = nuevo; return p;
+}
 function hoyLocal(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 /* v16.58: día LOCAL de una fecha guardada. Los pagos, ventas y pedidos guardan la hora en UTC
    (toISOString). En Venezuela (UTC−4), desde las 8:00 p. m. el UTC ya es el día siguiente,
@@ -9547,7 +9712,7 @@ function renderConflictosSync(){
   if(!conflictos.length){ card.style.display = 'none'; return; }
   card.style.display = '';
   if(badge) badge.textContent = conflictos.length;
-  const estadoLbl = { pendiente:'Pendiente', produccion:'En producción', impresion:'Impresión', listo:'Listo', cancelado:'Cancelado', entregado:'Entregado' };
+  const estadoLbl = { pendiente:'Pendiente', produccion:'En producción', impresion:'Impresión', estampado:'Estampado', listo:'Listo', cancelado:'Cancelado', entregado:'Entregado' };
   list.innerHTML = conflictos.map(c => `
     <div style="border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:10px">
       <div style="font-weight:700;font-size:13px;margin-bottom:8px">#${esc(c.numero||c.id)}</div>
@@ -9697,7 +9862,9 @@ async function _limpiarFotosBase64Manual(){
 }
 
 function _gmChangelogRaw(){
-  return 'v16.70: AJUSTE (Hoja de pedido) Las notas de producci\u00f3n ahora salen resaltadas en la hoja impresa, igual que el cuadro NOTAS del detalle del pedido: cuadro con fondo rosado y borde rojo, el t\u00edtulo con su \u00edcono y el texto en rojo, en negrita y m\u00e1s grande. Si el pedido no tiene notas, se imprime \u00abSin notas\u00bb como antes. Tambi\u00e9n aplica al imprimir varias hojas a la vez. \n'+
+  return 'v16.72: NUEVO (Pedidos) Calendario de entregas. Junto a «Orden» hay un selector Lista / Calendario (se recuerda en cada dispositivo). En el celular se ve una agenda de la semana, un bloque por día, con «Hoy» y flechas para cambiar de semana; en la PC (pantallas de 900 px o más), el mes completo. Arriba salen los pedidos «Atrasados» y abajo los activos sin fecha de entrega. Cada día muestra cuántos pedidos y piezas hay que entregar, y cada pedido su número, cliente, color según su estado, saldo pendiente, si va por envío y si está estancado. El calendario respeta la búsqueda, los filtros y «Ocultar estados». Al tocar un pedido se abre su detalle con «Volver al calendario». Nuevo «Mover a otra fecha» (en el calendario y en el menú ⋯ de cada pedido), que usa la ventana de Reprogramar fechas. CORREGIDO: al «Deshacer» un envío a producción, el contador de días de los pedidos que vuelven a Pendiente se reinicia al instante, también sin internet. \n'+
+  'v16.71: NUEVO (Pedidos) (1) Nuevo estado «Estampado», entre Impresión y Listo, con su propio KPI (toca para ver la lista, como los demás). Aparece en filtros, cambio de estado, cambio masivo, ocultar estados, impresión e historial. (2) Pedidos estancados: cada pedido cuenta cuántos días corridos lleva en su estado actual. Si pasa del límite se marca con una etiqueta roja «N días en …» en la tarjeta, cuenta en el nuevo KPI «Estancados», sale en el filtro de estados y como alerta en el Dashboard. Límites sugeridos: Pendiente 5, En producción 10, Impresión 5, Estampado 5 y Listo sin retirar 7 días; se cambian en Configuración → Alertas de pedidos estancados y se guardan en la nube. El dato lo guarda Supabase (columna estado_desde de pedidos, trigger trg_pedidos_estado_desde) cada vez que cambia el estado, venga de donde venga; los pedidos existentes se rellenaron con su último cambio del historial. (3) Orden por fecha de entrega creciente (más próxima primero) o decreciente (más lejana primero). \n'+
+  'v16.70: AJUSTE (Hoja de pedido) Las notas de producci\u00f3n ahora salen resaltadas en la hoja impresa, igual que el cuadro NOTAS del detalle del pedido: cuadro con fondo rosado y borde rojo, el t\u00edtulo con su \u00edcono y el texto en rojo, en negrita y m\u00e1s grande. Si el pedido no tiene notas, se imprime \u00abSin notas\u00bb como antes. Tambi\u00e9n aplica al imprimir varias hojas a la vez. \n'+
   'v16.69: AJUSTE (Todos los m\u00f3dulos \u00b7 \u00edconos) Se quitaron los emojis que se usaban como \u00edconos y se cambiaron por \u00edconos de l\u00ednea del mismo estilo que el resto de GestioMada. (1) Pedidos: Delivery, Env\u00edo, Dise\u00f1o y Extras en el detalle; bot\u00f3n Merma de cada producto; vendedor del pedido; aviso de talla y color; \u00abCambiar\u00bb y \u00abEditar variante\u00bb; ventana de entregar varios. (2) Inventario: Merma, Registrar merma, aviso de inventario en negativo y el \u00edcono de merma en los movimientos. (3) Ventas y Cotizaciones: vendedor, notas, Abono y Restante al retirar y la validez de la cotizaci\u00f3n impresa; \u00abVenta anulada\u00bb en el comprobante. (4) Cat\u00e1logo: Importar CSV, Activar y Desactivar, Modo reordenar, y las flechas y la estrella de las fotos de la tienda. (5) Finanzas y Reportes: Alquiler, Estado de resultados, alertas de liquidez y de cobranza. (6) Configuraci\u00f3n: estado de las tasas, exportar e importar del Editor y el registro de la restauraci\u00f3n. (7) Botones de cerrar (X) y marcas de \u00abPagado\u00bb o \u00abListo\u00bb, y los avisos que salen abajo con \u2713 o \u26a0. En las listas desplegables (Canal, Env\u00edo, Ubicaci\u00f3n) y en Reportes por canal se quit\u00f3 el emoji y queda solo el texto, porque una lista desplegable no puede llevar \u00edconos. En el saludo del Dashboard se quit\u00f3 la mano. Los textos que se copian para WhatsApp (resumen del pedido y cotizaci\u00f3n) conservan sus emojis, porque all\u00ed s\u00ed se ven bien. No cambia ning\u00fan c\u00e1lculo ni dato guardado. \n'+
   'v16.68: NUEVO (Pedidos) (1) Al abrir un pedido que tiene restante aparece el botón «Copiar restante» junto a «Copiar resumen»: copia el mismo texto que la opción del menú ⋮ (por ejemplo «Restante: $19,00 en Bs. 18.000,00» con la tasa BCV de hoy; si se pagó solo en dólares, solo el monto en $). No aparece si el pedido está pagado o cancelado. (2) Hoja de pedido impresa: si el cliente tiene restante, el cuadro «Estado de pago» muestra el monto restante en $ (los mismos números de «Copiar restante»). En Bs no se imprime porque se calcula con la tasa BCV del día en que se pague. Si está pagado, se imprime igual que antes. No cambia ningún cálculo ni dato guardado. \n'+
   'v16.67: NUEVO (Tienda online, fase 3 · pedidos web en GestioMada) (1) Cuando un cliente toca «Enviar pedido por WhatsApp» en la tienda, el pedido se guarda solo en Ventas → Cotizaciones con la etiqueta «Web» y un código (W-0001, W-0002…). El mismo código va en el mensaje de WhatsApp, así sabes cuál es. (2) Los precios los calcula Supabase con tu catálogo (incluido el precio al mayor por grupo); la tienda no decide ningún precio. Si el cliente tenía precios viejos en pantalla, la tienda los actualiza y le pide revisar antes de enviar. (3) Cada cotización web muestra la entrega (retiro, delivery o envío nacional), cómo va a pagar (bolívares o divisas) y si se aplicó el precio al mayor. Los productos al mayor ya vienen con el producto «M». (4) Aviso: cuando llega un pedido de la tienda sale un mensaje en pantalla y un número en «Ventas» del menú y en la pestaña Cotizaciones. Se marcan como vistos al abrir la pestaña (cada equipo lleva su cuenta). En Cotizaciones hay filtros «Todas», «Tienda online» y «Hechas aquí», y el buscador encuentra el código. (5) «Convertir en pedido» abre el pedido ya lleno, con canal Online, la nota con el código, la entrega y el pago, y la casilla Envío marcada si el cliente eligió envío nacional. Al guardar el pedido, la cotización se borra como siempre. Tú eliges el cliente y registras el abono. (6) Si el cliente vuelve a enviar el mismo carrito con cambios, se actualiza la misma cotización (mismo código) y te avisa. (7) En «Tienda online» hay un acceso a los pedidos de la tienda. Protección: límite de envíos por conexión y por hora, y un campo oculto contra robots. Supabase: columnas nuevas en cotizaciones (origen, codigo, web) y función tienda_crear_cotizacion(). Las cotizaciones hechas en GestioMada no cambian. \n'+
@@ -12285,7 +12452,7 @@ function verHistorialCompleto(cliId){
     ...allPeds.map(p=>({tipo:'pedido',fecha:cliMovFecha(p),numero:p.numero||'',estado:p.estado||'',total:parseFloat(p.total)||0,id:p.id})),
     ...allVens.map(v=>({tipo:'venta',fecha:cliMovFecha(v),numero:v.numero||'',estado:'completada',total:parseFloat(v.total)||0,id:v.id}))
   ].sort((a,b)=>cliFechaVal(b.fecha)-cliFechaVal(a.fecha));
-  const LABEL={pendiente:'Pendiente',produccion:'En prod.',impresion:'Impresión',listo:'Listo',entregado:'Entregado',cancelado:'Cancelado',completada:'Completada'};
+  const LABEL={pendiente:'Pendiente',produccion:'En prod.',impresion:'Impresión', estampado:'Estampado',listo:'Listo',entregado:'Entregado',cancelado:'Cancelado',completada:'Completada'};
   const win=window.open('','_blank','width=520,height=700');
   if(!win){ toast('No se pudo abrir el historial. Revisa el bloqueador de ventanas.','warn'); return; }
   const rows=items.map(it=>{
@@ -12324,7 +12491,7 @@ function pagosPendientesCli(c){
     const restante = (typeof pedidoSaldoCDif==='function') ? pedidoSaldoCDif(p) : Math.max(0, (parseFloat(p.total)||0) - pagado);
     const total = parseFloat(p.total)||0;
     const pct = total > 0 ? Math.max(0,Math.min(100,Math.round((pagado/total)*100))) : 0;
-    const ESTADO_COLOR = {pendiente:'#f59e0b',produccion:'#3b82f6',impresion:'#8b5cf6',listo:'#22c55e'};
+    const ESTADO_COLOR = {pendiente:'#f59e0b',produccion:'#3b82f6',impresion:'#8b5cf6',estampado:'#D85A30',listo:'#22c55e'};
     return `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:0.5px solid var(--border)">
       <div style="flex:1;min-width:0">
         <div style="font-size:12px;font-weight:700">${esc(p.numero||'Pedido')}</div>
@@ -12358,8 +12525,8 @@ function historialCli(c){
     ...allPeds.map(p=>({tipo:'pedido',fecha:cliMovFecha(p),numero:p.numero||'',estado:p.estado||'',total:parseFloat(p.total)||0,id:p.id})),
     ...allVens.map(v=>({tipo:'venta',fecha:cliMovFecha(v),numero:v.numero||'',estado:'completada',total:parseFloat(v.total)||0,id:v.id}))
   ].sort((a,b)=>cliFechaVal(b.fecha)-cliFechaVal(a.fecha));
-  const CHIP_COLOR={pendiente:'chip-warn',produccion:'chip-info',impresion:'chip-info',listo:'chip-ok',entregado:'chip-ok',cancelado:'chip-danger',completada:'chip-ok'};
-  const LABEL={pendiente:'Pendiente',produccion:'En prod.',impresion:'Impresión',listo:'Listo',entregado:'Entregado',cancelado:'Cancelado',completada:'Completada'};
+  const CHIP_COLOR={pendiente:'chip-warn',produccion:'chip-info',impresion:'chip-info',estampado:'chip-coral',listo:'chip-ok',entregado:'chip-ok',cancelado:'chip-danger',completada:'chip-ok'};
+  const LABEL={pendiente:'Pendiente',produccion:'En prod.',impresion:'Impresión', estampado:'Estampado',listo:'Listo',entregado:'Entregado',cancelado:'Cancelado',completada:'Completada'};
   const mostrar=items.slice(0,10);
   const hayMas=items.length>10;
   let html=`<div style="margin-top:8px">
@@ -18263,11 +18430,11 @@ let _pedEditVariante = new Set(); // indices de items en modo edición de varian
 window._pedUltimosFiltrados = [];        // último listado filtrado/ordenado mostrado (para "Seleccionar todos")
 
 // Contadores y helpers de estado/pago
-const PED_ESTADOS = { pendiente:'Pendiente', produccion:'En producción', impresion:'Impresión', listo:'Listo', entregado:'Entregado', cancelado:'Cancelado' };
+const PED_ESTADOS = { pendiente:'Pendiente', produccion:'En producción', impresion:'Impresión', estampado:'Estampado', listo:'Listo', entregado:'Entregado', cancelado:'Cancelado' };
 const PED_PAGOS   = { sin_abono:'Sin abono', abonado:'Abonado', parcial:'Parcial', pagado:'Pagado' };
 const METODOS     = { efectivo_bs:'Bs Efectivo', efectivo_usd:'USD Efectivo', pago_movil:'Pago Móvil', transferencia:'Transferencia', binance:'Binance', zelle:'Zelle' };
 
-const CHIP_EST  = { pendiente:'chip-warn', produccion:'chip-info', impresion:'chip-info', listo:'chip-ok', entregado:'chip-ok', cancelado:'chip-danger' };
+const CHIP_EST  = { pendiente:'chip-warn', produccion:'chip-info', impresion:'chip-info', estampado:'chip-coral', listo:'chip-ok', entregado:'chip-ok', cancelado:'chip-danger' };
 const CHIP_PAGO = { sin_abono:'chip-danger', abonado:'chip-warn', parcial:'chip-warn', pagado:'chip-ok' };
 const PED_SALDO_TOLERANCIA = 0.02; // tolerancia para redondeos entre USD, c/dif y Bs
 
@@ -19111,6 +19278,7 @@ function guardarPedido(){
     total_bs,
     pagos,
     estado:      qs('#mp_estado').value,
+    estado_desde: (_pedIdx!==null && all[_pedIdx].estado===qs('#mp_estado').value) ? (all[_pedIdx].estado_desde||null) : new Date().toISOString(),   // v16.71
     canal:       normalizarCanalVenta(qs('#mp_canal')?.value),
     notas:       [_notaManual, _notaExtras].filter(Boolean).join(' | '),
     fecha_pedido:qs('#mp_fecha_pedido').value,
@@ -19441,23 +19609,20 @@ document.addEventListener('click', e=>{
 /* v16.59: orden de la lista de Pedidos — 'reciente' (n.º de pedido, el más nuevo arriba) o
    'entrega' (fecha de entrega más próxima arriba). Se recuerda en este dispositivo. */
 const LS_PED_ORDEN='POS.ped_orden';
-function pedOrdenGet(){ try{ return localStorage.getItem(LS_PED_ORDEN)==='entrega' ? 'entrega' : 'reciente'; }catch(e){ return 'reciente'; } }
+const PED_ORDENES=['reciente','entrega','entrega_desc'];   // v16.71: entrega creciente o decreciente
+function pedOrdenGet(){ try{ const v=localStorage.getItem(LS_PED_ORDEN); return PED_ORDENES.includes(v) ? v : 'reciente'; }catch(e){ return 'reciente'; } }
 function pedOrdenChange(){
-  const v = qs('#ped_orden')?.value==='entrega' ? 'entrega' : 'reciente';
+  const v0 = qs('#ped_orden')?.value, v = PED_ORDENES.includes(v0) ? v0 : 'reciente';
   try{ localStorage.setItem(LS_PED_ORDEN, v); }catch(e){}
   renderPedidos();
 }
-function renderPedidos(){
-  const _selOrd=qs('#ped_orden'); if(_selOrd && _selOrd.value!==pedOrdenGet()) _selOrd.value=pedOrdenGet();
-  renderKpisPedidos();
-  _poblarFiltroProductos();
-  _poblarFiltroCategorias();
+/* v16.72: filtros de la lista en una sola función, para que la lista y el calendario
+   usen la misma búsqueda, filtros y «Ocultar estados». Devuelve { all, fil } ya ordenado. */
+function _pedFiltrar(){
   const catalogo=loadCat();
   const catById={}; catalogo.forEach(p=>{ catById[String(p.id)]=p; });
   const all=loadPed(), q=(qs('#ped_q')?.value||'').toLowerCase(), fe=qs('#ped_fest')?.value||'', fp=qs('#ped_fpago')?.value||'', fent=qs('#ped_fentrega')?.value||'', fcanal=qs('#ped_fcanal')?.value||'', fenvio=qs('#ped_fenvio')?.value||'', fprod=qs('#ped_fprod')?.value||'', fcat=qs('#ped_fcat')?.value||'', fcreacion=qs('#ped_fcreacion')?.value||'';
   const estadosOcultos=_pedEstadosOcultosGet();
-  _actualizarBadgePedHide();
-  _pedActualizarBadgeFiltros();
   const hoy=hoyLocal();
   const manana=(() => { const d=new Date(); d.setDate(d.getDate()+1); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); })();
   const finSem=(() => { const d=new Date(); d.setDate(d.getDate()+7); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); })();
@@ -19496,19 +19661,33 @@ function renderPedidos(){
       else if(fcreacion==='mes'){ const d30=new Date(); d30.setDate(d30.getDate()-30); const desde30=d30.getFullYear()+'-'+String(d30.getMonth()+1).padStart(2,'0')+'-'+String(d30.getDate()).padStart(2,'0'); matchCreacion = fc >= desde30 && fc <= hoy; }
       else if(fcreacion==='fecha'){ const ff=qs('#ped_fcreacion_fecha')?.value||''; matchCreacion = ff ? fc === ff : true; }
     }
-    return matchQ&&(!fe||p.estado===fe)&&(!fp||ep===fp)&&matchEnt&&(!fcanal||normalizarCanalVenta(p.canal)===fcanal)&&matchEnvio&&matchProd&&matchCat&&matchCreacion&&!estadosOcultos.includes(p.estado);
+    return matchQ&&(!fe||(fe==='__estancado'?pedEstaEstancado(p,hoy):p.estado===fe))&&(!fp||ep===fp)&&matchEnt&&(!fcanal||normalizarCanalVenta(p.canal)===fcanal)&&matchEnvio&&matchProd&&matchCat&&matchCreacion&&!estadosOcultos.includes(p.estado);
   }).reverse();
   // v16.59: ordenar por fecha de entrega (la más próxima primero; sin fecha al final)
-  if(pedOrdenGet()==='entrega'){
+  // v16.71: 'entrega' = más próxima primero (creciente); 'entrega_desc' = más lejana primero (decreciente). Sin fecha siempre al final.
+  const _ordP=pedOrdenGet();
+  if(_ordP==='entrega' || _ordP==='entrega_desc'){
+    const dir = _ordP==='entrega_desc' ? -1 : 1;
     const numP = x => parseInt(String(x.numero||'').replace(/\D/g,''),10) || 0;
     fil.sort((a,b)=>{
       const fa=a.fecha_entrega||'', fb=b.fecha_entrega||'';
-      if(fa!==fb){ if(!fa) return 1; if(!fb) return -1; return fa<fb?-1:1; }
-      return numP(a)-numP(b);
+      if(fa!==fb){ if(!fa) return 1; if(!fb) return -1; return (fa<fb?-1:1)*dir; }
+      return (numP(a)-numP(b))*dir;
     });
   }
+  return { all, fil };
+}
+function renderPedidos(){
+  const _selOrd=qs('#ped_orden'); if(_selOrd && _selOrd.value!==pedOrdenGet()) _selOrd.value=pedOrdenGet();
+  renderKpisPedidos();
+  _poblarFiltroProductos();
+  _poblarFiltroCategorias();
+  _actualizarBadgePedHide();
+  _pedActualizarBadgeFiltros();
+  const { all, fil } = _pedFiltrar();
   window._pedUltimosFiltrados = fil;
   _pedActualizarBarraBulk();
+  if(pedVistaSync()){ renderCalendarioPedidos(fil); return; }   // v16.72: vista Calendario
 
   const c=qs('#ped-container');
   if(!fil.length){
@@ -19532,6 +19711,7 @@ function renderPedidos(){
           <span class="chip ${CHIP_EST[p.estado]||'chip-warn'}">${PED_ESTADOS[p.estado]||p.estado}</span>
           <span class="chip ${CHIP_PAGO[ep]||'chip-warn'}">${PED_PAGOS[ep]||ep}</span>
           ${vencido?'<span class="chip chip-danger">Vencido</span>':''}
+          ${pedEstaEstancado(p,hoy)?`<span class="chip chip-danger" title="Estancado: lleva más días de lo normal en este estado">${gmIco('clock','1em','1em')} ${esc(pedEstancTxt(p,hoy))}</span>`:''}
           ${p.canal?`<span class="chip" style="font-size:10px;${CANALES_COLOR[normalizarCanalVenta(p.canal)]||CANALES_COLOR.local}">${CANALES_LABEL[normalizarCanalVenta(p.canal)]||CANALES_LABEL.local}</span>`:''}
           ${p.usuario_nom?`<span class="chip" style="font-size:10px;background:#f0f4ff;color:#3b5bdb">${gmIco('user','1.1em','1.1em')} ${esc(p.usuario_nom.split(' ')[0])}</span>`:''}
         </div>
@@ -19573,6 +19753,213 @@ function renderPedidos(){
   });
 }
 
+/* ══ v16.72 · Calendario de entregas ══
+   Vista «Calendario» de Pedidos (se recuerda en este dispositivo, igual que el orden).
+   Usa los mismos filtros, búsqueda y «Ocultar estados» que la lista (_pedFiltrar).
+   Celular y tablet: agenda semanal (lunes a domingo). PC (900 px o más): cuadrícula del mes.
+   Arriba, «Atrasados» (pedEstaVencido); abajo, los activos sin fecha de entrega. */
+const LS_PED_VISTA='POS.ped_vista';
+function pedVistaGet(){ try{ return localStorage.getItem(LS_PED_VISTA)==='calendario' ? 'calendario' : 'lista'; }catch(e){ return 'lista'; } }
+function pedVistaSet(v){
+  try{ localStorage.setItem(LS_PED_VISTA, v==='calendario' ? 'calendario' : 'lista'); }catch(e){}
+  if(v==='calendario') _calRef=hoyLocal();
+  if(v==='calendario' && _pedSeleccionMultiple){ _pedSalirSeleccion(); return; }   // _pedSalirSeleccion ya redibuja
+  renderPedidos();
+}
+function pedVistaSync(){
+  const cal = pedVistaGet()==='calendario' && !_pedSeleccionMultiple;
+  const view=qs('#view-pedidos'); if(view) view.classList.toggle('ped-modo-cal', cal);
+  document.querySelectorAll('.ped-vista-seg button').forEach(b=>{
+    const on = b.dataset.vista===(cal?'calendario':'lista');
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on?'true':'false');
+  });
+  return cal;
+}
+const CAL_EST_COLOR={ pendiente:'#f59e0b', produccion:'#3b82f6', impresion:'#8b5cf6', estampado:'#D85A30', listo:'#22c55e', entregado:'#9ca3af', cancelado:'#ef4444' };
+const CAL_EST_ORDEN=['pendiente','produccion','impresion','estampado','listo','entregado','cancelado'];
+const _CAL_MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const _CAL_MES_C=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const _CAL_DIAS=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+let _calRef=null;              // aaaa-mm-dd que marca la semana (celular) o el mes (PC) que se ve
+const _calAbiertos=new Set();  // días del mes con «+N más» abierto
+let _calAtrasTodos=false, _calSinFechaAbierto=false;
+function _calIso(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function _calD(iso){ return new Date(String(iso).slice(0,10)+'T12:00:00'); }
+function _calSumar(iso,n){ const d=_calD(iso); d.setDate(d.getDate()+n); return _calIso(d); }
+function _calLunes(iso){ const d=_calD(iso); d.setDate(d.getDate()-((d.getDay()+6)%7)); return _calIso(d); }
+function _calEsPC(){ return !!(window.matchMedia && window.matchMedia('(min-width:900px)').matches); }
+function calNav(dir){
+  const ref=_calRef||hoyLocal();
+  if(dir===0) _calRef=hoyLocal();
+  else if(_calEsPC()){ const d=_calD(ref); d.setDate(1); d.setMonth(d.getMonth()+dir); _calRef=_calIso(d); }
+  else _calRef=_calSumar(ref, 7*dir);
+  _calAbiertos.clear();
+  renderPedidos();
+}
+function _calActivo(p){ return p.estado!=='entregado' && p.estado!=='cancelado'; }
+function _calPiezas(p){ return Math.round((p.items||[]).reduce((a,it)=>a+(parseFloat(it.cant)||0),0)*100)/100; }
+function _calSaldo(p){
+  if(pedidoPagoEnUsd(p)){ const r=Math.max(0,round2((p.total||0)-totalPagado(p))); return r>PED_SALDO_TOLERANCIA ? r : 0; }
+  return pedidoSaldoCDif(p);
+}
+function _calMoney(n){ return '$'+Number(n||0).toFixed(2).replace('.',','); }
+function _calNum(p){ return String(p.numero||'').replace('PED-','#'); }
+function _calId(p){ return String(p.id).replace(/['"\\<>]/g,''); }
+function _calOrden(a,b){
+  const aa=_calActivo(a)?0:1, bb=_calActivo(b)?0:1; if(aa!==bb) return aa-bb;
+  const ea=CAL_EST_ORDEN.indexOf(a.estado), eb=CAL_EST_ORDEN.indexOf(b.estado); if(ea!==eb) return ea-eb;
+  return (parseInt(String(a.numero||'').replace(/\D/g,''),10)||0)-(parseInt(String(b.numero||'').replace(/\D/g,''),10)||0);
+}
+function _calResumen(arr, corto){
+  const act=arr.filter(_calActivo), n=act.length, pz=act.reduce((a,p)=>a+_calPiezas(p),0);
+  if(!n){ const d=arr.length; return d ? d+' entregado'+(d===1?'':'s') : ''; }
+  return corto ? n+' · '+pz+' pzs' : n+' pedido'+(n===1?'':'s')+' · '+pz+' pieza'+(pz===1?'':'s');
+}
+/* Ficha de un pedido (agenda, Atrasados y Sin fecha) */
+function _calFicha(p, hoy, conFecha){
+  const s=_calSaldo(p), pz=_calPiezas(p), act=_calActivo(p), id=_calId(p);
+  const est=pedEstaEstancado(p,hoy), cli=nombreClientePedido(p)||'Sin cliente';
+  return `<div class="cal-ficha${act?'':' cal-done'}" style="--est-c:${CAL_EST_COLOR[p.estado]||'#9ca3af'}" role="button" tabindex="0" onclick="calAbrirPedido('${id}')" onkeydown="if(event.key==='Enter'){event.preventDefault();calAbrirPedido('${id}')}">
+    <div class="cal-f-main">
+      <div class="cal-f-top"><span class="cal-f-num">${esc(_calNum(p))}</span><span class="cal-f-cli">${esc(cli)}</span></div>
+      <div class="cal-f-meta">
+        <span class="chip ${CHIP_EST[p.estado]||'chip-warn'}">${esc(PED_ESTADOS[p.estado]||p.estado)}</span>
+        ${conFecha&&p.fecha_entrega?`<span class="cal-f-txt">${gmIco('calendar','12','12')} ${esc(fmtFecha(p.fecha_entrega))}</span>`:''}
+        ${pz?`<span class="cal-f-txt">${pz} ${pz===1?'pieza':'piezas'}</span>`:''}
+        ${s>0?`<span class="cal-f-debe">Debe ${_calMoney(s)}</span>`:(act?`<span class="cal-f-ok">${gmIco('check','12','12')} Pagado</span>`:'')}
+        ${pedEsEnvio(p)?`<span class="cal-f-txt">${gmIco('truck','13','13')} Envío</span>`:''}
+        ${est?`<span class="cal-f-debe" title="Estancado: lleva más días de lo normal en este estado">${gmIco('clock','12','12')} ${esc(pedEstancTxt(p,hoy))}</span>`:''}
+      </div>
+    </div>
+    ${act?`<button type="button" class="cal-f-mover" onclick="event.stopPropagation();pedMoverFecha('${id}')" title="Mover a otra fecha" aria-label="Mover ${esc(p.numero)} a otra fecha">${gmIco('calendar','18','18')}</button>`:''}
+  </div>`;
+}
+/* Ficha corta dentro de un día del mes (PC) */
+function _calChip(p, hoy){
+  const s=_calSaldo(p), act=_calActivo(p), id=_calId(p), cli=nombreClientePedido(p)||'Sin cliente';
+  const est=pedEstaEstancado(p,hoy), env=pedEsEnvio(p);
+  const tit=p.numero+' · '+cli+' · '+(PED_ESTADOS[p.estado]||p.estado)+(s>0?' · Debe '+_calMoney(s):'')+(env?' · Envío':'')+(est?' · '+pedEstancTxt(p,hoy):'');
+  return `<button type="button" class="cal-chip ${CHIP_EST[p.estado]||'chip-warn'}${act?'':' cal-done'}" onclick="calAbrirPedido('${id}')" title="${esc(tit)}">`+
+    `<span class="cal-chip-n">${esc(_calNum(p))}</span><span class="cal-chip-c">${esc(cli)}</span>`+
+    (env?`<span class="cal-chip-i">${gmIco('truck','12','12')}</span>`:'')+
+    (est?`<span class="cal-chip-i cal-chip-alerta">${gmIco('clock','12','12')}</span>`:'')+
+    (s>0?`<span class="cal-chip-s">${_calMoney(s)}</span>`:'')+
+  `</button>`;
+}
+function renderCalendarioPedidos(fil){
+  const c=qs('#ped-container'); if(!c) return;
+  const hoy=hoyLocal(); if(!_calRef) _calRef=hoy;
+  const feSel=qs('#ped_fest')?.value||'';
+  const vis=fil.filter(p=>p.estado!=='cancelado' || feSel==='cancelado');
+  const porDia={}, sinFecha=[];
+  vis.forEach(p=>{
+    const f=p.fecha_entrega ? String(p.fecha_entrega).slice(0,10) : '';
+    if(!f){ if(_calActivo(p)) sinFecha.push(p); return; }
+    (porDia[f]=porDia[f]||[]).push(p);
+  });
+  Object.keys(porDia).forEach(k=>porDia[k].sort(_calOrden));
+  sinFecha.sort(_calOrden);
+  const atras=vis.filter(p=>pedEstaVencido(p,hoy)).sort((a,b)=>String(a.fecha_entrega).localeCompare(String(b.fecha_entrega))||_calOrden(a,b));
+  const pc=_calEsPC();
+
+  // Días que se ven y título
+  let dias=[], titulo='', mesVisto=-1;
+  if(pc){
+    const r=_calD(_calRef); mesVisto=r.getMonth();
+    const primero=_calIso(new Date(r.getFullYear(), r.getMonth(), 1, 12));
+    const ultimo=_calIso(new Date(r.getFullYear(), r.getMonth()+1, 0, 12));
+    let d=_calLunes(primero); const fin=_calSumar(_calLunes(ultimo),6);
+    while(d<=fin){ dias.push(d); d=_calSumar(d,1); }
+    titulo=_CAL_MESES[r.getMonth()].replace(/^./,m=>m.toUpperCase())+' '+r.getFullYear();
+  } else {
+    let d=_calLunes(_calRef); for(let i=0;i<7;i++){ dias.push(d); d=_calSumar(d,1); }
+    const a=_calD(dias[0]), b=_calD(dias[6]);
+    titulo = a.getMonth()===b.getMonth()
+      ? a.getDate()+' – '+b.getDate()+' '+_CAL_MES_C[b.getMonth()]+' '+b.getFullYear()
+      : a.getDate()+' '+_CAL_MES_C[a.getMonth()]+' – '+b.getDate()+' '+_CAL_MES_C[b.getMonth()]+' '+b.getFullYear();
+  }
+  const enRango=dias.filter(d=>!pc || _calD(d).getMonth()===mesVisto).reduce((a,d)=>a.concat(porDia[d]||[]),[]);
+  const resRango=_calResumen(enRango,false);
+
+  let h=`<div class="cal-wrap${pc?' cal-pc':' cal-movil'}">
+    <div class="cal-head">
+      <div class="cal-title"><span>${esc(titulo)}</span><span class="cal-sub">${resRango?esc(resRango):'Sin entregas'}</span></div>
+      <div class="cal-nav">
+        <button type="button" class="btn cal-nav-b" onclick="calNav(-1)" aria-label="${pc?'Mes anterior':'Semana anterior'}" title="${pc?'Mes anterior':'Semana anterior'}">${gmIco('chevL','18','18')}</button>
+        <button type="button" class="btn cal-nav-hoy" onclick="calNav(0)" title="Ir a hoy">Hoy</button>
+        <button type="button" class="btn cal-nav-b" onclick="calNav(1)" aria-label="${pc?'Mes siguiente':'Semana siguiente'}" title="${pc?'Mes siguiente':'Semana siguiente'}">${gmIco('chevR','18','18')}</button>
+      </div>
+    </div>`;
+
+  if(atras.length){
+    const ver=_calAtrasTodos ? atras : atras.slice(0,6);
+    h+=`<div class="cal-block cal-atras">
+      <div class="cal-block-h">${gmIco('alert','16','16')}<span>Atrasados</span><span class="cal-count">${atras.length}</span><span class="cal-block-sub">La fecha de entrega ya pasó y todavía no están listos</span></div>
+      <div class="cal-fichas">${ver.map(p=>_calFicha(p,hoy,true)).join('')}</div>
+      ${atras.length>6?`<button type="button" class="cal-mas" onclick="_calAtrasTodos=!_calAtrasTodos;renderPedidos()">${_calAtrasTodos?'Ver menos':'Ver los '+atras.length+' atrasados'}</button>`:''}
+    </div>`;
+  }
+
+  if(pc){
+    h+=`<div class="cal-mes" role="grid" aria-label="${esc(titulo)}"><div class="cal-mes-dow">${_CAL_DIAS.map(d=>`<div>${d}</div>`).join('')}</div><div class="cal-mes-grid">`;
+    dias.forEach(d=>{
+      const arr=porDia[d]||[], dt=_calD(d), fuera=dt.getMonth()!==mesVisto, abierto=_calAbiertos.has(d);
+      const max=4, ver=(abierto||arr.length<=max+1) ? arr : arr.slice(0,max);
+      const res=_calResumen(arr,true);
+      h+=`<div class="cal-cel${fuera?' fuera':''}${d===hoy?' hoy':''}${d<hoy?' pasado':''}" role="gridcell" aria-label="${esc(fmtFecha(d))}${res?': '+esc(_calResumen(arr,false)):''}">
+        <div class="cal-cel-h"><span class="cal-cel-n">${dt.getDate()}</span>${res?`<span class="cal-cel-r" title="${esc(_calResumen(arr,false))}">${esc(res)}</span>`:''}</div>
+        <div class="cal-cel-list">${ver.map(p=>_calChip(p,hoy)).join('')}</div>
+        ${arr.length>ver.length?`<button type="button" class="cal-cel-mas" onclick="_calAbiertos.add('${d}');renderPedidos()">+${arr.length-ver.length} más</button>`:(abierto&&arr.length>max+1?`<button type="button" class="cal-cel-mas" onclick="_calAbiertos.delete('${d}');renderPedidos()">Ver menos</button>`:'')}
+      </div>`;
+    });
+    h+='</div></div>';
+  } else {
+    h+='<div class="cal-semana">';
+    dias.forEach((d,i)=>{
+      const arr=porDia[d]||[], dt=_calD(d), res=_calResumen(arr,false);
+      h+=`<section class="cal-dia${d===hoy?' hoy':''}${d<hoy?' pasado':''}${arr.length?'':' vacio'}">
+        <div class="cal-dia-h"><span class="cal-dia-n">${_CAL_DIAS[i]} ${dt.getDate()} ${_CAL_MES_C[dt.getMonth()]}</span>${d===hoy?'<span class="cal-hoy">Hoy</span>':''}<span class="cal-dia-r">${res?esc(res):'Sin entregas'}</span></div>
+        ${arr.length?`<div class="cal-fichas">${arr.map(p=>_calFicha(p,hoy,false)).join('')}</div>`:''}
+      </section>`;
+    });
+    h+='</div>';
+  }
+
+  if(sinFecha.length){
+    h+=`<div class="cal-block cal-sinf">
+      <button type="button" class="cal-block-h cal-toggle" onclick="_calSinFechaAbierto=!_calSinFechaAbierto;renderPedidos()" aria-expanded="${_calSinFechaAbierto?'true':'false'}">${gmIco('calendar','16','16')}<span>Sin fecha de entrega</span><span class="cal-count">${sinFecha.length}</span><span class="cal-block-sub">${_calSinFechaAbierto?'Ocultar':'Ver'}</span>${gmIco(_calSinFechaAbierto?'chevL':'chevR','16','16')}</button>
+      ${_calSinFechaAbierto?`<div class="cal-fichas">${sinFecha.map(p=>_calFicha(p,hoy,false)).join('')}</div>`:''}
+    </div>`;
+  }
+  h+='</div>';
+  c.innerHTML=h;
+}
+/* Abrir un pedido desde el calendario: el detalle muestra «Volver al calendario» */
+function calAbrirPedido(id){
+  const idx=loadPed().findIndex(x=>String(x.id)===String(id));
+  if(idx<0){ toast('No se encontró el pedido','warn'); return; }
+  window._pedVolverKpi={ tipo:'calendario', titulo:'el calendario' };
+  verPedido(idx);
+}
+/* «Mover a otra fecha»: usa la ventana de Reprogramar fechas con un solo pedido */
+function pedMoverFecha(id){
+  const p=loadPed().find(x=>String(x.id)===String(id)); if(!p) return;
+  if(!_calActivo(p)){ toast('Este pedido ya está '+String(PED_ESTADOS[p.estado]||p.estado).toLowerCase(),'warn'); return; }
+  window._rpUnoId=String(p.id);
+  const critWrap=qs('#rp_criterio_wrap'); if(critWrap) critWrap.style.display='none';
+  qs('#rp_nueva_fecha').value=p.fecha_entrega ? String(p.fecha_entrega).slice(0,10) : hoyLocal();
+  rpActualizarVista();
+  openModal('m-reprog');
+}
+/* Al pasar de celular a PC (o al revés) se cambia entre semana y mes */
+(function(){
+  try{
+    const mq=window.matchMedia('(min-width:900px)');
+    const f=()=>{ if(pedVistaGet()==='calendario' && qs('#view-pedidos')?.classList.contains('active')) renderPedidos(); };
+    if(mq.addEventListener) mq.addEventListener('change', f); else if(mq.addListener) mq.addListener(f);
+  }catch(e){}
+})();
+
 /* v16.31 · Menú ⋯ de cada pedido: acciones sobre ese pedido sin abrir el detalle.
    Usa las mismas funciones que los botones del detalle (fijando _pedIdx antes). */
 const _PIM_ICO={
@@ -19585,7 +19972,8 @@ const _PIM_ICO={
   ok:'<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
   sel:'<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
   cancel:'<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>',
-  trash:'<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>'
+  trash:'<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
+  cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>'   // v16.72
 };
 function _pimIco(k){ return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+_PIM_ICO[k]+'</svg>'; }
 function pedItemMenu(ev, ri){
@@ -19601,7 +19989,7 @@ function pedItemMenu(ev, ri){
   const activo = p.estado!=='cancelado' && p.estado!=='entregado';
   const tel = p.cliente?.telefono||'';
   const it=(acc,ico,txt,cls)=>`<button type="button" class="pim-it${cls?' '+cls:''}" role="menuitem" onclick="pedItemAccion('${acc}',${ri})">${_pimIco(ico)}<span>${txt}</span></button>`;
-  const estados=['pendiente','produccion','impresion','listo','entregado'].filter(e=>e!==p.estado);
+  const estados=['pendiente','produccion','impresion','estampado','listo','entregado'].filter(e=>e!==p.estado);
   m.innerHTML=
     `<div class="pim-head"><strong>${esc(p.numero)}</strong><span>${p.cliente?esc((p.cliente.nombre+' '+(p.cliente.apellido||'')).trim()):'Sin cliente'}</span></div>`+
     `<div class="pim-grp">`+
@@ -19610,6 +19998,7 @@ function pedItemMenu(ev, ri){
       it('copiar','copy','Copiar resumen')+
       (_pimRestante(p).hay?it('restante','money','Copiar restante'):'')+
       it('imprimir','print','Imprimir')+
+      (activo?it('fecha','cal','Mover a otra fecha'):'')+   // v16.72
       (tel?it('whatsapp','wa','Escribir por WhatsApp'):'')+
     `</div>`+
     // v16.39: cobrar desde el menú (mismas condiciones que los botones del detalle)
@@ -19679,6 +20068,7 @@ function pedItemAccion(acc, ri){
   if(acc==='copiar') return _pbkCopiarTexto(textoResumenPedido(p), 'Resumen del pedido copiado');
   if(acc==='restante') return _pbkCopiarTexto(_pimRestanteTxt(p),'Restante copiado');
   if(acc==='imprimir') return abrirImprimirPedido(ri); // v16.60: elige hoja, proveedor, etiqueta o comprobante
+  if(acc==='fecha') return pedMoverFecha(p.id);   // v16.72
   // v16.39: cobrar desde el menú
   if(acc==='cobrar') return cobrarPedidoDesdeModal();
   if(acc==='cobrar_entregar'){
@@ -19974,18 +20364,23 @@ function renderKpisPedidos(){
   const pedPend=all.filter(p=>p.estado==='pendiente');
   const pedProd=all.filter(p=>p.estado==='produccion');
   const pedImpr=all.filter(p=>p.estado==='impresion');
+  const pedEstamp=all.filter(p=>p.estado==='estampado');   // v16.71
   const pedListo=all.filter(p=>p.estado==='listo');
   const pedHoyEnt=all.filter(p=>p.fecha_entrega===hoy&&p.estado!=='entregado'&&p.estado!=='cancelado');
+  // v16.71: estancados = llevan más días de lo normal en su estado (límites en Configuración → Alertas de pedidos)
+  const pedEstanc=all.filter(p=>pedEstaEstancado(p,hoy)).sort((a,b)=>(pedDiasEnEstado(b,hoy)||0)-(pedDiasEnEstado(a,hoy)||0));
 
-  window._kpiPedGroups={pendiente:pedPend,produccion:pedProd,impresion:pedImpr,listo:pedListo,entrega_hoy:pedHoyEnt};
+  window._kpiPedGroups={pendiente:pedPend,produccion:pedProd,impresion:pedImpr,estampado:pedEstamp,listo:pedListo,entrega_hoy:pedHoyEnt,estancados:pedEstanc};
 
   const wrap=qs('#ped-kpis'); if(!wrap) return;
   wrap.innerHTML=`
     <div class="kpi c-amber" style="cursor:pointer" onclick="mostrarKpiDetalle('pendiente','Pendientes')"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#FAEEDA"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#854F0B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div></div><div class="kpi-lbl">Pendientes</div><div class="kpi-val">${pedPend.length}</div><div class="kpi-sub">por iniciar</div></div>
     <div class="kpi c-blue" style="cursor:pointer" onclick="mostrarKpiDetalle('produccion','En producción')"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#E6F1FB"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#185FA5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div></div><div class="kpi-lbl">En producción</div><div class="kpi-val">${pedProd.length}</div><div class="kpi-sub">en proceso</div></div>
     <div class="kpi" style="cursor:pointer;--kpi-accent:#8b5cf6" onclick="mostrarKpiDetalle('impresion','Impresión')"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#ede9fe"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#7c3aed" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></div></div><div class="kpi-lbl">Impresión</div><div class="kpi-val">${pedImpr.length}</div><div class="kpi-sub">imprimiendo</div></div>
+    <div class="kpi" style="cursor:pointer;--kpi-accent:#D85A30" onclick="mostrarKpiDetalle('estampado','Estampado')"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#FAECE7"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#993C1D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14"/><path d="M19.27 13.73A2.5 2.5 0 0 0 17.5 13h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1.5c0-.66-.26-1.3-.73-1.77Z"/><path d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-6 0c0 2 1 2 1 3.5V13"/></svg></div></div><div class="kpi-lbl">Estampado</div><div class="kpi-val">${pedEstamp.length}</div><div class="kpi-sub">en plancha</div></div>
     <div class="kpi c-teal" style="cursor:pointer" onclick="mostrarKpiDetalle('listo','Listos')"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#E1F5EE"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#0F6E56" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div></div><div class="kpi-lbl">Listos</div><div class="kpi-val">${pedListo.length}</div><div class="kpi-sub">para entregar</div></div>
-    <div class="kpi pink" style="cursor:pointer" onclick="mostrarKpiDetalle('entrega_hoy','Entregar hoy')"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#FBEAF0"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#993556" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div></div><div class="kpi-lbl">Entregar hoy</div><div class="kpi-val">${pedHoyEnt.length}</div><div class="kpi-sub">${pedHoyEnt.length===1?'pedido':'pedidos'}</div></div>`;
+    <div class="kpi pink" style="cursor:pointer" onclick="mostrarKpiDetalle('entrega_hoy','Entregar hoy')"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#FBEAF0"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#993556" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div></div><div class="kpi-lbl">Entregar hoy</div><div class="kpi-val">${pedHoyEnt.length}</div><div class="kpi-sub">${pedHoyEnt.length===1?'pedido':'pedidos'}</div></div>
+    <div class="kpi" style="cursor:pointer;--kpi-accent:#E24B4A" onclick="mostrarKpiDetalle('estancados','Estancados')" title="Pedidos que llevan más días de lo normal en su estado"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#FCEBEB"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#A32D2D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg></div></div><div class="kpi-lbl">Estancados</div><div class="kpi-val">${pedEstanc.length}</div><div class="kpi-sub">${pedEstanc.length?'revisar':'al día'}</div></div>`;
 }
 
 /* v16.55: abrir un pedido desde la lista de un KPI y poder volver a esa lista */
@@ -20002,6 +20397,7 @@ function kpiVolverALista(){
   if(v.tipo==='reporte'){ _volverAReporte(v); return; }   // v16.59: vino de Reportes → Textiles
   if(v.tipo==='envios'){ if(!qs('#view-envios')?.classList.contains('active')) nav('envios', document.querySelector('[data-v=envios]')); renderEnvios(); return; }   // v16.62
   if(v.tipo==='envio_form') return;   // v16.62: closeModal vuelve a abrir el formulario del envío
+  if(v.tipo==='calendario'){ if(!qs('#view-pedidos')?.classList.contains('active')) nav('pedidos', document.querySelector('[data-v=pedidos]')); renderPedidos(); return; }   // v16.72
   if(typeof renderKpisPedidos==='function'){ try{ renderKpisPedidos(); }catch(e){} }   // por si cambió algo en el pedido
   mostrarKpiDetalle(v.grupo, v.titulo);
 }
@@ -20012,6 +20408,7 @@ function _mvpedVolverRefrescar(){
   if(v){
     if(v.tipo==='reporte'||v.tipo==='envios'){ b.querySelector('span').textContent='Volver a '+v.titulo; return; }
     if(v.tipo==='envio_form'){ b.querySelector('span').textContent='Volver al envío'; return; }   // v16.62
+    if(v.tipo==='calendario'){ b.querySelector('span').textContent='Volver al calendario'; return; }   // v16.72
     const n=(window._kpiPedGroups?.[v.grupo]||[]).length; b.querySelector('span').textContent='Volver a '+v.titulo+(n?' ('+n+')':'');
   }
 }
@@ -20042,11 +20439,14 @@ function mostrarKpiDetalle(grupo, titulo){
     const _extKpi=[];if(_numPedido(p.delivery_usd)>0)_extKpi.push('Delivery');if(_numPedido(p.envio_usd)>0)_extKpi.push('Envío');if(_numPedido(p.diseno_usd)>0)_extKpi.push('Diseño');
     const extKpiTag=_extKpi.length?' · <span style="color:#7c3aed;font-weight:600">'+_extKpi.join(' · ')+'</span>':'';
     const fecha=p.fecha_entrega?` · Entrega: ${fmtFecha(p.fecha_entrega)}`:'';
+    // v16.71: días en el estado (en rojo si está estancado)
+    const _est=pedEstaEstancado(p), _dTxt=pedEstancTxt(p);
+    const diasTag=(_est||grupo==='estancados')&&_dTxt?`<div style="font-size:11px;font-weight:700;color:var(--danger-ink);margin-top:3px">${gmIco('clock','1em','1em')} ${esc(_dTxt)}</div>`:'';
     // v16.55: tocar el pedido abre su ventana (con «Volver» a esta lista)
     return `<div class="kpi-ped-row" role="button" tabindex="0" title="Abrir pedido" onclick="kpiAbrirPedido('${esc(String(p.id))}','${grupo}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
       <div style="min-width:0;flex:1">
         <div style="font-weight:600;font-size:13px">${p.numero.replace('PED-','#')} — ${cli}</div>
-        <div style="font-size:12px;color:var(--muted);margin-top:2px">${items}${extKpiTag}${fecha}</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px">${items}${extKpiTag}${fecha}</div>${diasTag}
       </div>
       <svg class="kpi-ped-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
     </div>`;
@@ -20097,7 +20497,7 @@ td{padding:5px 6px;border-bottom:1px solid #eee;font-size:11px;vertical-align:to
 td.right,th.right{text-align:right}
 td.center,th.center{text-align:center}
 .badge{display:inline-block;padding:1px 6px;border-radius:8px;font-size:9px;font-weight:700}
-.b-pend{background:#fef3c7;color:#92400e}.b-prod{background:#dbeafe;color:#1e40af}.b-impr{background:#ede9fe;color:#6d28d9}.b-listo{background:#d1fae5;color:#065f46}.b-entreg{background:#e5e7eb;color:#374151}.b-cancel{background:#fee2e2;color:#991b1b}
+.b-pend{background:#fef3c7;color:#92400e}.b-prod{background:#dbeafe;color:#1e40af}.b-impr{background:#ede9fe;color:#6d28d9}.b-estamp{background:#FAECE7;color:#993C1D}.b-listo{background:#d1fae5;color:#065f46}.b-entreg{background:#e5e7eb;color:#374151}.b-cancel{background:#fee2e2;color:#991b1b}
 .b-pagado{background:#d1fae5;color:#065f46}.b-abonado{background:#fef3c7;color:#92400e}.b-sinpago{background:#fee2e2;color:#991b1b}
 .footer{text-align:center;font-size:9px;color:#999;margin-top:12px;padding-top:8px;border-top:1px solid #eee}
 .productos{font-size:10px;color:#555;max-width:250px}
@@ -20134,7 +20534,7 @@ body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
     const notasHtml=_notasPrint?'<br><span style="font-size:10px;color:#c0392b;font-weight:600"><svg viewBox=\"0 0 24 24\" width=\"11\" height=\"11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"display:inline-block;vertical-align:middle;margin-right:2px\"><path d=\"M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2\"/><rect x=\"9\" y=\"3\" width=\"6\" height=\"4\" rx=\"1\"/><line x1=\"9\" y1=\"12\" x2=\"15\" y2=\"12\"/><line x1=\"9\" y1=\"16\" x2=\"13\" y2=\"16\"/></svg>'+esc(_notasPrint)+'</span>':'';
     const _extPrint=[];if(_numPedido(p.delivery_usd)>0)_extPrint.push('Delivery');if(_numPedido(p.envio_usd)>0)_extPrint.push('Envío');if(_numPedido(p.diseno_usd)>0)_extPrint.push('Diseño');
     const extrasHtml=_extPrint.length?'<br><span style="font-size:9px;color:#7c3aed;font-weight:600">'+_extPrint.join(' · ')+'</span>':'';
-    const estCls={pendiente:'b-pend',produccion:'b-prod',impresion:'b-impr',listo:'b-listo',entregado:'b-entreg',cancelado:'b-cancel'}[p.estado]||'b-pend';
+    const estCls={pendiente:'b-pend',produccion:'b-prod',impresion:'b-impr',estampado:'b-estamp',listo:'b-listo',entregado:'b-entreg',cancelado:'b-cancel'}[p.estado]||'b-pend';
     const pagCls={pagado:'b-pagado',abonado:'b-abonado',sin_pago:'b-sinpago'}[ep]||'b-abonado';
 
     html+=`<tr>
@@ -20185,7 +20585,7 @@ function imprimirListaPedidos(){
     if(fenvio){ const tieneD=(p.items||[]).some(it=>it.tipo==='delivery')||(p.notas||'').toLowerCase().includes('delivery'); const tieneE=(p.items||[]).some(it=>it.tipo==='envio')||(p.notas||'').toLowerCase().includes('envío')||(p.notas||'').toLowerCase().includes('envio'); if(fenvio==='delivery') matchEnvio=tieneD; else if(fenvio==='envio') matchEnvio=tieneE; else if(fenvio==='sin_envio') matchEnvio=!tieneD&&!tieneE; }
     if(_pedFiltroProds.size){ matchProd=(p.items||[]).some(it=>_pedFiltroProds.has(it.nombre||'')); }
     if(fcat){ const cat=loadCat(); matchCat=(p.items||[]).some(it=>{const pr=cat.find(c=>String(c.id)===String(it.id_prod)); return pr&&pr.categoria===fcat;}); }
-    return matchQ&&(!fe||p.estado===fe)&&(!fp||ep===fp)&&matchEnt&&(!fcanal||normalizarCanalVenta(p.canal)===fcanal)&&matchEnvio&&matchProd&&matchCat&&!estadosOcultos.includes(p.estado);
+    return matchQ&&(!fe||(fe==='__estancado'?pedEstaEstancado(p,hoy):p.estado===fe))&&(!fp||ep===fp)&&matchEnt&&(!fcanal||normalizarCanalVenta(p.canal)===fcanal)&&matchEnvio&&matchProd&&matchCat&&!estadosOcultos.includes(p.estado);
   }).reverse();
 
   if(!fil.length){ toast('No hay pedidos para imprimir','warn'); return; }
@@ -20783,7 +21183,7 @@ function verPedido(idx){
   // Select de cambio de estado
   const estSel=qs('#mvped-estado-sel');
   if(estSel){
-    const _estOpciones = ['pendiente','produccion','impresion','listo','entregado'];
+    const _estOpciones = ['pendiente','produccion','impresion','estampado','listo','entregado'];
     estSel.innerHTML = _estOpciones.map(e =>
       `<option value="${e}"${e===p.estado?' selected':''}>${PED_ESTADOS[e]||e}</option>`
     ).join('');
@@ -20847,7 +21247,7 @@ function cambiarEstadoPedido(nuevoEstado){
 
   if(!_confirmarCambioEstado(p, nuevoEstado)) return; // v16.42
   const anteriorEstado = p.estado;
-  all[_pedIdx].estado = nuevoEstado;
+  _pedSetEstado(all[_pedIdx], nuevoEstado);   // v16.71
   savePed(all);
   upsertPedido(all[_pedIdx]);
 
@@ -20869,7 +21269,7 @@ async function _ejecutarEntregaPedido(all, idx){
   if(_entregaEnCurso){ toast('Ya se está guardando una entrega, espera un momento','warn'); return; }
   // v16.41: primero el pedido en la nube (confirmado); solo si se guardó se crea la Venta
   const p = JSON.parse(JSON.stringify(pAntes));
-  p.estado = 'entregado';
+  _pedSetEstado(p, 'entregado');   // v16.71
   _entregaEnCurso = true;
   let res;
   try{ res = await _guardarPedidoConfirmado(p, pAntes); } finally { _entregaEnCurso = false; }
@@ -20994,7 +21394,7 @@ async function cobrarYEntregar(){
 
   // 2. Marcar entregado y GUARDAR EN LA NUBE ESPERANDO CONFIRMACIÓN (v16.41)
   //    Si no se confirma, no se toca Caja ni Ventas: el cobro no queda a medias.
-  p.estado = 'entregado';
+  _pedSetEstado(p, 'entregado');   // v16.71
   _entregaEnCurso = true;
   toast('Guardando cobro y entrega…','',1500);
   let res;
@@ -21196,7 +21596,7 @@ async function ejecutarCambioEstadoMasivo(){
           fecha: new Date().toISOString(),
           tasa_bcv_pago: bcv, tasa_par_pago: bcv*multHoy
         });
-        p.estado = 'entregado';
+        _pedSetEstado(p, 'entregado');   // v16.71
         const resM1 = await _guardarPedidoConfirmado(p, pAntes);
         if(!resM1.ok){ fallidos.push(p.numero+': '+resM1.msg); continue; }
         all[idx] = p;
@@ -21250,7 +21650,7 @@ async function ejecutarCambioEstadoMasivo(){
         entregadosConCobro++; totalCobrado += saldoCDif;
       } else {
         // ── Ya pagado: solo entregar (mismo motor que _ejecutarEntregaPedido) ──
-        p.estado = 'entregado';
+        _pedSetEstado(p, 'entregado');   // v16.71
         const resM2 = await _guardarPedidoConfirmado(p, pAntes);
         if(!resM2.ok){ fallidos.push(p.numero+': '+resM2.msg); continue; }
         all[idx] = p;
@@ -21307,7 +21707,7 @@ async function ejecutarCambioEstadoMasivo(){
       if(idx < 0) return;
       const p = all[idx];
       if(p.estado === nuevoEstado) return;
-      p.estado = nuevoEstado;
+      _pedSetEstado(p, nuevoEstado);   // v16.71
       all[idx] = p;
       if(nuevoEstado === 'cancelado'){ cancelarComisionesPedido(p.id); _liberarInventarioPedido(p); }
       upsertPedido(p);
@@ -21352,7 +21752,7 @@ function cobrarPedidoDesdeModal(){
 function cancelarPedido(){
   if(_pedIdx===null) return;
   if(!confirm('¿Cancelar este pedido?')) return;
-  const all=loadPed(); all[_pedIdx].estado='cancelado';
+  const all=loadPed(); _pedSetEstado(all[_pedIdx], 'cancelado');   // v16.71
   savePed(all); upsertPedido(all[_pedIdx]);
   _liberarInventarioPedido(all[_pedIdx]); // V15_83: devuelve el stock descontado al registrar
   closeModal('m-ver-ped'); renderPedidos(); renderDash();
@@ -21435,6 +21835,12 @@ function registrarPago(){
 }
 
 // ── renderDash extensión pedidos (llamada desde renderDash base) ──
+/* v16.71: desde el Dashboard, abrir Pedidos con el filtro «Estancados» */
+function pedVerEstancados(){
+  nav('pedidos', document.querySelector('[data-v=pedidos]'));
+  const sel=qs('#ped_fest'); if(sel){ sel.value='__estancado'; sel.dispatchEvent(new Event('gmsync')); }
+  renderPedidos();
+}
 function renderDashPed(){
   const ped=loadPed();
   const hoy=hoyLocal();
@@ -21446,6 +21852,11 @@ function renderDashPed(){
   qs('#dh-alert-ent')?.classList.toggle('show', entHoy>0);
   const dVenc=qs('#d-ped-venc'); if(dVenc) dVenc.textContent=vencidos;
   qs('#dh-alert-venc')?.classList.toggle('show', vencidos>0);
+  { // v16.71: pedidos estancados
+    const nEst=ped.filter(p=>pedEstaEstancado(p,hoy)).length;
+    const dEst=qs('#d-ped-estanc'); if(dEst) dEst.textContent=nEst;
+    qs('#dh-alert-estanc')?.classList.toggle('show', nEst>0);
+  }
   { // v16.41: pedidos con cobro descuadrado
     let nDesc = 0;
     try{ nDesc = _pedidosDescuadrados().length; }catch(e){ console.warn('[descuadres]', e.message); }
@@ -24486,7 +24897,7 @@ function texPasarAProduccion(){
   const entrada={ id:String(Date.now()), fecha:new Date().toISOString(), pedidos:candidatos.map(_texPedRef), unidades, listas:G, deshecho:false, numero, texto };
   candidatos.forEach(p => {
     const idx = all.findIndex(x => x.id===p.id);
-    if(idx!==-1){ all[idx].estado='produccion'; upsertPedido(all[idx]); }
+    if(idx!==-1){ _pedSetEstado(all[idx], 'produccion'); upsertPedido(all[idx]); }   // v16.71
   });
   savePed(all);
   saveProdHist([entrada, ...loadProdHist()]);
@@ -24506,7 +24917,7 @@ function texDeshacerProduccion(id){
   (h.pedidos||[]).forEach(r=>{
     const idx=all.findIndex(x=>String(x.id)===String(r.id));
     if(idx===-1) return;
-    if(all[idx].estado==='produccion'){ all[idx].estado='pendiente'; upsertPedido(all[idx]); n++; }
+    if(all[idx].estado==='produccion'){ _pedSetEstado(all[idx], 'pendiente'); upsertPedido(all[idx]); n++; }   // v16.72: reinicia el contador de días
     else omitidos++;
   });
   savePed(all);
@@ -25008,7 +25419,7 @@ function renderRepProductos(){
 
 /* ══════════ TAB PEDIDOS ══════════ */
 function renderRepPedidos(){
-  const PED_ESTADOS_R = { pendiente:'Pendiente', produccion:'En producción', impresion:'Impresión', listo:'Listo', entregado:'Entregado', cancelado:'Cancelado' };
+  const PED_ESTADOS_R = { pendiente:'Pendiente', produccion:'En producción', impresion:'Impresión', estampado:'Estampado', listo:'Listo', entregado:'Entregado', cancelado:'Cancelado' };
   const PED_PAGOS_R   = { sin_abono:'Sin abono', abonado:'Abonado', parcial:'Parcial', pagado:'Pagado' };
   const CANAL_LABEL_P  = { local:'Local', whatsapp:'WhatsApp', online:'Online' };
   const CANAL_COLOR_P  = { local:'#22c55e', whatsapp:'#25D366', online:'#3b82f6' };
@@ -28999,7 +29410,7 @@ window.addEventListener('popstate',e=>{
         <select id="rp_estado" onchange="rpActualizarVista()">
           <option value="pendiente">Pendiente</option>
           <option value="produccion">En producción</option>
-          <option value="impresion">Impresión</option>
+          <option value="impresion">Impresión</option><option value="estampado">Estampado</option>
           <option value="listo">Listo</option>
         </select>
       </div>
@@ -29078,7 +29489,7 @@ window.addEventListener('popstate',e=>{
       <select id="pbe_estado" onchange="_pbeActualizarVista()">
         <option value="pendiente">Pendiente</option>
         <option value="produccion">En producción</option>
-        <option value="impresion">Impresión</option>
+        <option value="impresion">Impresión</option><option value="estampado">Estampado</option>
         <option value="listo">Listo</option>
         <option value="entregado">Entregado</option>
         <option value="cancelado">Cancelado</option>
@@ -29191,7 +29602,7 @@ window.addEventListener('popstate',e=>{
   const btnCheck = document.getElementById('btn_pwa_check_updates');
   const btnApply = document.getElementById('btn_pwa_apply_update');
   const statusEl = document.getElementById('pwa_update_status');
-  const APP_VERSION = 'v16_70';
+  const APP_VERSION = 'v16_72';
 
   function setStatus(t){ if(statusEl) statusEl.textContent = t; }
   function hasSW(){ return ('serviceWorker' in navigator); }
@@ -29512,6 +29923,7 @@ window.addEventListener('popstate',e=>{
    REPROGRAMACIÓN MASIVA DE FECHAS — V14_07
 ───────────────────────────────────────── */
 function abrirReprogramarFechas(){
+  window._rpUnoId = null;   // v16.72
   const critWrap = qs('#rp_criterio_wrap'); if(critWrap) critWrap.style.display = '';
   qs('#rp_criterio').value = 'vencidos';
   qs('#rp_nueva_fecha').value = hoyLocal();
@@ -29524,6 +29936,7 @@ function abrirReprogramarFechas(){
 
 function abrirReprogramarFechasSeleccion(){
   if(!_pedSeleccionados.size){ toast('Selecciona al menos un pedido','warn'); return; }
+  window._rpUnoId = null;   // v16.72
   const critWrap = qs('#rp_criterio_wrap'); if(critWrap) critWrap.style.display = 'none';
   qs('#rp_criterio').value = 'seleccion';
   qs('#rp_nueva_fecha').value = hoyLocal();
@@ -29542,6 +29955,7 @@ function rpGetPedidosAfectados(){
   return todos.filter(p => {
     // Excluir cancelados y entregados
     if(['cancelado','entregado'].includes(p.estado)) return false;
+    if(window._rpUnoId) return String(p.id) === window._rpUnoId;   // v16.72: «Mover a otra fecha» (un solo pedido)
     if(criterio === 'seleccion'){
       return _pedSeleccionados.has(String(p.id));
     } else if(criterio === 'vencidos'){
@@ -29566,6 +29980,7 @@ function rpActualizarVista(){
   const fechaOrigenWrap = qs('#rp_fecha_origen_wrap');
   if(estadoWrap) estadoWrap.style.display = criterio === 'estado' ? '' : 'none';
   if(fechaOrigenWrap) fechaOrigenWrap.style.display = criterio === 'por_fecha' ? '' : 'none';
+  if(window._rpUnoId){ if(estadoWrap) estadoWrap.style.display='none'; if(fechaOrigenWrap) fechaOrigenWrap.style.display='none'; }   // v16.72
 
   const afectados = rpGetPedidosAfectados();
   const count = qs('#rp_count');
@@ -29579,7 +29994,7 @@ function rpActualizarVista(){
     return;
   }
 
-  const estadoLabel = { pendiente:'Pendiente', produccion:'En producción', impresion:'Impresión', listo:'Listo', cancelado:'Cancelado', entregado:'Entregado' };
+  const estadoLabel = { pendiente:'Pendiente', produccion:'En producción', impresion:'Impresión', estampado:'Estampado', listo:'Listo', cancelado:'Cancelado', entregado:'Entregado' };
   preview.innerHTML = afectados.map(p => {
     const cli = (p.cliente?.nombre || p.cliente || 'Sin cliente');
     const fechaActual = p.fecha_entrega ? `<span style="color:var(--danger);font-size:10px">${p.fecha_entrega}</span>` : `<span style="color:var(--muted);font-size:10px">Sin fecha</span>`;
@@ -29598,8 +30013,9 @@ async function ejecutarReprogramacion(){
   const afectados = rpGetPedidosAfectados();
   if(!afectados.length){ toast('No hay pedidos que actualizar','warn'); return; }
 
-  const criterioActual = qs('#rp_criterio')?.value;
+  const criterioActual = window._rpUnoId ? 'uno' : qs('#rp_criterio')?.value;   // v16.72
   const criterioLabel = {
+    uno: 'pedido (' + (afectados[0]?.numero||'') + ')',
     seleccion: 'pedidos seleccionados',
     vencidos: 'pedidos vencidos', por_fecha: 'pedidos del ' + (qs('#rp_fecha_origen')?.value||''),
     sin_fecha: 'pedidos sin fecha',
@@ -29628,8 +30044,12 @@ async function ejecutarReprogramacion(){
     });
   }
 
-  toast(`✓ ${actualizados} pedidos actualizados a ${nuevaFecha}`, 'ok');
+  toast(`${actualizados} pedido${actualizados===1?'':'s'} con nueva fecha: ${fmtFecha(nuevaFecha)}`, 'ok');
   closeModal('m-reprog');
+  if(criterioActual === 'uno'){   // v16.72
+    window._rpUnoId = null;
+    const critWrap = qs('#rp_criterio_wrap'); if(critWrap) critWrap.style.display = '';
+  }
 
   if(criterioActual === 'seleccion'){
     _pedSalirSeleccion(); // v16.39
@@ -30136,6 +30556,39 @@ function gmImpCfgGuardar(){
   _lsSet(LS_IMPRESION, JSON.stringify(c));
   toast('Formato de impresión guardado en este dispositivo','ok');
   gmRemitenteGuardar();
+}
+/* v16.71: límites de «pedido estancado» (Configuración → Alertas de pedidos estancados) */
+function pedEstancCfgCargar(){
+  const lim=pedEstancLimites();
+  Object.keys(PED_ESTANC_DEF).forEach(k=>{ const el=qs('#cfg_estanc_'+k); if(el && document.activeElement!==el) el.value=lim[k]; });
+}
+function pedEstancCfgDefecto(){
+  Object.keys(PED_ESTANC_DEF).forEach(k=>{ const el=qs('#cfg_estanc_'+k); if(el) el.value=PED_ESTANC_DEF[k]; });
+  const st=qs('#cfg_estanc_status'); if(st) st.textContent='Valores sugeridos cargados. Toca «Guardar alertas» para aplicarlos.';
+}
+async function pedEstancCfgGuardar(){
+  const o={};
+  for(const k of Object.keys(PED_ESTANC_DEF)){
+    const v=parseInt(qs('#cfg_estanc_'+k)?.value,10);
+    if(!(v>=1 && v<=90)){ toast('Escribe un número de días entre 1 y 90 para «'+(PED_ESTADOS[k]||k)+'»','err'); qs('#cfg_estanc_'+k)?.focus(); return; }
+    o[k]=v;
+  }
+  CFG.alertas_estancado=o;
+  _lsSet(LS_CFG, JSON.stringify(CFG));
+  const st=qs('#cfg_estanc_status');
+  try{ renderKpisPedidos(); }catch(e){}
+  try{ renderDashPed(); }catch(e){}
+  if(qs('#view-pedidos')?.classList.contains('active')){ try{ renderPedidos(); }catch(e){} }
+  if(!window._supaConectado){ if(st) st.textContent='Guardado en este dispositivo. Se subirá a la nube al reconectar.'; toast('Alertas guardadas en este dispositivo','warn'); return; }
+  try{
+    const { error } = await SUPA.from('config').upsert([{ clave:'alertas_estancado', valor: JSON.stringify(o) }], { onConflict:'clave' });
+    if(error) throw error;
+    if(st) st.textContent='Guardado en la nube.';
+    toast('Alertas de pedidos guardadas','ok');
+  }catch(e){
+    if(st) st.textContent='Guardado solo en este dispositivo.';
+    toast('No se pudo guardar en la nube: '+(e.message||e),'warn');
+  }
 }
 function gmImpCfgCargar(){
   const c = gmImpCfg();
