@@ -460,6 +460,7 @@ function iniciarRealtime(){
   const tablasRealtime = ['ventas','pedidos','productos','clientes','caja_movimientos','inventario_insumos','inventario_terminados','inventario_movimientos','productos_pers','usuarios','comisiones','cotizaciones','cuentas_pagar','cuentas','cuentas_movimientos','costos_materiales'];
   tablasRealtime.forEach(tabla => _rtSuscribir(tabla));
   _rtSuscribir('config');
+  _rtSuscribir('tareas');   // v16.74: manejo propio (ver _tarRealtime)
 }
 
 window._rtCanales = window._rtCanales || {};   // v16.46: { tabla: canal }
@@ -474,6 +475,10 @@ function _rtSuscribir(tabla){
         if(!reg || !reg.clave) return;
         _aplicarConfigRemota(reg.clave, reg.valor);
       }
+    );
+  } else if(tabla === 'tareas'){
+    ch.on('postgres_changes', { event: '*', schema: 'public', table: 'tareas' },
+      payload => { if(typeof _tarRealtime==='function') _tarRealtime(payload); }
     );
   } else {
     ch.on('postgres_changes', { event: '*', schema: 'public', table: tabla },
@@ -1553,6 +1558,7 @@ async function initSupabaseSync(soloTablas){
   // Re-render lock screen con usuarios reales recién cargados de Supabase
   if(typeof renderLockScreen==='function' && qs('#lock-screen')?.classList.contains('visible')) renderLockScreen();
   iniciarRealtime();
+  if(typeof tareasRecargar==='function') tareasRecargar(true);   // v16.74
   if(_cambiadas.length) _gmRerenderVistaActiva(); // v16.46: «Sincronizar» también refresca la pantalla abierta
   return _cambiadas;
 }
@@ -1695,6 +1701,7 @@ const _rtVigia = (function(){
       // Primero subir lo pendiente de este dispositivo, después traer (mismo orden que la reconexión)
       if(typeof _procesarColaUpsertsPendientes === 'function') await _procesarColaUpsertsPendientes();
       const cambiadas = await initSupabaseSync(TABLAS_AL_DIA);
+      if(typeof tareasRecargar === 'function') tareasRecargar(true);   // v16.74
       console.log('[Vigía] Al día (' + motivo + ')', cambiadas && cambiadas.length ? '— cambió: ' + cambiadas.join(', ') : '— sin cambios');
     }catch(e){ console.warn('[Vigía] No se pudo poner al día', e); }
     finally{ poniendoAlDia = false; }
@@ -4612,6 +4619,80 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
 .cotweb-tab{position:absolute;top:-7px;right:-4px;box-shadow:0 0 0 2px var(--bg);display:inline-block;min-width:18px;height:18px;line-height:18px;padding:0 5px;border-radius:999px;background:var(--brand);color:var(--on-brand);font-size:10.5px;font-weight:700;text-align:center;vertical-align:middle}
 .cotweb-tab[hidden]{display:none}
 .nav-item .badge.cotweb-nav{background:var(--brand);color:var(--on-brand);margin-right:4px}
+/* ═══════════ v16.74 · TAREAS PENDIENTES ═══════════ */
+.tar-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.tar-bar input[type=text]{flex:1 1 200px;min-width:0}
+.tar-bar select{flex:0 0 auto;width:auto}
+.tar-rapida{display:flex;gap:8px;align-items:center;background:var(--card);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:8px 8px 8px 14px;margin-bottom:14px}
+.tar-rapida input{flex:1;min-width:0;border:0!important;background:transparent!important;box-shadow:none!important;font-size:14px;padding:8px 0}
+.tar-rapida input:focus{outline:none}
+.tar-rapida select{width:auto;flex:0 0 auto}
+#tar-kpis .kpi{display:grid;grid-template-columns:36px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;column-gap:12px;row-gap:0;padding:14px 16px;text-align:left}
+#tar-kpis .kpi-ico{margin-bottom:0;grid-row:1/3;grid-column:1}
+#tar-kpis .kpi-ico-pill{width:36px;height:36px;border-radius:11px}
+#tar-kpis .kpi-lbl{grid-column:2;grid-row:1;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tar-kpis .kpi-val{grid-column:2;grid-row:2;font-size:26px;line-height:1.15;margin:0}
+#tar-kpis .kpi-sub{display:none}
+#tar-kpis .kpi:nth-child(1) .kpi-val{color:#A32D2D}
+#tar-kpis .kpi:nth-child(5) .kpi-val{color:#0F6E56}
+body.dark #tar-kpis .kpi:nth-child(1) .kpi-val{color:#F09595}
+body.dark #tar-kpis .kpi:nth-child(5) .kpi-val{color:#5DCAA5}
+.tar-sec{margin-bottom:16px;scroll-margin-top:12px}
+.tar-sec-h{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 4px 6px;display:flex;align-items:center;gap:6px}
+.tar-sec-h span{background:var(--fill,#eee);color:var(--ink);border-radius:999px;padding:1px 8px;font-size:11px;letter-spacing:0}
+.tar-sec.venc .tar-sec-h{color:#A32D2D}
+body.dark .tar-sec.venc .tar-sec-h{color:#F09595}
+.tar-card{padding:4px 0!important;overflow:hidden}
+.tar-row{display:flex;align-items:flex-start;gap:12px;padding:11px 14px;border-bottom:1px solid var(--border,#eee);transition:opacity .3s}
+.tar-row:last-child{border-bottom:0}
+.tar-row.alta{box-shadow:inset 3px 0 0 #E24B4A}
+.tar-check{flex:0 0 auto;width:26px;height:26px;margin-top:1px;border-radius:50%;border:2px solid #c7c7cf;background:transparent;color:transparent;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:background .15s,border-color .15s,color .15s,transform .1s}
+.tar-check:hover{border-color:var(--brand)}
+.tar-check:active{transform:scale(.9)}
+.tar-row.hecha .tar-check{background:var(--brand);border-color:var(--brand);color:#fff}
+.tar-body{flex:1;min-width:0;cursor:pointer}
+.tar-tit{font-size:14px;font-weight:600;color:var(--ink);line-height:1.35;word-break:break-word}
+.tar-row.hecha .tar-tit{text-decoration:line-through;color:var(--muted);font-weight:500}
+.tar-flag{color:#E24B4A;margin-right:5px}
+.tar-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.tar-mchip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted);background:var(--fill,#f2f2f6);border-radius:999px;padding:2px 9px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tar-mchip.hoy{background:#FBEAF0;color:#993556;font-weight:600}
+.tar-mchip.venc{background:#FCEBEB;color:#A32D2D;font-weight:600}
+.tar-mchip.tar-quien{background:#EEEDFE;color:#534AB7}
+body.dark .tar-mchip.hoy{background:rgba(234,141,185,.16);color:#f4a3c4}
+body.dark .tar-mchip.venc{background:#3a1616;color:#f87171}
+body.dark .tar-mchip.tar-quien{background:rgba(127,119,221,.18);color:#b9b3ff}
+.tar-nota{font-size:12px;color:var(--muted);margin-top:5px;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tar-row.hecha .tar-nota{display:none}
+.tar-wa{flex:0 0 auto;width:36px;height:36px;border-radius:50%;border:0;background:#E1F5EE;color:#0F6E56;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+body.dark .tar-wa{background:rgba(29,158,117,.18);color:#5DCAA5}
+.tar-vacio{text-align:center;color:var(--muted);padding:40px 16px;font-size:13.5px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.tar-vacio svg{opacity:.45}
+.tar-chips{display:flex;flex-wrap:wrap;gap:6px}
+.tar-chip{border:1px solid var(--border,#e5e7eb);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 11px;font-size:12px;font-family:inherit;cursor:pointer}
+.tar-chip.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+.tar-chip:disabled{opacity:.5;cursor:default}
+#m-tarea input[type=date],#m-tarea input[type=time]{width:100%;min-height:42px;padding:9px 12px;border:1px solid transparent;background:var(--fill,#f2f2f6);border-radius:12px;font-size:13px;font-family:inherit;color:var(--ink)}
+#m-tarea input[type=date]:focus,#m-tarea input[type=time]:focus{background:var(--card);border-color:var(--brand);box-shadow:0 0 0 3px rgba(234,141,185,.30);outline:none}
+body.dark #m-tarea input[type=time]{color-scheme:dark}
+#m-tarea input:disabled,#m-tarea select:disabled,#m-tarea textarea:disabled{opacity:.75}
+.tar-imp{display:flex;align-items:center;gap:8px;font-size:13px;margin:2px 0 10px;cursor:pointer}
+.tar-imp input{width:auto;margin:0}
+.tar-aviso{background:#EEEDFE;color:#534AB7;border-radius:10px;padding:9px 12px;font-size:12.5px;margin-bottom:10px}
+body.dark .tar-aviso{background:rgba(127,119,221,.18);color:#b9b3ff}
+.bn-mas-btn{position:relative}
+.bn-mas-badge{position:absolute;top:6px;right:10px;min-width:17px;height:17px;border-radius:999px;background:var(--danger);color:#fff;font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;padding:0 4px}
+@media(max-width:640px){
+  #tar-kpis{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+  #tar-kpis .kpi{flex:0 0 calc((100% - 16px)/3);padding:8px 10px;min-width:0;grid-template-columns:26px 1fr;column-gap:8px}
+  #tar-kpis .kpi-ico-pill{width:26px;height:26px;border-radius:8px}
+  #tar-kpis .kpi-ico svg{width:14px;height:14px}
+  #tar-kpis .kpi-lbl{font-size:9px}
+  #tar-kpis .kpi-val{font-size:17px!important}
+  .tar-bar input[type=text]{flex-basis:100%}
+  .tar-bar select{flex:1 1 auto}
+  .tar-row{padding:12px}
+}
 </style>
 <style id="gm-print-css">
 /* ═══ v16.60 · Hoja de pedido, hoja para proveedor y etiqueta con QR ═══ */
@@ -5392,6 +5473,11 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span class="lbl">Dashboard</span>
     </a>
 
+    <a class="nav-item" data-v="tareas" onclick="nav('tareas',this)">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span class="lbl">Tareas</span>
+      <span class="badge" id="badge-tar" style="display:none">0</span>
+    </a>
+
     <div class="sb-group">Productos</div>
     <a class="nav-item" data-v="editor" onclick="nav('editor',this)">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="14" y2="12"/><line x1="4" y1="18" x2="11" y2="18"/><circle cx="17" cy="12" r="2"/><circle cx="20" cy="18" r="2"/></svg><span class="lbl">Editor de Producto</span>
@@ -5505,6 +5591,10 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
 
         <!-- Alertas: solo aparecen si hay algo que requiera atención -->
         <div class="dh-alerts" id="dh-alerts-wrap">
+          <div class="dh-alert amber" id="dh-alert-tar" onclick="nav('tareas',document.querySelector('[data-v=tareas]'))">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <span><b id="d-tar-hoy">0</b> tarea(s) para hoy o atrasada(s)</span>
+          </div>
           <div class="dh-alert amber" id="dh-alert-ent" onclick="nav('pedidos',document.querySelector('[data-v=pedidos]'))">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
             <span><b id="d-ent-hoy">0</b> pedido(s) por entregar hoy</span>
@@ -6912,6 +7002,35 @@ body.dark .cot-web-chip.nueva{background:var(--brand);color:var(--on-brand)}
         </div>
         <div class="grid g3" id="cxp-kpis" style="margin-bottom:14px"></div>
         <div id="cxp-container"></div>
+      </div>
+
+      <!-- ══ TAREAS PENDIENTES (v16.74) ══ -->
+      <div class="view" id="view-tareas">
+        <div class="tar-bar">
+          <input type="text" id="tar_q" placeholder="Buscar tarea, contacto o nota…" oninput="renderTareas()"/>
+          <select id="tar_ver" onchange="tareasSetVer(this.value)" style="display:none" title="Qué tareas ver">
+            <option value="mias">Mis tareas</option>
+            <option value="equipo">Las de mi equipo</option>
+            <option value="todas">Todas</option>
+          </select>
+          <select id="tar_estado" onchange="tareasSetEstado(this.value)">
+            <option value="pendientes">Pendientes</option>
+            <option value="hechas">Hechas</option>
+            <option value="todas">Pendientes y hechas</option>
+          </select>
+          <button class="btn btn-brand btn-sm" onclick="abrirNuevaTarea()">＋ Nueva tarea</button>
+        </div>
+        <div class="tar-rapida">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--brand)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <input type="text" id="tar_rapida" maxlength="200" placeholder="Anota algo rápido y presiona Enter…" onkeydown="if(event.key==='Enter'){event.preventDefault();tareaRapida();}"/>
+          <select id="tar_rapida_f" title="Para cuándo">
+            <option value="0">Hoy</option>
+            <option value="1">Mañana</option>
+            <option value="none">Sin fecha</option>
+          </select>
+        </div>
+        <div class="grid g5" id="tar-kpis" style="margin-bottom:14px"></div>
+        <div id="tar-container"></div>
       </div>
 
 
@@ -9889,7 +10008,8 @@ async function _limpiarFotosBase64Manual(){
 }
 
 function _gmChangelogRaw(){
-  return 'v16.73: NUEVO (Imprimir) FRÁGIL para recortar. (1) Al imprimir una etiqueta de envío en A4 «Arriba», la casilla «Llenar la mitad de abajo con FRÁGIL para recortar» (empieza desmarcada) llena esa mitad con 2, 4 o 6 FRÁGIL grandes con línea punteada para recortar y pegar en la caja. Con varios bultos salen una sola vez. Con «Abajo» la opción no aparece. (2) Nuevo tipo «Hoja de FRÁGIL para recortar» en la ventana Imprimir: una hoja completa solo con FRÁGIL (4, 8 o 12 en A4 o Carta; 1, 2 o 3 en térmica 10×15). La cantidad elegida se recuerda en cada dispositivo. \n'+
+  return 'v16.74: NUEVO M\u00f3dulo «Tareas pendientes» (men\u00fa: debajo de Dashboard; en el celular, en «M\u00e1s»). Lista de pendientes con casilla para marcarlas hechas, agrupada en Atrasadas, Hoy, Ma\u00f1ana, Pr\u00f3ximos 7 d\u00edas, M\u00e1s adelante y Sin fecha, con KPIs como los de Pedidos (toca uno para ir a su grupo). Cada tarea lleva fecha (atajos Hoy, Ma\u00f1ana, Pasado ma\u00f1ana, En una semana), hora opcional, tipo (Cliente, Proveedor, Pedido, Pago\u2026), contacto, marca de Importante y notas. Si el contacto tiene un tel\u00e9fono aparece el bot\u00f3n de WhatsApp. Campo de agregado r\u00e1pido: escribir y Enter. PRIVACIDAD: cada tarea es de quien la tiene asignada; lo hace cumplir Supabase (nueva tabla tareas con reglas RLS), no solo la pantalla: un empleado nunca recibe las tareas del administrador. El admin ve todo (selector Mis tareas / Las de mi equipo / Todas) y es el \u00fanico que puede asignarle tareas a otra persona; quien recibe una tarea del admin solo puede marcarla hecha y el admin ve qui\u00e9n y cu\u00e1ndo. Aviso en vivo al recibir una tarea, contador en el men\u00fa y aviso en el Dashboard con las tareas de hoy o atrasadas. Funciona sin internet (se sube al volver la conexi\u00f3n). \n'+
+  'v16.73: NUEVO (Imprimir) FRÁGIL para recortar. (1) Al imprimir una etiqueta de envío en A4 «Arriba», la casilla «Llenar la mitad de abajo con FRÁGIL para recortar» (empieza desmarcada) llena esa mitad con 2, 4 o 6 FRÁGIL grandes con línea punteada para recortar y pegar en la caja. Con varios bultos salen una sola vez. Con «Abajo» la opción no aparece. (2) Nuevo tipo «Hoja de FRÁGIL para recortar» en la ventana Imprimir: una hoja completa solo con FRÁGIL (4, 8 o 12 en A4 o Carta; 1, 2 o 3 en térmica 10×15). La cantidad elegida se recuerda en cada dispositivo. \n'+
   'v16.72: NUEVO (Pedidos) Calendario de entregas. Junto a «Orden» hay un selector Lista / Calendario (se recuerda en cada dispositivo). En el celular se ve una agenda de la semana, un bloque por día, con «Hoy» y flechas para cambiar de semana; en la PC (pantallas de 900 px o más), el mes completo. Arriba salen los pedidos «Atrasados» y abajo los activos sin fecha de entrega. Cada día muestra cuántos pedidos y piezas hay que entregar, y cada pedido su número, cliente, color según su estado, saldo pendiente, si va por envío y si está estancado. El calendario respeta la búsqueda, los filtros y «Ocultar estados». Al tocar un pedido se abre su detalle con «Volver al calendario». Nuevo «Mover a otra fecha» (en el calendario y en el menú ⋯ de cada pedido), que usa la ventana de Reprogramar fechas. CORREGIDO: al «Deshacer» un envío a producción, el contador de días de los pedidos que vuelven a Pendiente se reinicia al instante, también sin internet. \n'+
   'v16.71: NUEVO (Pedidos) (1) Nuevo estado «Estampado», entre Impresión y Listo, con su propio KPI (toca para ver la lista, como los demás). Aparece en filtros, cambio de estado, cambio masivo, ocultar estados, impresión e historial. (2) Pedidos estancados: cada pedido cuenta cuántos días corridos lleva en su estado actual. Si pasa del límite se marca con una etiqueta roja «N días en …» en la tarjeta, cuenta en el nuevo KPI «Estancados», sale en el filtro de estados y como alerta en el Dashboard. Límites sugeridos: Pendiente 5, En producción 10, Impresión 5, Estampado 5 y Listo sin retirar 7 días; se cambian en Configuración → Alertas de pedidos estancados y se guardan en la nube. El dato lo guarda Supabase (columna estado_desde de pedidos, trigger trg_pedidos_estado_desde) cada vez que cambia el estado, venga de donde venga; los pedidos existentes se rellenaron con su último cambio del historial. (3) Orden por fecha de entrega creciente (más próxima primero) o decreciente (más lejana primero). \n'+
   'v16.70: AJUSTE (Hoja de pedido) Las notas de producci\u00f3n ahora salen resaltadas en la hoja impresa, igual que el cuadro NOTAS del detalle del pedido: cuadro con fondo rosado y borde rojo, el t\u00edtulo con su \u00edcono y el texto en rojo, en negrita y m\u00e1s grande. Si el pedido no tiene notas, se imprime \u00abSin notas\u00bb como antes. Tambi\u00e9n aplica al imprimir varias hojas a la vez. \n'+
@@ -10002,7 +10122,8 @@ const VIEWS = {
   envios:   { title:'Envíos', sub:'Registro y etiquetas de envíos' },
   cxp:      { title:'Cuentas por Pagar', sub:'Deudas con proveedores y acreedores' },
   cuentas:  { title:'Cuentas', sub:'A dónde va el dinero del negocio' },
-  costos:   { title:'Costos de materiales', sub:'Precios de tus materiales para armar productos' }
+  costos:   { title:'Costos de materiales', sub:'Precios de tus materiales para armar productos' },
+  tareas:   { title:'Tareas pendientes', sub:'Tus pendientes' }
 };
 function nav(id, el){
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
@@ -10022,6 +10143,7 @@ function nav(id, el){
   if(id==='ventas'){ posInicializar(); if(_posTabActual==='hist') renderVentas(); }
   if(id==='caja'){ setCajaPeriodo('hoy',qs('#caja-hoy-btn')); renderSesionBar(); renderSaldosMoneda(); }
   if(id==='cxp'){ renderVistaCxP(); }
+  if(id==='tareas'){ if(typeof renderTareas==='function'){ renderTareas(); tareasRecargar(true); } }
   if(id==='cuentas'){ renderCuentas(); }
   if(id==='costos'){ renderCostosMat(); }
   if(id==='inventario'){ renderInsumos(); }
@@ -13333,6 +13455,7 @@ function authCancelarRecovery(){ _authFinRecovery(); _authLimpiarUrl(); authLogo
 async function authLogout(){
   try{ await SUPA.auth.signOut(); }catch(e){}
   localStorage.removeItem(LS_SESION_R);
+  try{ localStorage.removeItem('POS.tareas'); }catch(e){}   // v16.74: las tareas son personales
   location.reload();
 }
 
@@ -13390,6 +13513,7 @@ function can(permiso){
   return (ROLES[CURRENT_ROL]?.puede||[]).includes(permiso);
 }
 function canView(vista){
+  if(vista==='tareas') return true;   // v16.74: todos tienen Tareas; cada quien ve solo las suyas
   if(CURRENT_USR_ID){
     const usrs = loadUsuarios();
     const u = usrs.find(x=>x.id===CURRENT_USR_ID);
@@ -14007,6 +14131,7 @@ function poblarFiltroUsuariosVentas(){
 /* ── Aplicar permisos al DOM ── */
 function aplicarPermisos(){
   const rol = ROLES[CURRENT_ROL] || ROLES.admin;
+  if(typeof tareasActualizarUI==='function') setTimeout(tareasActualizarUI,0);   // v16.74: badge y lista del usuario activo
 
   // Sidebar
   document.querySelectorAll('.nav-item[data-v]').forEach(item=>{
@@ -21878,6 +22003,7 @@ function renderDashPed(){
   const dped=qs('#d-ped'); if(dped) dped.textContent=pend;
   const dEnt=qs('#d-ent-hoy'); if(dEnt) dEnt.textContent=entHoy;
   qs('#dh-alert-ent')?.classList.toggle('show', entHoy>0);
+  { const nt=(typeof tareasPendientesHoyCount==='function')?tareasPendientesHoyCount():0; const dt=qs('#d-tar-hoy'); if(dt) dt.textContent=nt; qs('#dh-alert-tar')?.classList.toggle('show', nt>0); }   // v16.74
   const dVenc=qs('#d-ped-venc'); if(dVenc) dVenc.textContent=vencidos;
   qs('#dh-alert-venc')?.classList.toggle('show', vencidos>0);
   { // v16.71: pedidos estancados
@@ -29288,6 +29414,11 @@ function renderDashFinanzas(){
 <div id="bn-mas-panel" style="display:none;position:fixed;bottom:calc(64px + env(safe-area-inset-bottom));left:0;right:0;z-index:199;background:var(--card);border-top:1px solid #f0f0f5;box-shadow:0 -8px 24px rgba(0,0,0,.12);padding:12px 16px;border-radius:20px 20px 0 0">
   <div style="width:36px;height:4px;background:#e5e7eb;border-radius:2px;margin:0 auto 14px"></div>
   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
+    <button class="bn-mas-btn" data-mas="tareas" onclick="bnNav('tareas',null);bnCloseMas()">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      <span class="bn-mas-badge" id="bn-badge-tar" style="display:none">0</span>
+      Tareas
+    </button>
     <button class="bn-mas-btn" data-mas="caja" onclick="bnNav('caja',null);bnCloseMas()">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg>
       Caja
@@ -29405,6 +29536,491 @@ window.addEventListener('popstate',e=>{
   const panel=document.getElementById('bn-mas-panel');
   if(panel&&panel.style.display!=='none') bnCloseMas();
 });
+</script>
+
+<!-- ══ MODAL: Tarea (v16.74) ══ -->
+<div class="modal-bg" id="m-tarea" role="dialog" aria-modal="true">
+  <div class="modal" tabindex="-1" style="max-width:480px">
+    <button class="modal-close" onclick="closeModal('m-tarea')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    <div class="modal-title"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> <span id="mtar-title">Nueva tarea</span></div>
+    <div id="mtar-aviso" class="tar-aviso" style="display:none"></div>
+    <div class="fg"><label>Tarea *</label><input type="text" id="tar_titulo" maxlength="200" placeholder="Ej. Escribirle al proveedor de tazas"/></div>
+    <div class="fg"><label>Fecha</label>
+      <div class="tar-chips" id="tar_fchips">
+        <button type="button" class="tar-chip" data-off="0" onclick="tareaFechaRapida(0)">Hoy</button>
+        <button type="button" class="tar-chip" data-off="1" onclick="tareaFechaRapida(1)">Mañana</button>
+        <button type="button" class="tar-chip" data-off="2" onclick="tareaFechaRapida(2)">Pasado mañana</button>
+        <button type="button" class="tar-chip" data-off="7" onclick="tareaFechaRapida(7)">En una semana</button>
+        <button type="button" class="tar-chip" data-off="none" onclick="tareaFechaRapida(null)">Sin fecha</button>
+      </div>
+      <div class="frow" style="margin-top:8px">
+        <div class="fg" style="margin:0"><input type="date" id="tar_fecha" onchange="_tarMarcarChip()"/></div>
+        <div class="fg" style="margin:0"><input type="time" id="tar_hora" title="Hora (opcional)"/></div>
+      </div>
+    </div>
+    <div class="frow">
+      <div class="fg"><label>Tipo</label>
+        <select id="tar_categoria">
+          <option value="general">General</option>
+          <option value="cliente">Cliente</option>
+          <option value="proveedor">Proveedor</option>
+          <option value="pedido">Pedido</option>
+          <option value="pago">Pago / cobro</option>
+          <option value="otro">Otro</option>
+        </select>
+      </div>
+      <div class="fg" id="tar_asig_wrap" style="display:none"><label>Asignar a</label><select id="tar_asignado"></select></div>
+    </div>
+    <div class="fg"><label>Contacto (opcional)</label><input type="text" id="tar_contacto" maxlength="120" placeholder="Nombre y/o teléfono, ej. Carlos 0412-1234567"/></div>
+    <label class="tar-imp"><input type="checkbox" id="tar_alta"/> <span>Importante</span></label>
+    <div class="fg"><label>Notas</label><textarea id="tar_notas" rows="2" maxlength="1000" placeholder="Detalles, número de pedido, qué decirle…"></textarea></div>
+    <div class="btn-row" style="margin-top:12px">
+      <button class="btn btn-brand" id="mtar-guardar" onclick="guardarTarea()">Guardar</button>
+      <button class="btn" id="mtar-hecha" style="display:none" onclick="tareaToggleDesdeModal()">Marcar como hecha</button>
+      <button class="btn" onclick="closeModal('m-tarea')">Cancelar</button>
+      <button class="btn btn-danger" id="mtar-eliminar" style="display:none;margin-left:auto" onclick="eliminarTarea()">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════════════════════
+   v16.74 · TAREAS PENDIENTES
+   - Cada tarea es de quien la tiene asignada. La privacidad la hace cumplir Supabase (RLS,
+     ver 05_CAMBIOS_BD_v16_74_tareas.sql): un empleado nunca recibe las tareas del admin.
+   - El admin ve todas y es el único que asigna tareas a otros. Quien recibe una tarea
+     de otra persona solo puede marcarla hecha / no hecha (también lo bloquea el servidor).
+   - Copia local por dispositivo (y por usuario) para abrir rápido y funcionar sin internet;
+     lo hecho sin conexión queda en cola y se sube al volver.
+════════════════════════════════════════════════════════════════ */
+const LS_TAREAS = 'POS.tareas';
+let _tarEstado = 'pendientes';      // pendientes | hechas | todas
+let _tarVer    = 'mias';            // (admin) mias | equipo | todas
+let _tarEditId = null;
+let _tarCargando = false;
+let _tarHechasMax = 40;
+const _tarAnimando = new Set();     // ids recién marcados (se ven tachados un momento)
+
+const TAR_CATS = {
+  general:  { lbl:'General',     ico:'<circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>' },
+  cliente:  { lbl:'Cliente',     ico:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>' },
+  proveedor:{ lbl:'Proveedor',   ico:'<rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>' },
+  pedido:   { lbl:'Pedido',      ico:'<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/>' },
+  pago:     { lbl:'Pago / cobro',ico:'<rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>' },
+  otro:     { lbl:'Otro',        ico:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>' }
+};
+function _tarSvg(paths, s){ s=s||13; return '<svg viewBox="0 0 24 24" width="'+s+'" height="'+s+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0">'+paths+'</svg>'; }
+
+/* ── Datos locales ── */
+function _tarLeer(){
+  try{ const o=JSON.parse(localStorage.getItem(LS_TAREAS)||'{}'); return { uid:o.uid||null, filas:Array.isArray(o.filas)?o.filas:[], pend:Array.isArray(o.pend)?o.pend:[] }; }
+  catch(e){ return { uid:null, filas:[], pend:[] }; }
+}
+function _tarGuardar(o){ try{ localStorage.setItem(LS_TAREAS, JSON.stringify(o)); }catch(e){ console.warn('[Tareas] no se pudo guardar local', e); } }
+function loadTareas(){ return _tarLeer().filas; }
+function _tarMiId(){ return CURRENT_USR_ID!=null ? String(CURRENT_USR_ID) : null; }
+function _tarSoyAdmin(){ return CURRENT_ROL==='admin'; }
+function _tarFecha(off){ const d=new Date(); d.setDate(d.getDate()+off); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function _tarDiasHasta(f){ if(!f) return null; const a=new Date(hoyLocal()+'T00:00:00'), b=new Date(f+'T00:00:00'); return Math.round((b-a)/86400000); }
+
+/* Lo que esta persona puede ver en ESTE dispositivo (el servidor ya filtra; esto cubre el
+   caso de una copia local vieja o de otro usuario en el mismo equipo). */
+function _tarVisibles(){
+  const me=_tarMiId(); if(!me) return [];
+  const todas=loadTareas();
+  if(_tarSoyAdmin()) return todas;
+  return todas.filter(t=>String(t.asignado_a)===me || String(t.creado_por)===me);
+}
+function _tarDelAlcance(lista){
+  const me=_tarMiId();
+  if(!_tarSoyAdmin() || _tarVer==='mias') return lista.filter(t=>String(t.asignado_a)===me);
+  if(_tarVer==='equipo') return lista.filter(t=>String(t.asignado_a)!==me);
+  return lista;
+}
+/* Mis pendientes para hoy o atrasadas (badge del menú y aviso del Dashboard) */
+function tareasPendientesHoyCount(){
+  const me=_tarMiId(); if(!me) return 0;
+  const hoy=hoyLocal();
+  return _tarVisibles().filter(t=>!t.hecha && String(t.asignado_a)===me && t.fecha && t.fecha<=hoy).length;
+}
+
+/* ── Servidor ── */
+function _tarFilaSupa(t){
+  return { id:t.id, titulo:t.titulo, notas:t.notas||'', fecha:t.fecha||null, hora:t.hora||null,
+    prioridad:t.prioridad==='alta'?'alta':'normal', categoria:t.categoria||'general', contacto:t.contacto||'',
+    asignado_a:t.asignado_a, asignado_nom:t.asignado_nom||'', creado_por:t.creado_por, creado_nom:t.creado_nom||'',
+    hecha:!!t.hecha, hecha_en:t.hecha_en||null, hecha_por_nom:t.hecha_por_nom||null };
+}
+function _tarErrRed(err){
+  const m=((err&&err.message)||String(err||'')).toLowerCase();
+  return !navigator.onLine || /failed to fetch|network|load failed|fetch|timeout|aborted/.test(m);
+}
+async function _tarEjecutar(op){
+  if(typeof SUPA==='undefined') throw new Error('sin conexión');
+  let r;
+  if(op.op==='insert')      r = await SUPA.from('tareas').insert([_tarFilaSupa(op.fila)]);
+  else if(op.op==='update') r = await SUPA.from('tareas').update(op.campos).eq('id', op.id);
+  else if(op.op==='delete') r = await SUPA.from('tareas').delete().eq('id', op.id);
+  if(r && r.error) throw r.error;
+}
+async function _tarEnviar(op){
+  try{ await _tarEjecutar(op); return true; }
+  catch(e){
+    if(_tarErrRed(e)){
+      const o=_tarLeer(); o.pend.push(op); _tarGuardar(o);
+      toast('Sin conexión: la tarea se subirá al volver el internet','warn');
+      return true;
+    }
+    console.warn('[Tareas]', e);
+    toast('No se pudo guardar la tarea: '+(e.message||'error del servidor'),'warn',4000);
+    tareasRecargar(true);   // volver a lo que dice el servidor
+    return false;
+  }
+}
+async function _tarSubirPendientes(){
+  const o=_tarLeer(); if(!o.pend.length) return;
+  const quedan=[];
+  for(const op of o.pend){
+    try{ await _tarEjecutar(op); }
+    catch(e){ if(_tarErrRed(e)) quedan.push(op); else console.warn('[Tareas] cambio descartado', op, e); }
+  }
+  const o2=_tarLeer(); o2.pend=quedan; _tarGuardar(o2);
+}
+async function tareasRecargar(silencioso){
+  if(_tarCargando || typeof SUPA==='undefined' || !navigator.onLine) return;
+  _tarCargando=true;
+  try{
+    const { data:{ session } } = await SUPA.auth.getSession();
+    const uid = session && session.user ? session.user.id : null;
+    if(!uid) return;
+    const o=_tarLeer();
+    if(o.uid && o.uid!==uid){ _tarGuardar({ uid, filas:[], pend:[] }); }   // otro usuario en este equipo: no mezclar
+    else await _tarSubirPendientes();
+    const desde=new Date(Date.now()-90*86400000).toISOString();
+    const { data, error } = await SUPA.from('tareas').select('*').or('hecha.eq.false,hecha_en.gte.'+desde).order('fecha',{ascending:true,nullsFirst:false}).limit(3000);
+    if(error){ if(!silencioso) console.warn('[Tareas] no se pudo leer', error.message); return; }
+    const o3=_tarLeer();
+    _tarGuardar({ uid, filas:(data||[]).map(r=>({...r, id:Number(r.id), asignado_a:Number(r.asignado_a), creado_por:Number(r.creado_por)})), pend:o3.uid===uid?o3.pend:[] });
+    tareasActualizarUI();
+  }catch(e){ console.warn('[Tareas] recargar', e); }
+  finally{ _tarCargando=false; }
+}
+function _tarRealtime(payload){
+  try{
+    const o=_tarLeer();
+    if(payload.eventType==='DELETE'){
+      const id=Number(payload.old && payload.old.id);
+      o.filas=o.filas.filter(t=>Number(t.id)!==id);
+    } else if(payload.new){
+      const r={...payload.new, id:Number(payload.new.id), asignado_a:Number(payload.new.asignado_a), creado_por:Number(payload.new.creado_por)};
+      const i=o.filas.findIndex(t=>Number(t.id)===r.id);
+      if(i>=0) o.filas[i]=r; else o.filas.push(r);
+      // Aviso a quien recibe una tarea nueva de otra persona
+      if(payload.eventType==='INSERT' && String(r.asignado_a)===_tarMiId() && String(r.creado_por)!==_tarMiId())
+        toast((r.creado_nom||'Alguien')+' te asignó una tarea: '+r.titulo,'',4500);
+    }
+    _tarGuardar(o);
+    tareasActualizarUI();
+  }catch(e){ console.warn('[Tareas] realtime', e); }
+}
+
+/* ── Formato ── */
+function _tarFmtHora(h){
+  if(!h) return '';
+  const m=/^(\d{1,2}):(\d{2})/.exec(h); if(!m) return h;
+  let H=+m[1]; const ap=H>=12?'pm':'am'; H=H%12||12; return H+':'+m[2]+' '+ap;
+}
+function _tarFmtFecha(f){
+  if(!f) return { txt:'Sin fecha', cls:'' };
+  const d=_tarDiasHasta(f);
+  if(d===0)  return { txt:'Hoy', cls:'hoy' };
+  if(d===1)  return { txt:'Mañana', cls:'' };
+  if(d===-1) return { txt:'Ayer', cls:'venc' };
+  if(d<0)    return { txt:'Hace '+(-d)+' días', cls:'venc' };
+  const dt=new Date(f+'T00:00:00');
+  const dias=['dom','lun','mar','mié','jue','vie','sáb'];
+  if(d<7) return { txt:dias[dt.getDay()]+' '+dt.getDate(), cls:'' };
+  return { txt:String(dt.getDate()).padStart(2,'0')+'/'+String(dt.getMonth()+1).padStart(2,'0')+(dt.getFullYear()!==new Date().getFullYear()?'/'+dt.getFullYear():''), cls:'' };
+}
+function _tarTelWa(txt){
+  let t=String(txt||'').replace(/[^\d+]/g,'');
+  if(t.startsWith('+')) t=t.slice(1);
+  else if(t.startsWith('04') && t.length===11) t='58'+t.slice(1);
+  else if(t.startsWith('4') && t.length===10) t='58'+t;
+  return t.length>=11 ? t : '';
+}
+function _tarOrden(a,b){
+  const pa=a.prioridad==='alta'?0:1, pb=b.prioridad==='alta'?0:1;
+  if(pa!==pb) return pa-pb;
+  const ha=a.hora||'99', hb=b.hora||'99'; if(ha!==hb) return ha<hb?-1:1;
+  return Number(a.id)-Number(b.id);
+}
+
+/* ── Pantalla ── */
+function tareasActualizarUI(){
+  const n=tareasPendientesHoyCount();
+  const b=qs('#badge-tar'); if(b){ b.textContent=n; b.style.display=n>0?'':'none'; }
+  const bm=qs('#bn-badge-tar'); if(bm){ bm.textContent=n; bm.style.display=n>0?'':'none'; }
+  const dd=qs('#d-tar-hoy'); if(dd) dd.textContent=n;
+  const al=qs('#dh-alert-tar'); if(al){ al.classList.toggle('show', n>0); if(typeof _dhAlertOkCheck==='function') _dhAlertOkCheck(); }
+  if(qs('#view-tareas')?.classList.contains('active')) renderTareas();
+}
+function tareasSetVer(v){ _tarVer=v; _tarHechasMax=40; renderTareas(); }
+function tareasSetEstado(v){ _tarEstado=v; _tarHechasMax=40; const s=qs('#tar_estado'); if(s) s.value=v; renderTareas(); }
+
+function renderTareas(){
+  const wrap=qs('#tar-container'); if(!wrap) return;
+  const admin=_tarSoyAdmin();
+  const verSel=qs('#tar_ver');
+  if(verSel){ verSel.style.display=admin?'':'none'; if(!admin) _tarVer='mias'; verSel.value=_tarVer; }
+  const sub=qs('#tb-sub');
+  if(sub && qs('#view-tareas')?.classList.contains('active')) sub.textContent = admin ? 'Tus pendientes y los que le dejas a tu equipo' : 'Tus pendientes';
+
+  const hoy=hoyLocal(), man=_tarFecha(1);
+  const base=_tarDelAlcance(_tarVisibles());
+  const q=(qs('#tar_q')?.value||'').trim().toLowerCase();
+  const coincide=t=>!q || [t.titulo,t.notas,t.contacto,t.asignado_nom,t.creado_nom,(TAR_CATS[t.categoria]||{}).lbl].some(x=>String(x||'').toLowerCase().includes(q));
+  const lista=base.filter(coincide);
+
+  // KPIs (sobre el alcance elegido, sin el filtro de estado)
+  const pend=base.filter(t=>!t.hecha||_tarAnimando.has(Number(t.id)));
+  const kVenc=pend.filter(t=>t.fecha && t.fecha<hoy).length;
+  const kHoy =pend.filter(t=>t.fecha===hoy).length;
+  const kMan =pend.filter(t=>t.fecha===man).length;
+  const kProx=pend.filter(t=>!t.fecha || t.fecha>man).length;
+  const hoyTxt=new Date().toDateString();
+  const kHech=base.filter(t=>t.hecha && t.hecha_en && new Date(t.hecha_en).toDateString()===hoyTxt).length;
+  const kpi=(cls,acc,bg,st,ico,lbl,val,sub,click)=>`<div class="kpi ${cls}" style="cursor:pointer;${acc?'--kpi-accent:'+acc:''}" onclick="${click}"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:${bg}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="${st}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ico}</svg></div></div><div class="kpi-lbl">${lbl}</div><div class="kpi-val">${val}</div><div class="kpi-sub">${sub}</div></div>`;
+  const kw=qs('#tar-kpis');
+  if(kw) kw.innerHTML=
+    kpi('', '#E24B4A','#FCEBEB','#A32D2D','<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>','Atrasadas',kVenc,'se pasó la fecha',"_tarIrA('venc')")+
+    kpi('pink','','#FBEAF0','#993556','<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>','Para hoy',kHoy,'por hacer hoy',"_tarIrA('hoy')")+
+    kpi('c-blue','','#E6F1FB','#185FA5','<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>','Mañana',kMan,'para mañana',"_tarIrA('man')")+
+    kpi('c-amber','','#FAEEDA','#854F0B','<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>','Próximas',kProx,'más adelante o sin fecha',"_tarIrA('prox')")+
+    kpi('c-teal','','#E1F5EE','#0F6E56','<polyline points="20 6 9 17 4 12"/>','Hechas hoy',kHech,'completadas hoy',"tareasSetEstado('hechas')");
+
+  const fila=t=>{
+    const me=_tarMiId();
+    const id=Number(t.id);
+    const hecha=!!t.hecha;
+    const f=_tarFmtFecha(t.fecha);
+    const cat=TAR_CATS[t.categoria]||TAR_CATS.general;
+    const chips=[];
+    if(!hecha) chips.push(`<span class="tar-mchip ${f.cls}">${_tarSvg('<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/>',12)} ${esc(f.txt)}${t.hora?' · '+esc(_tarFmtHora(t.hora)):''}</span>`);
+    else chips.push(`<span class="tar-mchip">${_tarSvg('<polyline points="20 6 9 17 4 12"/>',12)} Hecha${t.hecha_en?' el '+esc(new Date(t.hecha_en).toLocaleDateString('es-VE',{day:'2-digit',month:'2-digit'})):''}${t.hecha_por_nom&&String(t.asignado_a)!==me?' por '+esc(t.hecha_por_nom):''}</span>`);
+    if(t.categoria && t.categoria!=='general') chips.push(`<span class="tar-mchip">${_tarSvg(cat.ico,12)} ${esc(cat.lbl)}</span>`);
+    if(t.contacto) chips.push(`<span class="tar-mchip">${_tarSvg('<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>',12)} ${esc(t.contacto)}</span>`);
+    if(String(t.asignado_a)!==me) chips.push(`<span class="tar-mchip tar-quien">${_tarSvg('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',12)} Para ${esc(t.asignado_nom||'—')}</span>`);
+    else if(String(t.creado_por)!==me) chips.push(`<span class="tar-mchip tar-quien">${_tarSvg('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',12)} Te la dejó ${esc(t.creado_nom||'—')}</span>`);
+    if(t.notas) chips.push(`<span class="tar-mchip" title="${esc(t.notas)}">${_tarSvg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>',12)} Nota</span>`);
+    const wa=_tarTelWa(t.contacto);
+    return `<div class="tar-row${hecha?' hecha':''}${t.prioridad==='alta'?' alta':''}" data-id="${id}">
+      <button class="tar-check" onclick="tareaToggle(${id})" aria-label="${hecha?'Marcar como pendiente':'Marcar como hecha'}" title="${hecha?'Marcar como pendiente':'Marcar como hecha'}">${_tarSvg('<polyline points="20 6 9 17 4 12"/>',14)}</button>
+      <div class="tar-body" onclick="tareaEditar(${id})">
+        <div class="tar-tit">${t.prioridad==='alta'?'<span class="tar-flag" title="Importante">'+_tarSvg('<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>',13)+'</span>':''}${esc(t.titulo)}</div>
+        <div class="tar-meta">${chips.join('')}</div>
+        ${t.notas?`<div class="tar-nota">${esc(t.notas)}</div>`:''}
+      </div>
+      ${wa&&!hecha?`<button class="tar-wa" title="Escribir por WhatsApp" aria-label="Escribir por WhatsApp" onclick="window.open('https://wa.me/${wa}','_blank')">${_tarSvg('<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',17)}</button>`:''}
+    </div>`;
+  };
+  const seccion=(id,titulo,arr,cls)=> arr.length ? `<div class="tar-sec ${cls||''}" id="tar-sec-${id}"><div class="tar-sec-h">${titulo} <span>${arr.length}</span></div><div class="card tar-card">${arr.map(fila).join('')}</div></div>` : '';
+
+  let html='';
+  if(_tarEstado!=='hechas'){
+    const p=lista.filter(t=>!t.hecha || _tarAnimando.has(Number(t.id)));
+    const g={ venc:[], hoy:[], man:[], sem:[], mas:[], sin:[] };
+    p.forEach(t=>{
+      if(!t.fecha) g.sin.push(t);
+      else if(t.fecha<hoy) g.venc.push(t);
+      else if(t.fecha===hoy) g.hoy.push(t);
+      else if(t.fecha===man) g.man.push(t);
+      else if(_tarDiasHasta(t.fecha)<=7) g.sem.push(t);
+      else g.mas.push(t);
+    });
+    g.venc.sort((a,b)=>a.fecha<b.fecha?-1:a.fecha>b.fecha?1:_tarOrden(a,b));
+    g.hoy.sort(_tarOrden); g.man.sort(_tarOrden); g.sin.sort(_tarOrden);
+    g.sem.sort((a,b)=>a.fecha<b.fecha?-1:a.fecha>b.fecha?1:_tarOrden(a,b));
+    g.mas.sort((a,b)=>a.fecha<b.fecha?-1:a.fecha>b.fecha?1:_tarOrden(a,b));
+    html+=seccion('venc','Atrasadas',g.venc,'venc')+seccion('hoy','Hoy',g.hoy)+seccion('man','Mañana',g.man)
+        +seccion('sem','Próximos 7 días',g.sem)+seccion('mas','Más adelante',g.mas)+seccion('sin','Sin fecha',g.sin);
+  }
+  if(_tarEstado!=='pendientes'){
+    const h=lista.filter(t=>t.hecha && !_tarAnimando.has(Number(t.id))).sort((a,b)=>String(b.hecha_en||'')<String(a.hecha_en||'')?-1:1);
+    const vis=h.slice(0,_tarHechasMax);
+    html+=seccion('hechas','Hechas',vis,'hechas');
+    if(h.length>vis.length) html+=`<div style="text-align:center;margin:8px 0 16px"><button class="btn btn-sm" onclick="_tarHechasMax+=40;renderTareas()">Ver más (${h.length-vis.length})</button></div>`;
+  }
+  if(!html){
+    const msg = q ? 'No hay tareas que coincidan con la búsqueda.'
+      : _tarEstado==='hechas' ? 'Todavía no hay tareas hechas.'
+      : (admin && _tarVer==='equipo') ? 'No le has dejado tareas pendientes a tu equipo.'
+      : 'No tienes tareas pendientes. Toca «＋ Nueva tarea» para anotar la primera.';
+    html=`<div class="tar-vacio">${_tarSvg('<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',36)}<div>${msg}</div></div>`;
+  }
+  wrap.innerHTML=html;
+}
+function _tarIrA(sec){
+  if(_tarEstado==='hechas') tareasSetEstado('pendientes');
+  const destino = sec==='prox' ? (qs('#tar-sec-sem')||qs('#tar-sec-mas')||qs('#tar-sec-sin')) : qs('#tar-sec-'+sec);
+  if(destino) destino.scrollIntoView({ behavior:'smooth', block:'start' });
+  else toast('No hay tareas en ese grupo','');
+}
+
+/* Agregado rápido: escribir y Enter (fecha = la del selector, por defecto hoy) */
+async function tareaRapida(){
+  const inp=qs('#tar_rapida'); if(!inp) return;
+  const titulo=inp.value.trim(); if(!titulo){ abrirNuevaTarea(); return; }
+  const me=_tarMiId(); if(!me){ toast('Inicia sesión para anotar tareas','warn'); return; }
+  const off=qs('#tar_rapida_f')?.value;
+  const t={ id:Date.now()*100+Math.floor(Math.random()*100), titulo, notas:'', fecha: off==='none'?null:_tarFecha(+off||0), hora:null,
+    prioridad:'normal', categoria:'general', contacto:'', asignado_a:Number(me), asignado_nom:CURRENT_USR_NOM||'',
+    creado_por:Number(me), creado_nom:CURRENT_USR_NOM||'', hecha:false, hecha_en:null, hecha_por_nom:null, created_at:new Date().toISOString() };
+  const o=_tarLeer(); o.filas.push(t); _tarGuardar(o);
+  inp.value=''; tareasActualizarUI();
+  await _tarEnviar({ op:'insert', fila:t });
+}
+
+/* ── Ventana nueva / editar ── */
+function _tarPuedeEditar(t){ return _tarSoyAdmin() || String(t.creado_por)===_tarMiId(); }
+function _tarPuedeBorrar(t){ return _tarSoyAdmin() || String(t.creado_por)===_tarMiId(); }
+function _tarLlenarAsignar(sel){
+  const s=qs('#tar_asignado'); if(!s) return;
+  const me=_tarMiId();
+  const usrs=(typeof loadUsuarios==='function'?loadUsuarios():[]).filter(u=>(u.estado||'activo')==='activo');
+  s.innerHTML=usrs.map(u=>`<option value="${esc(u.id)}">${esc(u.nombre)}${String(u.id)===me?' (yo)':''}</option>`).join('');
+  s.value=String(sel!=null?sel:me);
+}
+function tareaFechaRapida(off){
+  const f=qs('#tar_fecha'); if(!f) return;
+  f.value = off==null ? '' : _tarFecha(off);
+  _tarMarcarChip();
+}
+function _tarMarcarChip(){
+  const v=qs('#tar_fecha')?.value||'';
+  document.querySelectorAll('#tar_fchips .tar-chip').forEach(c=>{
+    const o=c.dataset.off;
+    c.classList.toggle('on', o==='none' ? !v : (!!v && v===_tarFecha(+o)));
+  });
+}
+function _tarCamposBloqueados(bloq){
+  ['tar_titulo','tar_fecha','tar_hora','tar_categoria','tar_asignado','tar_contacto','tar_alta','tar_notas'].forEach(id=>{ const el=qs('#'+id); if(el) el.disabled=bloq; });
+  document.querySelectorAll('#tar_fchips .tar-chip').forEach(c=>c.disabled=bloq);
+}
+function abrirNuevaTarea(){
+  if(!_tarMiId()){ toast('Inicia sesión para anotar tareas','warn'); return; }
+  _tarEditId=null;
+  qs('#mtar-title').textContent='Nueva tarea';
+  qs('#tar_titulo').value=(qs('#tar_rapida')?.value||'').trim();
+  const off=qs('#tar_rapida_f')?.value;
+  qs('#tar_fecha').value= off==='none' ? '' : _tarFecha(+off||0);
+  qs('#tar_hora').value='';
+  qs('#tar_categoria').value='general';
+  qs('#tar_contacto').value='';
+  qs('#tar_alta').checked=false;
+  qs('#tar_notas').value='';
+  const admin=_tarSoyAdmin();
+  qs('#tar_asig_wrap').style.display=admin?'':'none';
+  _tarLlenarAsignar(admin && _tarVer==='equipo' ? (loadUsuarios().find(u=>String(u.id)!==_tarMiId() && (u.estado||'activo')==='activo')||{}).id : null);
+  qs('#mtar-aviso').style.display='none';
+  qs('#mtar-guardar').style.display='';
+  qs('#mtar-hecha').style.display='none';
+  qs('#mtar-eliminar').style.display='none';
+  _tarCamposBloqueados(false);
+  _tarMarcarChip();
+  openModal('m-tarea');
+  setTimeout(()=>qs('#tar_titulo')?.focus(),80);
+}
+function tareaEditar(id){
+  const t=_tarVisibles().find(x=>Number(x.id)===Number(id)); if(!t) return;
+  _tarEditId=Number(id);
+  const puede=_tarPuedeEditar(t);
+  qs('#mtar-title').textContent= puede ? 'Editar tarea' : 'Tarea';
+  qs('#tar_titulo').value=t.titulo||'';
+  qs('#tar_fecha').value=t.fecha||'';
+  qs('#tar_hora').value=t.hora||'';
+  qs('#tar_categoria').value=TAR_CATS[t.categoria]?t.categoria:'general';
+  qs('#tar_contacto').value=t.contacto||'';
+  qs('#tar_alta').checked=t.prioridad==='alta';
+  qs('#tar_notas').value=t.notas||'';
+  const admin=_tarSoyAdmin();
+  qs('#tar_asig_wrap').style.display=admin?'':'none';
+  _tarLlenarAsignar(t.asignado_a);
+  const av=qs('#mtar-aviso');
+  if(!puede){ av.textContent='Te la dejó '+(t.creado_nom||'el administrador')+'. Solo puedes marcarla como hecha.'; av.style.display=''; }
+  else av.style.display='none';
+  qs('#mtar-guardar').style.display=puede?'':'none';
+  const bh=qs('#mtar-hecha'); bh.style.display=''; bh.textContent=t.hecha?'Marcar como pendiente':'Marcar como hecha';
+  bh.className = puede ? 'btn' : 'btn btn-brand';
+  qs('#mtar-eliminar').style.display=_tarPuedeBorrar(t)?'':'none';
+  _tarCamposBloqueados(!puede);
+  _tarMarcarChip();
+  openModal('m-tarea');
+}
+async function guardarTarea(){
+  const titulo=(qs('#tar_titulo').value||'').trim();
+  if(!titulo){ toast('Escribe qué hay que hacer','warn'); qs('#tar_titulo').focus(); return; }
+  const me=_tarMiId(); if(!me){ toast('Inicia sesión para anotar tareas','warn'); return; }
+  const admin=_tarSoyAdmin();
+  let asig=Number(me);
+  if(admin){ const v=qs('#tar_asignado')?.value; if(v) asig=Number(v); }
+  const u=(loadUsuarios()||[]).find(x=>String(x.id)===String(asig));
+  const campos={ titulo, notas:(qs('#tar_notas').value||'').trim(), fecha:qs('#tar_fecha').value||null, hora:qs('#tar_hora').value||null,
+    prioridad:qs('#tar_alta').checked?'alta':'normal', categoria:qs('#tar_categoria').value||'general', contacto:(qs('#tar_contacto').value||'').trim(),
+    asignado_a:asig, asignado_nom:u?u.nombre:(CURRENT_USR_NOM||'') };
+  const o=_tarLeer();
+  if(_tarEditId==null){
+    const t={ id:Date.now()*100+Math.floor(Math.random()*100), ...campos, creado_por:Number(me), creado_nom:CURRENT_USR_NOM||'',
+      hecha:false, hecha_en:null, hecha_por_nom:null, created_at:new Date().toISOString() };
+    o.filas.push(t); _tarGuardar(o);
+    closeModal('m-tarea');
+    const ri=qs('#tar_rapida'); if(ri) ri.value='';
+    tareasActualizarUI();
+    if(await _tarEnviar({ op:'insert', fila:t })) toast(String(asig)===me ? '✓ Tarea anotada' : '✓ Tarea asignada a '+campos.asignado_nom,'ok');
+  } else {
+    const i=o.filas.findIndex(x=>Number(x.id)===_tarEditId); if(i<0){ closeModal('m-tarea'); return; }
+    if(!_tarPuedeEditar(o.filas[i])){ toast('Esta tarea solo se puede marcar como hecha','warn'); return; }
+    o.filas[i]={ ...o.filas[i], ...campos }; _tarGuardar(o);
+    closeModal('m-tarea'); tareasActualizarUI();
+    if(await _tarEnviar({ op:'update', id:_tarEditId, campos })) toast('✓ Tarea guardada','ok');
+  }
+}
+async function tareaToggle(id){
+  id=Number(id);
+  const o=_tarLeer(); const i=o.filas.findIndex(x=>Number(x.id)===id); if(i<0) return;
+  const t=o.filas[i];
+  if(!_tarVisibles().some(x=>Number(x.id)===id)) return;
+  const hecha=!t.hecha;
+  const campos={ hecha, hecha_en: hecha?new Date().toISOString():null, hecha_por_nom: hecha?(CURRENT_USR_NOM||''):null };
+  o.filas[i]={ ...t, ...campos }; _tarGuardar(o);
+  if(hecha){
+    // Se ve tachada un momento antes de pasar a «Hechas»
+    _tarAnimando.add(id); renderTareas();
+    setTimeout(()=>{ _tarAnimando.delete(id); tareasActualizarUI(); }, 900);
+  } else tareasActualizarUI();
+  const ok=await _tarEnviar({ op:'update', id, campos });
+  if(ok && hecha && String(t.creado_por)!==_tarMiId()) toast('✓ Listo, '+(t.creado_nom||'quien te la dejó')+' verá que la hiciste','ok');
+}
+function tareaToggleDesdeModal(){ if(_tarEditId==null) return; const id=_tarEditId; closeModal('m-tarea'); tareaToggle(id); }
+async function eliminarTarea(){
+  if(_tarEditId==null) return;
+  const id=_tarEditId;
+  const t=loadTareas().find(x=>Number(x.id)===id); if(!t) return;
+  if(!_tarPuedeBorrar(t)){ toast('No puedes eliminar esta tarea','warn'); return; }
+  if(!confirm('¿Eliminar la tarea «'+t.titulo+'»? No se puede deshacer.')) return;
+  const o=_tarLeer(); o.filas=o.filas.filter(x=>Number(x.id)!==id); _tarGuardar(o);
+  closeModal('m-tarea'); tareasActualizarUI();
+  if(await _tarEnviar({ op:'delete', id })) toast('Tarea eliminada','');
+}
+
+/* Arranque: al tener sesión y al volver el internet */
+(function(){
+  try{ _authReadyPromise.then(()=>{ tareasActualizarUI(); setTimeout(()=>tareasRecargar(true), 1500); }, ()=>{}); }catch(e){}
+  window.addEventListener('online', ()=>setTimeout(()=>tareasRecargar(true), 4000));
+  // Cambia el día con la app abierta (ej. pasada la medianoche): recalcular Hoy / Atrasadas
+  let dia=hoyLocal();
+  setInterval(()=>{ const d=hoyLocal(); if(d!==dia){ dia=d; tareasActualizarUI(); } }, 60000);
+})();
 </script>
 
 
@@ -29630,7 +30246,7 @@ window.addEventListener('popstate',e=>{
   const btnCheck = document.getElementById('btn_pwa_check_updates');
   const btnApply = document.getElementById('btn_pwa_apply_update');
   const statusEl = document.getElementById('pwa_update_status');
-  const APP_VERSION = 'v16_73';
+  const APP_VERSION = 'v16_74';
 
   function setStatus(t){ if(statusEl) statusEl.textContent = t; }
   function hasSW(){ return ('serviceWorker' in navigator); }
