@@ -4676,6 +4676,13 @@ body.dark .tar-wa{background:rgba(29,158,117,.18);color:#5DCAA5}
 #m-tarea input[type=date]:focus,#m-tarea input[type=time]:focus{background:var(--card);border-color:var(--brand);box-shadow:0 0 0 3px rgba(234,141,185,.30);outline:none}
 body.dark #m-tarea input[type=time]{color-scheme:dark}
 #m-tarea input:disabled,#m-tarea select:disabled,#m-tarea textarea:disabled{opacity:.75}
+.ph-lote{display:inline-flex;align-items:center;gap:4px;background:#E6F1FB;color:#185FA5;font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;white-space:nowrap}
+.ph-lote-x{background:#FCEBEB;color:#A32D2D}
+body.dark .ph-lote{background:rgba(55,138,221,.18);color:#85B7EB}
+body.dark .ph-lote-x{background:#3a1616;color:#F09595}
+.ph-lote-link{border:0;background:none;padding:0 2px;font:inherit;font-size:11.5px;font-weight:700;color:var(--brand);text-decoration:underline;cursor:pointer}
+details.prodlote.prodlote-flash{animation:prodloteFlash 2.4s ease-out}
+@keyframes prodloteFlash{0%,35%{box-shadow:0 0 0 3px var(--brand);border-color:var(--brand)}100%{box-shadow:0 0 0 0 transparent}}
 .tar-imp{display:flex;align-items:center;gap:8px;font-size:13px;margin:2px 0 10px;cursor:pointer}
 .tar-imp input{width:auto;margin:0}
 .tar-aviso{background:#EEEDFE;color:#534AB7;border-radius:10px;padding:9px 12px;font-size:12.5px;margin-bottom:10px}
@@ -10008,7 +10015,8 @@ async function _limpiarFotosBase64Manual(){
 }
 
 function _gmChangelogRaw(){
-  return 'v16.74: NUEVO M\u00f3dulo «Tareas pendientes» (men\u00fa: debajo de Dashboard; en el celular, en «M\u00e1s»). Lista de pendientes con casilla para marcarlas hechas, agrupada en Atrasadas, Hoy, Ma\u00f1ana, Pr\u00f3ximos 7 d\u00edas, M\u00e1s adelante y Sin fecha, con KPIs como los de Pedidos (toca uno para ir a su grupo). Cada tarea lleva fecha (atajos Hoy, Ma\u00f1ana, Pasado ma\u00f1ana, En una semana), hora opcional, tipo (Cliente, Proveedor, Pedido, Pago\u2026), contacto, marca de Importante y notas. Si el contacto tiene un tel\u00e9fono aparece el bot\u00f3n de WhatsApp. Campo de agregado r\u00e1pido: escribir y Enter. PRIVACIDAD: cada tarea es de quien la tiene asignada; lo hace cumplir Supabase (nueva tabla tareas con reglas RLS), no solo la pantalla: un empleado nunca recibe las tareas del administrador. El admin ve todo (selector Mis tareas / Las de mi equipo / Todas) y es el \u00fanico que puede asignarle tareas a otra persona; quien recibe una tarea del admin solo puede marcarla hecha y el admin ve qui\u00e9n y cu\u00e1ndo. Aviso en vivo al recibir una tarea, contador en el men\u00fa y aviso en el Dashboard con las tareas de hoy o atrasadas. Funciona sin internet (se sube al volver la conexi\u00f3n). \n'+
+  return 'v16.75: NUEVO (Pedidos \u2192 Historial del pedido) El historial se conecta con el lote de producci\u00f3n. Cuando un pedido se env\u00eda a producci\u00f3n desde Reportes \u2192 Textiles («Pasar a En Producci\u00f3n»), la l\u00ednea «Pendiente \u2192 En producci\u00f3n» de su historial muestra el lote (Pedido N.) con cu\u00e1ntos pedidos y unidades lleva, y el bot\u00f3n «Ver lote», que abre Reportes \u2192 Textiles con ese lote desplegado y resaltado. Si el lote se deshizo, la l\u00ednea de vuelta a Pendiente lo indica. Funciona tambi\u00e9n con los lotes que ya se hab\u00edan enviado (los \u00faltimos 100); si no hay l\u00ednea de estado que coincida, el lote aparece como l\u00ednea propia. La hoja de pedido impresa tambi\u00e9n dice en qu\u00e9 lote se fue. Sin cambios en la base de datos. \n'+
+  'v16.74: NUEVO M\u00f3dulo «Tareas pendientes» (men\u00fa: debajo de Dashboard; en el celular, en «M\u00e1s»). Lista de pendientes con casilla para marcarlas hechas, agrupada en Atrasadas, Hoy, Ma\u00f1ana, Pr\u00f3ximos 7 d\u00edas, M\u00e1s adelante y Sin fecha, con KPIs como los de Pedidos (toca uno para ir a su grupo). Cada tarea lleva fecha (atajos Hoy, Ma\u00f1ana, Pasado ma\u00f1ana, En una semana), hora opcional, tipo (Cliente, Proveedor, Pedido, Pago\u2026), contacto, marca de Importante y notas. Si el contacto tiene un tel\u00e9fono aparece el bot\u00f3n de WhatsApp. Campo de agregado r\u00e1pido: escribir y Enter. PRIVACIDAD: cada tarea es de quien la tiene asignada; lo hace cumplir Supabase (nueva tabla tareas con reglas RLS), no solo la pantalla: un empleado nunca recibe las tareas del administrador. El admin ve todo (selector Mis tareas / Las de mi equipo / Todas) y es el \u00fanico que puede asignarle tareas a otra persona; quien recibe una tarea del admin solo puede marcarla hecha y el admin ve qui\u00e9n y cu\u00e1ndo. Aviso en vivo al recibir una tarea, contador en el men\u00fa y aviso en el Dashboard con las tareas de hoy o atrasadas. Funciona sin internet (se sube al volver la conexi\u00f3n). \n'+
   'v16.73: NUEVO (Imprimir) FRÁGIL para recortar. (1) Al imprimir una etiqueta de envío en A4 «Arriba», la casilla «Llenar la mitad de abajo con FRÁGIL para recortar» (empieza desmarcada) llena esa mitad con 2, 4 o 6 FRÁGIL grandes con línea punteada para recortar y pegar en la caja. Con varios bultos salen una sola vez. Con «Abajo» la opción no aparece. (2) Nuevo tipo «Hoja de FRÁGIL para recortar» en la ventana Imprimir: una hoja completa solo con FRÁGIL (4, 8 o 12 en A4 o Carta; 1, 2 o 3 en térmica 10×15). La cantidad elegida se recuerda en cada dispositivo. \n'+
   'v16.72: NUEVO (Pedidos) Calendario de entregas. Junto a «Orden» hay un selector Lista / Calendario (se recuerda en cada dispositivo). En el celular se ve una agenda de la semana, un bloque por día, con «Hoy» y flechas para cambiar de semana; en la PC (pantallas de 900 px o más), el mes completo. Arriba salen los pedidos «Atrasados» y abajo los activos sin fecha de entrega. Cada día muestra cuántos pedidos y piezas hay que entregar, y cada pedido su número, cliente, color según su estado, saldo pendiente, si va por envío y si está estancado. El calendario respeta la búsqueda, los filtros y «Ocultar estados». Al tocar un pedido se abre su detalle con «Volver al calendario». Nuevo «Mover a otra fecha» (en el calendario y en el menú ⋯ de cada pedido), que usa la ventana de Reprogramar fechas. CORREGIDO: al «Deshacer» un envío a producción, el contador de días de los pedidos que vuelven a Pendiente se reinicia al instante, también sin internet. \n'+
   'v16.71: NUEVO (Pedidos) (1) Nuevo estado «Estampado», entre Impresión y Listo, con su propio KPI (toca para ver la lista, como los demás). Aparece en filtros, cambio de estado, cambio masivo, ocultar estados, impresión e historial. (2) Pedidos estancados: cada pedido cuenta cuántos días corridos lleva en su estado actual. Si pasa del límite se marca con una etiqueta roja «N días en …» en la tarjeta, cuenta en el nuevo KPI «Estancados», sale en el filtro de estados y como alerta en el Dashboard. Límites sugeridos: Pendiente 5, En producción 10, Impresión 5, Estampado 5 y Listo sin retirar 7 días; se cambian en Configuración → Alertas de pedidos estancados y se guardan en la nube. El dato lo guarda Supabase (columna estado_desde de pedidos, trigger trg_pedidos_estado_desde) cada vez que cambia el estado, venga de donde venga; los pedidos existentes se rellenaron con su último cambio del historial. (3) Orden por fecha de entrega creciente (más próxima primero) o decreciente (más lejana primero). \n'+
@@ -21007,7 +21015,9 @@ tr{break-inside:avoid}
 
   const pintarHist=(data,notas)=>{
     const box=win.document.getElementById('hist'); if(!box) return;
-    const ord=(data||[]).map(h=>Object.assign({_t:'e'},h)).concat((notas||[]).map(h=>Object.assign({_t:'n'},h)))
+    const _e=(data||[]).map(h=>Object.assign({_t:'e'},h));
+    const _lx=_phAnotarLotes(p.id,_e).map(h=>Object.assign({_t:'l'},h));   // v16.75
+    const ord=_e.concat((notas||[]).map(h=>Object.assign({_t:'n'},h))).concat(_lx)
       .sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)));
     if(!ord.length){ box.style.display='none'; return; }
     box.innerHTML='<h4>Historial del pedido</h4>'+ord.map(h=>{
@@ -21018,7 +21028,8 @@ tr{break-inside:avoid}
         cuerpo='<b>'+tit+':</b> '+(ant?'<span class="tach">'+esc(ant)+'</span> → ':'')+(nue?esc(nue):'<span class="muted">(vacía)</span>');
       } else {
         const et=e=>e?esc(PED_ESTADOS[e]||e):'Creado';
-        cuerpo='Estado: '+et(h.estado_anterior)+' → <b>'+et(h.estado_nuevo)+'</b>';
+        if(h._t==='l') cuerpo=(h._loteAcc==='deshecho'?'Se deshizo el envío a producción: ':'Enviado a producción en el lote: ')+'<b>'+esc(_phLoteNombre(h._lote))+'</b>';
+        else cuerpo='Estado: '+et(h.estado_anterior)+' → <b>'+et(h.estado_nuevo)+'</b>'+(h._lote?' · lote <b>'+esc(_phLoteNombre(h._lote))+'</b>'+(h._loteAcc==='deshecho'?' (deshecho)':''):'');
       }
       return '<div class="h"><div class="hm"><span>'+esc(_fmtFechaHora(h.fecha))+'</span><span>'+esc(h.usuario_nom||'')+'</span></div><div>'+cuerpo+'</div></div>';
     }).join('');
@@ -25027,7 +25038,7 @@ function _renderHistorialProduccion(){
       : '<span style="font-size:10px;padding:1px 8px;border-radius:999px;background:#dcfce7;color:#166534;font-weight:700">Enviado</span>';
     const det=['franelas','monos','general'].filter(k=>h.listas&&h.listas[k]&&h.listas[k].rows&&h.listas[k].rows.length)
       .map(k=>'<div style="margin-top:8px"><div style="font-size:12px;font-weight:700">'+esc(h.listas[k].titulo)+'</div>'+_texTablaGenHtml(h.listas[k])+'</div>').join('');
-    return '<details style="border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-top:8px">'
+    return '<details class="prodlote" id="prodlote-'+esc(String(h.id))+'" style="border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-top:8px">'
       + '<summary style="cursor:pointer;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px">'+(h.numero?'<b style="color:var(--brand)">Pedido N.'+esc(String(h.numero))+'</b>':'')+'<b>'+esc(_fmtFechaHora(h.fecha))+'</b><span style="color:var(--muted)">'+peds.length+' pedido'+(peds.length!==1?'s':'')+' · '+(h.unidades||0)+' und.</span>'+badge+'</summary>'
       + '<div style="margin-top:8px;line-height:1.8">'+peds.map(_texTagPed).join('')+'</div>'
       + (h.texto ? '<pre style="margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--bg2);font-size:12px;line-height:1.5;white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace">'+esc(h.texto)+'</pre>' : det)
@@ -25206,6 +25217,67 @@ async function renderRepPedHistorial(soloFiltro){
     + '</tbody></table></div>'
     + (fil.length > MAX ? '<div style="font-size:11px;color:var(--muted);padding:6px 8px">Mostrando los '+MAX+' más recientes de '+fil.length+'. Ajusta el rango de fechas para ver otros.</div>' : '');
 }
+/* ══ v16.75: el historial del pedido se conecta con su lote de producción ══
+   Los lotes son los envíos de «Pasar a En Producción» (Reportes → Textiles → Historial de producción,
+   «Pedido N.»). Cada lote ya guarda qué pedidos lleva; aquí se busca en cuál(es) está este pedido y
+   se pega a la línea «→ En producción» de ese momento (o a la de vuelta a Pendiente si se deshizo).
+   Si no hay línea de estado que coincida (lotes anteriores al historial de estados, o un pedido que
+   ya había avanzado), el lote se muestra como línea propia. No cambia nada en la base de datos. */
+function _pedLotesDe(pedidoId){
+  return loadProdHist().filter(h=>(h.pedidos||[]).some(r=>String(r.id)===String(pedidoId)));
+}
+function _phAnotarLotes(pedidoId, estados){
+  const extras=[]; const lotes=_pedLotesDe(pedidoId); if(!lotes.length) return extras;
+  const usados=new Set();
+  const cerca=(fecha, cond)=>{
+    const t=new Date(fecha).getTime(); if(!t) return null;
+    let mejor=null, dmin=15*60000;   // margen: 15 minutos
+    (estados||[]).forEach(e=>{ if(usados.has(e)||!cond(e)) return; const d=Math.abs(new Date(e.fecha).getTime()-t); if(d<=dmin){ dmin=d; mejor=e; } });
+    return mejor;
+  };
+  lotes.forEach(l=>{
+    const e=cerca(l.fecha, x=>x.estado_nuevo==='produccion');
+    if(e){ usados.add(e); e._lote=l; e._loteAcc='envio'; }
+    else extras.push({ _tipo:'lote', _lote:l, _loteAcc:'envio', fecha:l.fecha, usuario_nom:'' });
+    if(l.deshecho && l.deshecho_fecha){
+      const e2=cerca(l.deshecho_fecha, x=>x.estado_anterior==='produccion');
+      if(e2){ usados.add(e2); e2._lote=l; e2._loteAcc='deshecho'; }
+      else extras.push({ _tipo:'lote', _lote:l, _loteAcc:'deshecho', fecha:l.deshecho_fecha, usuario_nom:'' });
+    }
+  });
+  return extras;
+}
+function _phLoteNombre(l){ return l.numero ? 'Pedido N.'+l.numero : 'Envío a producción del '+_fmtFechaHora(l.fecha).split(',')[0]; }
+function _phLoteHtml(h, lineaPropia){
+  const l=h._lote; if(!l) return '';
+  const ico='<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>';
+  const n=(l.pedidos||[]).length;
+  const info=n+' pedido'+(n!==1?'s':'')+(l.unidades?' · '+l.unidades+' u.':'');
+  const link=(typeof canView!=='function'||canView('reportes'))
+    ? ' <button type="button" class="ph-lote-link" onclick="pedVerLote(\''+String(l.id).replace(/'/g,"\\'")+'\')">Ver lote</button>' : '';
+  if(h._loteAcc==='deshecho')
+    return (lineaPropia?'<span style="font-weight:600;font-size:11px;color:var(--danger)">Se deshizo el envío a producción</span> ':'')
+      + '<span class="ph-lote ph-lote-x">'+ico+' '+esc(_phLoteNombre(l))+' (deshecho)</span>'+link;
+  return (lineaPropia?'<span style="font-weight:600;font-size:11px;color:#185FA5">Enviado a producción en el lote</span> ':'')
+    + '<span class="ph-lote">'+ico+' '+esc(_phLoteNombre(l))+'</span> <span style="color:var(--muted);font-size:11px">'+esc(info)+'</span>'+link;
+}
+function pedVerLote(loteId){
+  const l=loadProdHist().find(x=>String(x.id)===String(loteId));
+  if(!l){ toast('Ese lote ya no está en el historial de producción','warn'); return; }
+  if(qs('#m-ver-ped')?.classList.contains('open')) closeModal('m-ver-ped');
+  nav('reportes', document.querySelector('[data-v=reportes]'));
+  const btn=document.querySelector(`#rep-tabs .tab-btn[onclick*="repTab('textiles'"]`);
+  if(typeof repTab==='function') repTab('textiles', btn);
+  setTimeout(()=>{
+    const d=document.getElementById('prodlote-'+l.id);
+    if(!d){ toast('No se encontró el lote en Reportes → Textiles','warn'); return; }
+    d.open=true;
+    d.scrollIntoView({ behavior:'smooth', block:'center' });
+    d.classList.remove('prodlote-flash'); void d.offsetWidth; d.classList.add('prodlote-flash');
+    setTimeout(()=>d.classList.remove('prodlote-flash'), 2600);
+  }, 250);
+}
+
 async function _pedHistEnModal(pedidoId){
   const body = qs('#mvped-body'); if(!body) return;
   let box = qs('#mvped-hist');
@@ -25214,18 +25286,23 @@ async function _pedHistEnModal(pedidoId){
   box.innerHTML = _tit + '<div style="font-size:12px;color:var(--muted)">Cargando…</div>';
   const [data, notas, imps] = await Promise.all([_cargarPedHist(pedidoId), _cargarPedNotasHist(pedidoId), gmImpresionesDe({ pedido_id: pedidoId })]);
   if(!qs('#m-ver-ped')?.classList.contains('open')) return;
-  const ord = data.map(h=>Object.assign({_tipo:'estado'}, h))
+  const _est = data.map(h=>Object.assign({_tipo:'estado'}, h));
+  const _lotesExtra = _phAnotarLotes(pedidoId, _est);   // v16.75
+  const ord = _est
     .concat((notas||[]).map(h=>Object.assign({_tipo:'nota'}, h)))
     .concat((imps||[]).map(h=>Object.assign({_tipo:'imp'}, h)))
+    .concat(_lotesExtra)
     .sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)));
   box.innerHTML = _tit
     + (ord.length ? ord.map(h => '<div style="padding:6px 0;border-top:1px solid var(--border);font-size:12px">'
         + '<div style="display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:11px;margin-bottom:3px"><span>'+esc(_fmtFechaHora(h.fecha))+'</span><span>'+esc(h.usuario_nom||'')+'</span></div>'
-        + (h._tipo==='imp'
+        + (h._tipo==='lote'
+            ? '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'+_phLoteHtml(h, true)+'</div>'
+            : h._tipo==='imp'
             ? '<div>'+_phImpresionHtml(h)+'</div>'
             : h._tipo==='nota'
             ? '<div>'+_phNotaHtml(h)+'</div>'
-            : '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'+_phChip(h.estado_anterior)+' <span style="color:var(--muted)">→</span> '+_phChip(h.estado_nuevo)+'</div>')
+            : '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'+_phChip(h.estado_anterior)+' <span style="color:var(--muted)">→</span> '+_phChip(h.estado_nuevo)+(h._lote?' '+_phLoteHtml(h, false):'')+'</div>')
       + '</div>').join('')
       : '<div style="font-size:12px;color:var(--muted)">Sin cambios registrados todavía (estados desde el 28/11/2026, notas desde el 30/11/2026).</div>');
 }
@@ -30246,7 +30323,7 @@ async function eliminarTarea(){
   const btnCheck = document.getElementById('btn_pwa_check_updates');
   const btnApply = document.getElementById('btn_pwa_apply_update');
   const statusEl = document.getElementById('pwa_update_status');
-  const APP_VERSION = 'v16_74';
+  const APP_VERSION = 'v16_75';
 
   function setStatus(t){ if(statusEl) statusEl.textContent = t; }
   function hasSW(){ return ('serviceWorker' in navigator); }
