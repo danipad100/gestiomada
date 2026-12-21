@@ -4676,6 +4676,11 @@ body.dark .tar-wa{background:rgba(29,158,117,.18);color:#5DCAA5}
 #m-tarea input[type=date]:focus,#m-tarea input[type=time]:focus{background:var(--card);border-color:var(--brand);box-shadow:0 0 0 3px rgba(234,141,185,.30);outline:none}
 body.dark #m-tarea input[type=time]{color-scheme:dark}
 #m-tarea input:disabled,#m-tarea select:disabled,#m-tarea textarea:disabled{opacity:.75}
+.campo-falta{border-color:var(--danger)!important;box-shadow:0 0 0 3px rgba(226,75,74,.18)!important;background:#FFF5F5!important}
+body.dark .campo-falta{background:#2a1515!important}
+.mimp-falta{margin-top:8px;padding:9px 11px;border-radius:10px;background:#FCEBEB;color:#A32D2D;font-size:12.5px;line-height:1.5}
+.mimp-falta .btn{margin-top:6px;display:inline-flex}
+body.dark .mimp-falta{background:#3a1616;color:#F09595}
 .ph-lote{display:inline-flex;align-items:center;gap:4px;background:#E6F1FB;color:#185FA5;font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;white-space:nowrap}
 .ph-lote-x{background:#FCEBEB;color:#A32D2D}
 body.dark .ph-lote{background:rgba(55,138,221,.18);color:#85B7EB}
@@ -8094,11 +8099,11 @@ body.dark .tar-aviso{background:rgba(127,119,221,.18);color:#b9b3ff}
     </div>
 
     <div class="frow">
-      <div class="fg" style="flex:2"><label>Nombre del destinatario</label><input type="text" id="menv_nombre" placeholder="Nombre completo"/></div>
-      <div class="fg"><label>Cédula</label><input type="text" id="menv_cedula" placeholder="V-12345678"/></div>
+      <div class="fg" style="flex:2"><label>Nombre del destinatario *</label><input type="text" id="menv_nombre" placeholder="Nombre completo"/></div>
+      <div class="fg"><label>Cédula *</label><input type="text" id="menv_cedula" placeholder="V-12345678"/></div>
     </div>
     <div class="frow">
-      <div class="fg"><label>Teléfono</label><input type="text" id="menv_telefono" placeholder="0412-3456789"/></div>
+      <div class="fg"><label>Teléfono *</label><input type="text" id="menv_telefono" placeholder="0412-3456789"/></div>
       <div class="fg"><label>Transportista</label>
         <select id="menv_transportista">
           <option value="MRW">MRW</option>
@@ -8109,7 +8114,7 @@ body.dark .tar-aviso{background:rgba(127,119,221,.18);color:#b9b3ff}
         </select>
       </div>
     </div>
-    <div class="fg"><label>Dirección de entrega</label><textarea id="menv_direccion" placeholder="Agencia / dirección completa del destinatario…" style="width:100%;min-height:64px;border-radius:10px;border:1.5px solid var(--border);padding:8px 10px;font-size:13px;resize:vertical;background:var(--card);color:var(--ink)"></textarea></div>
+    <div class="fg"><label>Dirección de entrega *</label><textarea id="menv_direccion" placeholder="Agencia / dirección completa del destinatario…" style="width:100%;min-height:64px;border-radius:10px;border:1.5px solid var(--border);padding:8px 10px;font-size:13px;resize:vertical;background:var(--card);color:var(--ink)"></textarea></div>
     <div class="frow">
       <div class="fg"><label>Número de guía</label><input type="text" id="menv_guia" placeholder="Opcional — se completa al enviar"/></div>
       <div class="fg"><label>Estado del envío</label>
@@ -10015,7 +10020,8 @@ async function _limpiarFotosBase64Manual(){
 }
 
 function _gmChangelogRaw(){
-  return 'v16.75: NUEVO (Pedidos \u2192 Historial del pedido) El historial se conecta con el lote de producci\u00f3n. Cuando un pedido se env\u00eda a producci\u00f3n desde Reportes \u2192 Textiles («Pasar a En Producci\u00f3n»), la l\u00ednea «Pendiente \u2192 En producci\u00f3n» de su historial muestra el lote (Pedido N.) con cu\u00e1ntos pedidos y unidades lleva, y el bot\u00f3n «Ver lote», que abre Reportes \u2192 Textiles con ese lote desplegado y resaltado. Si el lote se deshizo, la l\u00ednea de vuelta a Pendiente lo indica. Funciona tambi\u00e9n con los lotes que ya se hab\u00edan enviado (los \u00faltimos 100); si no hay l\u00ednea de estado que coincida, el lote aparece como l\u00ednea propia. La hoja de pedido impresa tambi\u00e9n dice en qu\u00e9 lote se fue. Sin cambios en la base de datos. \n'+
+  return 'v16.76: CAMBIO (Env\u00edos) Datos obligatorios: nombre, c\u00e9dula, tel\u00e9fono y direcci\u00f3n del destinatario ya no pueden quedar vac\u00edos. No se puede guardar el env\u00edo sin ellos (los campos que faltan se marcan en rojo) y ninguna etiqueta se imprime si le falta alguno: ni una sola, ni desde un pedido, ni varias juntas (si una est\u00e1 incompleta no sale ninguna y se dice cu\u00e1les corregir). Revisi\u00f3n b\u00e1sica: c\u00e9dula con al menos 5 n\u00fameros, tel\u00e9fono con al menos 10 d\u00edgitos y direcci\u00f3n de verdad (no vale un punto o un cero). En la ventana de imprimir aparece qu\u00e9 falta y el bot\u00f3n \u00abCompletar datos de env\u00edo\u00bb. \n'+
+  'v16.75: NUEVO (Pedidos \u2192 Historial del pedido) El historial se conecta con el lote de producci\u00f3n. Cuando un pedido se env\u00eda a producci\u00f3n desde Reportes \u2192 Textiles («Pasar a En Producci\u00f3n»), la l\u00ednea «Pendiente \u2192 En producci\u00f3n» de su historial muestra el lote (Pedido N.) con cu\u00e1ntos pedidos y unidades lleva, y el bot\u00f3n «Ver lote», que abre Reportes \u2192 Textiles con ese lote desplegado y resaltado. Si el lote se deshizo, la l\u00ednea de vuelta a Pendiente lo indica. Funciona tambi\u00e9n con los lotes que ya se hab\u00edan enviado (los \u00faltimos 100); si no hay l\u00ednea de estado que coincida, el lote aparece como l\u00ednea propia. La hoja de pedido impresa tambi\u00e9n dice en qu\u00e9 lote se fue. Sin cambios en la base de datos. \n'+
   'v16.74: NUEVO M\u00f3dulo «Tareas pendientes» (men\u00fa: debajo de Dashboard; en el celular, en «M\u00e1s»). Lista de pendientes con casilla para marcarlas hechas, agrupada en Atrasadas, Hoy, Ma\u00f1ana, Pr\u00f3ximos 7 d\u00edas, M\u00e1s adelante y Sin fecha, con KPIs como los de Pedidos (toca uno para ir a su grupo). Cada tarea lleva fecha (atajos Hoy, Ma\u00f1ana, Pasado ma\u00f1ana, En una semana), hora opcional, tipo (Cliente, Proveedor, Pedido, Pago\u2026), contacto, marca de Importante y notas. Si el contacto tiene un tel\u00e9fono aparece el bot\u00f3n de WhatsApp. Campo de agregado r\u00e1pido: escribir y Enter. PRIVACIDAD: cada tarea es de quien la tiene asignada; lo hace cumplir Supabase (nueva tabla tareas con reglas RLS), no solo la pantalla: un empleado nunca recibe las tareas del administrador. El admin ve todo (selector Mis tareas / Las de mi equipo / Todas) y es el \u00fanico que puede asignarle tareas a otra persona; quien recibe una tarea del admin solo puede marcarla hecha y el admin ve qui\u00e9n y cu\u00e1ndo. Aviso en vivo al recibir una tarea, contador en el men\u00fa y aviso en el Dashboard con las tareas de hoy o atrasadas. Funciona sin internet (se sube al volver la conexi\u00f3n). \n'+
   'v16.73: NUEVO (Imprimir) FRÁGIL para recortar. (1) Al imprimir una etiqueta de envío en A4 «Arriba», la casilla «Llenar la mitad de abajo con FRÁGIL para recortar» (empieza desmarcada) llena esa mitad con 2, 4 o 6 FRÁGIL grandes con línea punteada para recortar y pegar en la caja. Con varios bultos salen una sola vez. Con «Abajo» la opción no aparece. (2) Nuevo tipo «Hoja de FRÁGIL para recortar» en la ventana Imprimir: una hoja completa solo con FRÁGIL (4, 8 o 12 en A4 o Carta; 1, 2 o 3 en térmica 10×15). La cantidad elegida se recuerda en cada dispositivo. \n'+
   'v16.72: NUEVO (Pedidos) Calendario de entregas. Junto a «Orden» hay un selector Lista / Calendario (se recuerda en cada dispositivo). En el celular se ve una agenda de la semana, un bloque por día, con «Hoy» y flechas para cambiar de semana; en la PC (pantallas de 900 px o más), el mes completo. Arriba salen los pedidos «Atrasados» y abajo los activos sin fecha de entrega. Cada día muestra cuántos pedidos y piezas hay que entregar, y cada pedido su número, cliente, color según su estado, saldo pendiente, si va por envío y si está estancado. El calendario respeta la búsqueda, los filtros y «Ocultar estados». Al tocar un pedido se abre su detalle con «Volver al calendario». Nuevo «Mover a otra fecha» (en el calendario y en el menú ⋯ de cada pedido), que usa la ventana de Reprogramar fechas. CORREGIDO: al «Deshacer» un envío a producción, el contador de días de los pedidos que vuelven a Pendiente se reinicia al instante, también sin internet. \n'+
@@ -30323,7 +30329,7 @@ async function eliminarTarea(){
   const btnCheck = document.getElementById('btn_pwa_check_updates');
   const btnApply = document.getElementById('btn_pwa_apply_update');
   const statusEl = document.getElementById('pwa_update_status');
-  const APP_VERSION = 'v16_75';
+  const APP_VERSION = 'v16_76';
 
   function setStatus(t){ if(statusEl) statusEl.textContent = t; }
   function hasSW(){ return ('serviceWorker' in navigator); }
@@ -30981,9 +30987,47 @@ function menvCargarDesdePedido(){
 }
 
 // ── Guardar envío ──
+/* ══ v16.76: datos obligatorios del envío ══
+   Nombre, cédula, teléfono y dirección no pueden quedar vacíos ni ser un relleno («.», «0»):
+   cédula con al menos 5 números, teléfono con al menos 10, dirección con al menos 5 letras o números.
+   Se exige al GUARDAR el envío y al IMPRIMIR cualquier etiqueta (una o varias), así una etiqueta
+   incompleta nunca sale, venga de un envío viejo o de los datos del cliente de un pedido. */
+function envFaltantes(d){
+  const f=[];
+  if(!String(d.nombre||'').trim()) f.push({ campo:'nombre', txt:'nombre' });
+  const ced=String(d.cedula||'').trim();
+  if(!ced) f.push({ campo:'cedula', txt:'cédula' });
+  else if(ced.replace(/\D/g,'').length<5) f.push({ campo:'cedula', txt:'cédula válida' });
+  const tel=String(d.tel!=null?d.tel:(d.telefono||'')).trim();
+  if(!tel) f.push({ campo:'telefono', txt:'teléfono' });
+  else if(tel.replace(/\D/g,'').length<10) f.push({ campo:'telefono', txt:'teléfono válido (mínimo 10 dígitos)' });
+  const dir=String(d.direccion||'').trim();
+  if(!dir) f.push({ campo:'direccion', txt:'dirección' });
+  else if(dir.replace(/[^0-9a-záéíóúüñ]/gi,'').length<5) f.push({ campo:'direccion', txt:'dirección completa' });
+  return f;
+}
+function _envFaltaTxt(f){
+  const t=f.map(x=>x.txt);
+  return t.length>1 ? t.slice(0,-1).join(', ')+' y '+t[t.length-1] : (t[0]||'');
+}
+/* Revisa el formulario de envío: marca en rojo lo que falta y lleva al primero. true = completo. */
+function _menvValidar(accion){
+  const d={ nombre:qs('#menv_nombre')?.value, cedula:qs('#menv_cedula')?.value, tel:qs('#menv_telefono')?.value, direccion:qs('#menv_direccion')?.value };
+  const f=envFaltantes(d);
+  ['nombre','cedula','telefono','direccion'].forEach(c=>{
+    const el=qs('#menv_'+c); if(!el) return;
+    const mal=f.some(x=>x.campo===c);
+    el.classList.toggle('campo-falta', mal);
+    if(mal && !el._faltaOyente){ el._faltaOyente=true; el.addEventListener('input',()=>el.classList.remove('campo-falta')); }
+  });
+  if(!f.length) return true;
+  toast('No se puede '+(accion||'guardar')+': falta '+_envFaltaTxt(f),'warn',4500);
+  const el=qs('#menv_'+f[0].campo); if(el){ el.focus(); try{ el.scrollIntoView({block:'center',behavior:'smooth'}); }catch(e){} }
+  return false;
+}
 function guardarEnvio(){
+  if(!_menvValidar('guardar')) return;   // v16.76
   const nombre=(qs('#menv_nombre').value||'').trim();
-  if(!nombre){ toast('Ingresa el nombre del destinatario','warn'); return; }
   const pedId=qs('#menv_pedido_id')?.value||null;
   const ped=(pedId && loadPed) ? loadPed().find(p=>String(p.id)===String(pedId)) : null;
   const estadoSel = qs('#menv_estado').value;
@@ -31811,11 +31855,27 @@ function _gpPrepararModal(p, envio, tipo){
   if(src) src.innerHTML = d.envio
     ? 'Datos del envío registrado' + (d.transportista ? ' · <b>'+esc(d.transportista)+'</b>' : '') + (d.direccion ? '' : ' · <span style="color:var(--danger)">sin dirección</span>')
     : '<span style="color:var(--warn)">Este pedido no tiene un envío registrado: se usarán los datos del cliente. Para poner empresa y agencia, regístralo en Envíos.</span>';
+  // v16.76: si a la etiqueta le faltan datos, se avisa aquí y no se deja imprimir
+  const _f = envFaltantes(d);
+  if(src && _f.length) src.innerHTML += '<div class="mimp-falta">'
+    + '<b>No se puede imprimir la etiqueta:</b> falta '+esc(_envFaltaTxt(_f))+'. '
+    + '<button type="button" class="btn btn-sm" onclick="gpCompletarEnvio()">Completar datos de envío</button></div>';
   const fmtH = { a4:'A4', carta:'Carta', a5:'Media hoja (A5)' }[c.hoja];
   const fmtE = { a4x2:'A4, 2 por hoja', t10x15:'Térmica 10×15 cm', carta4:'Carta, 4 por hoja' }[c.etiqueta];
   if(qs('#mimp-fmt')) qs('#mimp-fmt').textContent = 'Hoja: ' + fmtH + ' · Etiqueta: ' + fmtE + ' (se cambia en Configuración → Impresión)';
   _gpTipoCambio();
   openModal('m-imprimir');
+}
+function gpCompletarEnvio(){
+  const ctx=_gpCtx||{}; const env=ctx.envio||null;
+  const p=(ctx.pedIdx!=null) ? loadPed()[ctx.pedIdx] : null;
+  closeModal('m-imprimir');
+  const all=loadEnv();
+  const eIdx = env && env.id!=null ? all.findIndex(x=>String(x.id)===String(env.id)) : -1;
+  if(eIdx>=0) abrirEditarEnvio(eIdx);
+  else if(p) pedAbrirEnvio(p.id);
+  else if(qs('#m-envio')) openModal('m-envio');
+  setTimeout(()=>_menvValidar('imprimir'), 150);
 }
 function _gpTipo(){ return document.querySelector('#mimp-tipos input[name="mimp_tipo"]:checked')?.value || 'hoja'; }
 function _gpTipoCambio(){
@@ -31853,7 +31913,7 @@ function gpImprimirDesdeModal(){
   const bultos = Math.max(1, Math.min(50, parseInt(qs('#mimp-bultos')?.value||'1')||1));
   const env = _gpCtx.envio || null;
   const d = _gpDatosEtiqueta(env ? { envio:env, pedido:p } : { pedido:p });
-  if(!d.nombre){ toast('Falta el nombre del destinatario','warn'); return; }
+  { const f=envFaltantes(d); if(f.length){ toast('No se puede imprimir la etiqueta: falta '+_envFaltaTxt(f),'warn',4500); return; } }   // v16.76
   closeModal('m-imprimir');
   const abajo = c.etiqueta === 'a4x2' && document.querySelector('input[name="mimp_mitad"]:checked')?.value === 'abajo';
   let frgN = 0;   // v16.73: llenar la mitad libre con FRÁGIL (solo A4 «Arriba»)
@@ -31872,8 +31932,8 @@ function gpImprimirDesdeModal(){
 function imprimirEtiquetaEnvio(idx){
   let envio = null;
   if(idx === '_actual'){
+    if(!_menvValidar('imprimir')) return;   // v16.76
     const nombre = (qs('#menv_nombre')?.value||'').trim();
-    if(!nombre){ toast('Completa el nombre antes de imprimir','warn'); return; }
     const pedId = qs('#menv_pedido_id')?.value || null;
     const ped = pedId ? loadPed().find(p => String(p.id) === String(pedId)) : null;
     envio = { id: _envIdx!==null ? loadEnv()[_envIdx]?.id : null, nombre, cedula: qs('#menv_cedula')?.value||'', telefono: qs('#menv_telefono')?.value||'',
@@ -31909,6 +31969,14 @@ function pedBulkEtiquetas(){
 }
 function _gpImprimirEtiquetasLote(lista, aviso, abajo){
   if(!lista.length){ toast('No hay etiquetas para imprimir','warn'); return; }
+  // v16.76: si a alguna le faltan datos no se imprime ninguna; se dice cuáles corregir
+  const malas = lista.map(x=>({ d:x.datos, f:envFaltantes(x.datos) })).filter(x=>x.f.length);
+  if(malas.length){
+    const lineas = malas.slice(0,15).map(x=>'• '+[x.d.numero, x.d.nombre].filter(Boolean).join(' · ')+(x.d.numero||x.d.nombre?'':'(sin nombre)')+': falta '+_envFaltaTxt(x.f));
+    alert('No se imprimió ninguna etiqueta.\n\n'+(malas.length===1?'A esta le faltan datos':'A estas '+malas.length+' les faltan datos')+':\n'+lineas.join('\n')
+      +(malas.length>15?'\n… y '+(malas.length-15)+' más':'')+'\n\nCompleta los datos de envío y vuelve a imprimir.');
+    return;
+  }
   const c = gmImpCfg();
   const pg = _gpEtiquetasPaginas(lista, c.etiqueta, abajo);
   if(aviso) toast(aviso, 'info');
