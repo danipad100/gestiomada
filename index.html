@@ -10204,7 +10204,8 @@ async function _limpiarFotosBase64Manual(){
 }
 
 function _gmChangelogRaw(){
-  return 'v16.83: NUEVO (Reportes → Comisiones) Al pagar comisiones se pregunta con qué método y el gasto se registra solo en Caja, uno por vendedor, en la categoría nueva «Comisiones de vendedores» (Finanzas la resta como gasto). Se ve el saldo de la cuenta, el monto se propone en la moneda del método y se puede corregir, y se puede elegir la fecha. Se puede apagar el registro en Caja si ese dinero ya se anotó aparte. También funciona al tocar «Pendiente» en una sola comisión. Si se elimina ese gasto en Caja, o se toca «Pagada», el pago se deshace completo: se borra el gasto y sus comisiones vuelven a pendientes. Antes de pagar se revisa que otro dispositivo no las haya pagado ya. \n'+
+  return 'v16.84: CAMBIO (Reportes → Comisiones → Pagar) Al pagar en bolívares (Pago Móvil, Transferencia o Bs efectivo) el monto se calcula con la tasa BCV del dólar, y con esa misma tasa queda registrado el gasto en Caja. \n'+
+  'v16.83: NUEVO (Reportes → Comisiones) Al pagar comisiones se pregunta con qué método y el gasto se registra solo en Caja, uno por vendedor, en la categoría nueva «Comisiones de vendedores» (Finanzas la resta como gasto). Se ve el saldo de la cuenta, el monto se propone en la moneda del método y se puede corregir, y se puede elegir la fecha. Se puede apagar el registro en Caja si ese dinero ya se anotó aparte. También funciona al tocar «Pendiente» en una sola comisión. Si se elimina ese gasto en Caja, o se toca «Pagada», el pago se deshace completo: se borra el gasto y sus comisiones vuelven a pendientes. Antes de pagar se revisa que otro dispositivo no las haya pagado ya. \n'+
   'v16.82: NUEVO (Reportes → Comisiones) Los KPIs funcionan como los de Pedidos: al tocar uno se abre su detalle con el total, el resumen por vendedor y por producto y la lista por pedido; al tocar un pedido se abre, con «Volver» a la lista, y se puede imprimir. CAMBIO (Comisiones) El botón de pagar paga solo las pendientes que se están viendo (período, filtros y búsqueda); dice cuántas son y cuánto suman, y antes de confirmar avisa cuántas quedan fuera. NUEVO (Caja) Al registrar un movimiento, al elegir el método de pago se ve cuánto dinero hay en su cuenta y cuánto quedaría con el monto escrito (solo para quien tiene el permiso de ver saldos). \n'+
   'v16.81: NUEVO (Reportes → Comisiones) Buscador por producto (nombre, SKU, talla, color), número de pedido o venta y nombre del cliente; los totales de arriba se ajustan a lo que encuentra. En pantallas grandes el buscador y los cuatro filtros van en una sola línea; en el celular, de dos en dos. «Pagar todas las pendientes» avisa que paga todas, aunque haya una búsqueda o un filtro puesto. \n'+
   'v16.80: CORREGIDO (dobles conteos) (1) Clientes: el total de cada cliente cuenta cada compra una sola vez; antes sumaba la venta de entrega y también los pagos del mismo pedido. La ficha muestra bien cuántos pedidos y ventas directas tiene, y el historial ya no repite el pedido y su venta. (2) Reportes → Clientes: mismo arreglo en el ticket promedio, el top y los frecuentes; «Clientes nuevos» y «Sin actividad» ya muestran a quien corresponde. (3) Reportes → Textiles y Bambalinas: las unidades e ingresos salían dobles en los pedidos entregados. (4) Bolívares: el total de los pedidos entregados ya trae el diferencial y se le aplicaba otra vez en «Equivalente en Bs», Ventas de hoy, el detalle de la venta y el recibo impreso. (5) Catálogo: las unidades vendidas de un producto suman todas sus tallas y colores. No cambia ningún dato guardado. \n'+
@@ -23173,16 +23174,18 @@ function abrirPagoComisiones(ids, deVista){
   openModal('m-com-pago');
 }
 function _comPagoTotal(){ const set = new Set(_comPagoIds); return _comSuma(loadComisiones().filter(c => set.has(String(c.id)) && _comEsPend(c))); }
+// v16.84: las comisiones pagadas en bolívares se calculan con la tasa BCV del dólar (decisión de Daniel, 23/12/2026)
+function _comPagoTasa(usd){ return (usd ? getTasaOperativa('caja') : getTasaBCV())||0; }
 // Al elegir el método se propone el monto en su moneda; se puede corregir si se pagó redondeado
 function comPagoMetodo(){
-  const met = qs('#com_pago_metodo').value, usd = metodoEsUsd(met), tasa = getTasaOperativa('caja')||0, tot = _comPagoTotal();
+  const met = qs('#com_pago_metodo').value, usd = metodoEsUsd(met), tasa = _comPagoTasa(usd), tot = _comPagoTotal();
   qs('#com_pago_monto_lbl').textContent = met ? (usd ? 'Monto que sale (USD)' : 'Monto que sale (Bs)') : 'Monto que sale';
   const inp = qs('#com_pago_monto'); inp.disabled = !met;
   inp.value = !met ? '' : usd ? fmtBs(tot) : (tasa>0 ? fmtBs(round2(tot*tasa)) : '');
   comPagoCalc();
 }
 function _comPagoMov(){
-  const met = qs('#com_pago_metodo').value, usd = metodoEsUsd(met), tasa = getTasaOperativa('caja')||0, monto = parseEU(qs('#com_pago_monto').value||'0')||0;
+  const met = qs('#com_pago_metodo').value, usd = metodoEsUsd(met), tasa = _comPagoTasa(usd), monto = parseEU(qs('#com_pago_monto').value||'0')||0;
   return { tipo:'gasto', categoria:'gasto', subcategoria:'comisiones_vendedor', metodo:met, moneda:usd?'usd':'bs', tasa, monto,
     monto_bs: usd ? monto*tasa : monto, monto_usd: usd ? monto : (tasa>0 ? monto/tasa : 0), fecha: qs('#com_pago_fecha').value||hoyLocal() };
 }
@@ -23192,9 +23195,9 @@ function comPagoCalc(){
   _pintarSaldoMetodo('#com_pago_saldo', conCaja ? m : { metodo:'' });
   let t = '';
   if(m.metodo && m.monto>0){
-    if(m.moneda==='bs') t = 'Equivale a ' + euro(m.monto_usd) + ' · Tasa ' + fmtBs(m.tasa);
+    if(m.moneda==='bs') t = 'Equivale a ' + euro(m.monto_usd) + ' · Tasa BCV ' + fmtBs(m.tasa);
     if(Math.abs(m.monto_usd - tot) > 0.01) t += (t?' · ':'') + 'Las comisiones suman ' + euro(tot);
-  } else if(m.metodo && m.moneda==='bs' && !(m.tasa>0)) t = 'Falta la tasa del día en Configuración para calcular los bolívares.';
+  } else if(m.metodo && m.moneda==='bs' && !(m.tasa>0)) t = 'Falta la tasa BCV del día en Configuración para calcular los bolívares.';
   qs('#com_pago_equiv').textContent = t;
   const r = conCaja && m.metodo && m.monto>0 ? _evalSaldoEgreso(m) : null, av = qs('#com_pago_aviso');
   av.style.display = r ? '' : 'none'; if(r) av.textContent = _textoAvisoSaldo(r, m.metodo, true);
@@ -23219,7 +23222,7 @@ async function confirmarPagoComisiones(){
   if(base.fecha > hoyLocal()){ toast('La fecha del pago no puede ser futura','warn'); return; }
   if(conCaja){
     if(!base.metodo){ toast('Elige con qué método pagaste','warn'); return; }
-    if(base.moneda==='bs' && !(base.tasa>0)){ toast('Configura la tasa del día para pagar en bolívares','warn'); return; }
+    if(base.moneda==='bs' && !(base.tasa>0)){ toast('Configura la tasa BCV del día para pagar en bolívares','warn'); return; }
     if(!(base.monto>0)){ toast('Ingresa un monto válido','warn'); return; }
   }
   _comPagoBusy = true; const btn = qs('#com-pago-btn'); if(btn) btn.disabled = true;
@@ -31079,7 +31082,7 @@ async function eliminarTarea(){
   const btnCheck = document.getElementById('btn_pwa_check_updates');
   const btnApply = document.getElementById('btn_pwa_apply_update');
   const statusEl = document.getElementById('pwa_update_status');
-  const APP_VERSION = 'v16_83';
+  const APP_VERSION = 'v16_84';
 
   function setStatus(t){ if(statusEl) statusEl.textContent = t; }
   function hasSW(){ return ('serviceWorker' in navigator); }
