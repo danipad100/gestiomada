@@ -2936,6 +2936,39 @@ body.dark .com-ped{color:#ff9cc3}
 body.dark .com-tabla .cc-com{filter:brightness(1.7)}
 .com-ped-off{font-weight:700}
 .com-cli{margin-top:2px;min-width:110px}
+/* v16.82: detalle de los KPIs de Comisiones */
+#rep-com-kpis .kpi{cursor:pointer}
+.com-var{color:#be185d;font-weight:600} body.dark .com-var{color:#f9a8d4}
+.com-kpi-total{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px;color:var(--muted)}
+.com-kpi-total strong{font-size:24px;color:var(--ink)}
+.com-kpi-acc{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.com-kpi-sub{font-weight:700;font-size:13px;margin:16px 0 6px}
+.com-kpi-fila{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:13px;border-bottom:1px solid rgba(127,127,127,.14)}
+.com-kpi-fila strong{white-space:nowrap}
+/* v16.82: saldo de la cuenta según el método, en Caja */
+.mmov-saldo{display:flex;justify-content:space-between;align-items:center;gap:4px 14px;flex-wrap:wrap;margin:-2px 0 12px;padding:10px 14px;border-radius:12px;background:rgba(15,110,86,.09);font-size:12px;color:var(--muted)}
+.mmov-saldo strong{font-size:18px;color:#0F6E56;white-space:nowrap}
+.mmov-saldo.neg{background:rgba(163,45,45,.09)} .mmov-saldo.neg strong{color:#A32D2D}
+body.dark .mmov-saldo strong{color:#6fd3b4} body.dark .mmov-saldo.neg strong{color:#ff9a94}
+.mmov-saldo small{flex-basis:100%;font-size:11px}
+/* v16.83: pagar comisiones */
+.com-pago-nota{font-size:12px;color:var(--muted);margin-top:8px}
+.com-pago-chk{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:16px 0 14px;font-size:13px;font-weight:600;cursor:pointer}
+.com-pago-chk small{display:block;font-weight:400;font-size:11px;color:var(--muted);margin-top:2px}
+.com-pago-chk .gm-toggle-mini{flex-shrink:0}
+#com_pago_equiv{font-size:12px;color:var(--muted);margin:-4px 0 12px;min-height:16px}
+#com_pago_aviso{background:rgba(163,45,45,.09);color:#A32D2D;border-radius:12px;padding:10px 14px;font-size:12px;margin-bottom:12px}
+body.dark #com_pago_aviso{color:#ff9a94}
+/* v16.81: buscador y filtros de Comisiones: una sola línea en pantallas grandes */
+.com-filtros{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.com-filtros select{width:100%;min-width:0;margin:0;text-overflow:ellipsis}
+.com-busca{position:relative;grid-column:1/-1;min-width:0}
+.com-busca>svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.com-filtros .com-busca input{width:100%;margin:0;padding-left:38px;padding-right:40px}
+.com-busca button{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:34px;height:34px;display:flex;align-items:center;justify-content:center;background:none;border:none;color:var(--muted);cursor:pointer;border-radius:999px}
+.com-busca button[hidden]{display:none}
+@media(min-width:700px){.com-filtros{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:1100px){.com-filtros{grid-template-columns:minmax(220px,1.7fr) repeat(4,minmax(0,1fr))}.com-busca{grid-column:auto}}
 @media(max-width:760px){
   .com-tabla,.com-tabla tbody{display:block}
   .com-tabla thead{display:block;overflow-x:auto;border-bottom:1px solid var(--border)}
@@ -7474,28 +7507,33 @@ body.dark .tar-aviso{background:rgba(127,119,221,.18);color:#b9b3ff}
             <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px">
               <div class="card-title" style="margin:0"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg> Listado de comisiones</div>
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-                <button class="btn btn-sm" id="btn-pagar-todas-com" onclick="pagarTodasComisiones()" style="background:#0F6E56;color:#fff;border:none;display:none"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg> Pagar todas las pendientes</button>
+                <button class="btn btn-sm" id="btn-pagar-todas-com" onclick="pagarTodasComisiones()" style="background:#0F6E56;color:#fff;border:none;display:none"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg> <span>Pagar las pendientes</span></button>
                 <!-- TEMP_IMPORT_COM: botón temporal para importar comisiones de pedidos existentes — eliminar en próxima versión -->
                 <button class="btn btn-sm" id="btn-importar-com-pedidos" onclick="importarComisionesPedidosExistentes()" style="background:#7C3AED;color:#fff;border:none" title="Genera comisiones para pedidos registrados antes de v14.82 que aún no tienen comisión"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><polyline points="8 17 12 21 16 17"/><line x1="12" y1="3" x2="12" y2="21"/></svg> Importar comisiones anteriores</button>
                 <!-- /TEMP_IMPORT_COM -->
               </div>
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-              <select id="rep_com_vendedor" onchange="renderRepComisiones()" style="min-width:160px">
+            <div class="com-filtros">
+              <div class="com-busca">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" id="rep_com_q" enterkeyhint="search" autocomplete="off" aria-label="Buscar comisiones" placeholder="Producto, pedido o cliente…" oninput="comBuscar()"/>
+                <button type="button" id="rep_com_q_x" onclick="comBuscarLimpiar()" aria-label="Borrar búsqueda" hidden><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+              </div>
+              <select id="rep_com_vendedor" onchange="renderRepComisiones()" aria-label="Vendedor">
                 <option value="">Todos los vendedores</option>
               </select>
-              <select id="rep_com_tipo" onchange="renderRepComisiones()" style="min-width:140px">
+              <select id="rep_com_tipo" onchange="renderRepComisiones()" aria-label="Tipo de venta">
                 <option value="">Todos los tipos</option>
                 <option value="detal">Al detal (5%)</option>
                 <option value="mayor">Al mayor (2%)</option>
               </select>
-              <select id="rep_com_estado" onchange="renderRepComisiones()" style="min-width:140px">
+              <select id="rep_com_estado" onchange="renderRepComisiones()" aria-label="Estado">
                 <option value="">Todas</option>
                 <option value="activa">Activas</option>
                 <option value="en_espera">En espera</option>
                 <option value="inactiva">Desactivadas</option>
               </select>
-              <select id="rep_com_pago" onchange="renderRepComisiones()" style="min-width:140px">
+              <select id="rep_com_pago" onchange="renderRepComisiones()" aria-label="Pago">
                 <option value="">Pagadas y pendientes</option>
                 <option value="pendiente">Pendientes de pago</option>
                 <option value="pagada">Pagadas</option>
@@ -10166,7 +10204,10 @@ async function _limpiarFotosBase64Manual(){
 }
 
 function _gmChangelogRaw(){
-  return 'v16.80: CORREGIDO (dobles conteos) (1) Clientes: el total de cada cliente cuenta cada compra una sola vez; antes sumaba la venta de entrega y también los pagos del mismo pedido. La ficha muestra bien cuántos pedidos y ventas directas tiene, y el historial ya no repite el pedido y su venta. (2) Reportes → Clientes: mismo arreglo en el ticket promedio, el top y los frecuentes; «Clientes nuevos» y «Sin actividad» ya muestran a quien corresponde. (3) Reportes → Textiles y Bambalinas: las unidades e ingresos salían dobles en los pedidos entregados. (4) Bolívares: el total de los pedidos entregados ya trae el diferencial y se le aplicaba otra vez en «Equivalente en Bs», Ventas de hoy, el detalle de la venta y el recibo impreso. (5) Catálogo: las unidades vendidas de un producto suman todas sus tallas y colores. No cambia ningún dato guardado. \n'+
+  return 'v16.83: NUEVO (Reportes → Comisiones) Al pagar comisiones se pregunta con qué método y el gasto se registra solo en Caja, uno por vendedor, en la categoría nueva «Comisiones de vendedores» (Finanzas la resta como gasto). Se ve el saldo de la cuenta, el monto se propone en la moneda del método y se puede corregir, y se puede elegir la fecha. Se puede apagar el registro en Caja si ese dinero ya se anotó aparte. También funciona al tocar «Pendiente» en una sola comisión. Si se elimina ese gasto en Caja, o se toca «Pagada», el pago se deshace completo: se borra el gasto y sus comisiones vuelven a pendientes. Antes de pagar se revisa que otro dispositivo no las haya pagado ya. \n'+
+  'v16.82: NUEVO (Reportes → Comisiones) Los KPIs funcionan como los de Pedidos: al tocar uno se abre su detalle con el total, el resumen por vendedor y por producto y la lista por pedido; al tocar un pedido se abre, con «Volver» a la lista, y se puede imprimir. CAMBIO (Comisiones) El botón de pagar paga solo las pendientes que se están viendo (período, filtros y búsqueda); dice cuántas son y cuánto suman, y antes de confirmar avisa cuántas quedan fuera. NUEVO (Caja) Al registrar un movimiento, al elegir el método de pago se ve cuánto dinero hay en su cuenta y cuánto quedaría con el monto escrito (solo para quien tiene el permiso de ver saldos). \n'+
+  'v16.81: NUEVO (Reportes → Comisiones) Buscador por producto (nombre, SKU, talla, color), número de pedido o venta y nombre del cliente; los totales de arriba se ajustan a lo que encuentra. En pantallas grandes el buscador y los cuatro filtros van en una sola línea; en el celular, de dos en dos. «Pagar todas las pendientes» avisa que paga todas, aunque haya una búsqueda o un filtro puesto. \n'+
+  'v16.80: CORREGIDO (dobles conteos) (1) Clientes: el total de cada cliente cuenta cada compra una sola vez; antes sumaba la venta de entrega y también los pagos del mismo pedido. La ficha muestra bien cuántos pedidos y ventas directas tiene, y el historial ya no repite el pedido y su venta. (2) Reportes → Clientes: mismo arreglo en el ticket promedio, el top y los frecuentes; «Clientes nuevos» y «Sin actividad» ya muestran a quien corresponde. (3) Reportes → Textiles y Bambalinas: las unidades e ingresos salían dobles en los pedidos entregados. (4) Bolívares: el total de los pedidos entregados ya trae el diferencial y se le aplicaba otra vez en «Equivalente en Bs», Ventas de hoy, el detalle de la venta y el recibo impreso. (5) Catálogo: las unidades vendidas de un producto suman todas sus tallas y colores. No cambia ningún dato guardado. \n'+
   'v16.79: CORREGIDO (Reportes, Finanzas y Dashboard) Los «Pago restante» ya no se suman dos veces: cuando el pedido tiene su venta de entrega, que ya incluye ese cobro, el cobro no se vuelve a sumar en ingresos ni en utilidad. Si el pedido todavía no tiene su venta, el cobro sí cuenta. En Ventas → Historial y en Caja siguen saliendo todos igual. \n'+
   'v16.78: NUEVO (Dashboard) Aviso «pedido(s) entregado(s) sin venta»: si un pedido queda Entregado y su venta no se registró, aparece aquí y se crea con un toque, con la fecha en que se entregó y sin tocar Caja ni el inventario. Antes de crearla revisa en la nube que no exista ya. CORREGIDO (Pedidos y Ventas) Si dos equipos usan el mismo número a la vez, el segundo toma el siguiente número libre, se sube y se avisa; antes se quedaba guardado solo en ese equipo. Lo que se registra mientras la app está subiendo pendientes ya no se puede perder. CORREGIDO (Comisiones) La comisión de un pedido es siempre de quien lo creó, no de quien lo entrega. \n'+
   'v16.77: NUEVO (Reportes → Comisiones) Cada comisión muestra ahora la foto del producto, su SKU, la cantidad, la talla, el color, el estampado y la característica, y una columna «Pedido / Cliente» con el número del pedido, su estado, el cliente y la venta. Al tocar el número se abre el pedido, con «Volver» a Comisiones. NUEVO (Catálogo) Los productos cuyo nombre termina en M o Mayor se guardan siempre como «Al mayor» y comisionan con el porcentaje al mayor, también al importar por CSV. CORREGIDO (Pedidos) Elegir «Entregado» en Nuevo o Editar pedido ahora hace la entrega completa: crea la venta, confirma las comisiones y descuenta el inventario; antes solo cambiaba el estado. Si hay saldo pendiente avisa y no lo entrega. Al cambiar el estado desde ese formulario se pide confirmación. CORREGIDO (Comisiones) Al cancelar un pedido, desde el botón Cancelar o desde Editar, se desactivan sus comisiones en espera. Las comisiones de ventas directas (sin pedido) quedan Pendientes de una vez; antes se quedaban «en espera» para siempre. «Pagar todas las pendientes» ya no marca como pagadas las que siguen en espera. \n'+
@@ -18519,7 +18560,29 @@ function mmovActualizarMoneda(){
   if(lbl) lbl.textContent=esUsd?'Monto (USD)':'Monto (Bs)';
   mmovCalcEquiv();
 }
+/* v16.82: cuánto dinero hay en la cuenta del método elegido (mismo saldo que el módulo Cuentas) y cómo quedaría
+   con el monto que se está escribiendo. Respeta el permiso «Ver saldos». */
+function mmovSaldoMetodo(){
+  const monto=parseEU(qs('#mmov_monto')?.value||'0')||0, moneda=qs('#mmov_moneda')?.value||'bs', tasa=getTasaOperativa('caja')||0;
+  _pintarSaldoMetodo('#mmov_saldo_met', { tipo:qs('#mmov_tipo')?.value||'', categoria:qs('#mmov_cat')?.value||'', metodo:qs('#mmov_metodo')?.value||'', monto, moneda,
+    monto_bs: moneda==='bs'?monto:monto*tasa, monto_usd: moneda==='usd'?monto:(tasa>0?monto/tasa:0) });
+}
+function _pintarSaldoMetodo(sel, mov){
+  const box=qs(sel); if(!box) return;
+  try{
+    if(!mov.metodo || !can('ver_saldos')){ box.style.display='none'; return; }
+    box.style.display='';
+    const met=mov.metodo, c=cuentaDeMetodo(met);
+    if(!c){ box.classList.remove('neg'); box.innerHTML='<span>'+esc(_nomMetodoAviso(met))+' no tiene una cuenta asignada en Cuentas, así que no hay un saldo que mostrar.</span>'; return; }
+    const saldo=saldoCuenta(c), otros=(c.metodos||[]).filter(x=>x!==met).map(_nomMetodoAviso);
+    const v=_montoMovEnMoneda(mov,c.moneda), queda=round2(saldo+(_movEsIngreso(mov)?v:-v));
+    box.classList.toggle('neg', saldo<0);
+    box.innerHTML='<span>Hay en <b>'+esc(c.nombre)+'</b>'+(otros.length?' (junto con '+esc(otros.join(', '))+')':'')+'</span><strong>'+_fmtSaldoCuenta(saldo,c.moneda)+'</strong>'
+      +(mov.monto>0?'<small>Después de este movimiento: <b>'+_fmtSaldoCuenta(queda,c.moneda)+'</b></small>':'');
+  }catch(e){ console.warn('[Caja] saldo por método', e); box.style.display='none'; }
+}
 function mmovAvisoSaldo(){
+  mmovSaldoMetodo();
   const box=qs('#mmov_saldo_aviso'); if(!box) return;
   try{
     const monto=parseEU(qs('#mmov_monto')?.value||'0');
@@ -18726,6 +18789,7 @@ async function eliminarMovimiento(posEnFil, _){
     return inRange&&(!fcat||m.categoria===fcat||m.tipo===fcat);
   }).sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.id-a.id);
   const mov=fil[posEnFil]; if(!mov) return;
+  if(mov.ref_tipo==='comision'){ await deshacerPagoComisiones(mov); return; }   // v16.83
   if(!confirm('¿Eliminar este movimiento?')) return;
   const ri=all.findIndex(m=>m.id===mov.id);
   if(ri>=0){
@@ -20814,6 +20878,7 @@ function kpiVolverALista(){
   closeModal('m-ver-ped');
   if(v.tipo==='reporte'){ _volverAReporte(v); return; }   // v16.59: vino de Reportes → Textiles
   if(v.tipo==='envios'){ if(!qs('#view-envios')?.classList.contains('active')) nav('envios', document.querySelector('[data-v=envios]')); renderEnvios(); return; }   // v16.62
+  if(v.tipo==='comision'){ if(qs('#rep-tab-comisiones')) renderRepComisiones(); if(((window._kpiComGroups||{})[v.grupo]||[]).length) comKpiDetalle(v.grupo); return; }   // v16.82
   if(v.tipo==='envio_form') return;   // v16.62: closeModal vuelve a abrir el formulario del envío
   if(v.tipo==='calendario'){ if(!qs('#view-pedidos')?.classList.contains('active')) nav('pedidos', document.querySelector('[data-v=pedidos]')); renderPedidos(); return; }   // v16.72
   if(typeof renderKpisPedidos==='function'){ try{ renderKpisPedidos(); }catch(e){} }   // por si cambió algo en el pedido
@@ -20824,7 +20889,7 @@ function _mvpedVolverRefrescar(){
   const v=window._pedVolverKpi;
   b.style.display=v?'inline-flex':'none';
   if(v){
-    if(v.tipo==='reporte'||v.tipo==='envios'){ b.querySelector('span').textContent='Volver a '+v.titulo; return; }
+    if(v.tipo==='reporte'||v.tipo==='envios'||v.tipo==='comision'){ b.querySelector('span').textContent='Volver a '+v.titulo; return; }
     if(v.tipo==='envio_form'){ b.querySelector('span').textContent='Volver al envío'; return; }   // v16.62
     if(v.tipo==='calendario'){ b.querySelector('span').textContent='Volver al calendario'; return; }   // v16.72
     const n=(window._kpiPedGroups?.[v.grupo]||[]).length; b.querySelector('span').textContent='Volver a '+v.titulo+(n?' ('+n+')':'');
@@ -22825,6 +22890,7 @@ function renderRepComisiones(){
   // Precalcular, por cada comisión, todos los valores usados por los filtros de columna
   // (evita recalcular el cruce con pedido/venta dos veces por fila)
   const _comPagoLbl = c => !c.activa ? '—' : (c.en_espera ? 'En espera' : (c.pagada ? 'Pagada' : 'Pendiente'));
+  const _palabras = _normStr(qs('#rep_com_q')?.value).split(/\s+/).filter(Boolean);   // v16.81
   const filConCampos = fil.map(c => {
     const origen = _comOrigenInfo(c, pedMap, venMap, venByNum);
     const refLbl = origen.num ? (origen.num + (origen.cliente ? ' · ' + origen.cliente : '')) : '—';
@@ -22839,6 +22905,13 @@ function renderRepComisiones(){
       pago_lbl:     _comPagoLbl(c),
       ref_lbl:      refLbl
     };
+  }).filter(r => {   // v16.81: buscador
+    if(!_palabras.length) return true;
+    const it = itemMap.get(String(r.c.id)) || {}, prod = r.c.producto_id ? prodMap.get(String(r.c.producto_id)) : null;
+    const txt = _normStr([r.producto_nom, prod&&prod.nombre, prod&&prod.sku, tallaVisible(it.talla), it.color, it.estampado, it.caracteristica,
+      r.origen.pedNum, r.origen.venNum, r.origen.cliente].filter(Boolean).join(' '));
+    const sueltas = txt.split(/[\s,·/()-]+/);
+    return _palabras.every(w => w.length===1 ? sueltas.includes(w) : txt.includes(w));   // una letra sola (M, D) debe ser la palabra completa
   });
 
   // Caché para poblar las opciones de los filtros de columna
@@ -22867,21 +22940,31 @@ function renderRepComisiones(){
   const pedPagadas     = _comContarPedidos(pagadas);
   const pedDesactivadas= _comContarPedidos(desactivadas);
 
+  const _pagosCaja = new Map(loadCajaMov().filter(m=>m.ref_tipo==='comision').map(m=>[String(m.ref_id), m]));   // v16.83
+  // v16.82: tocar un KPI abre su detalle, como en Pedidos
+  const _grupoDe = c => !c.activa ? 'desactivada' : c.en_espera ? 'espera' : c.pagada ? 'pagada' : 'pendiente';
+  window._kpiComGroups = { espera:[], pendiente:[], pagada:[], desactivada:[] };
+  filColRows.forEach(r => window._kpiComGroups[_grupoDe(r.c)].push({ c:r.c, origen:r.origen, it:itemMap.get(String(r.c.id))||null }));
+  const _kpiAttr = g => 'role="button" tabindex="0" title="Ver el detalle" onclick="comKpiDetalle(\'' + g + '\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}"';
   const kpiWrap = qs('#rep-com-kpis');
   if(kpiWrap) kpiWrap.innerHTML = ''
-    + '<div class="kpi" style="border-top:3px solid #7C3AED"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#EDE9FE"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#7C3AED" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div></div><div class="kpi-lbl">En espera</div><div class="kpi-val" style="color:#7C3AED">' + euro(montoEspera) + '</div><div class="kpi-sub">' + enEsperaAll.length + ' comisiones · ' + pedEspera + ' pedido' + (pedEspera===1?'':'s') + '</div></div>'
-    + '<div class="kpi c-amber"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#FAEEDA"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#854F0B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div></div><div class="kpi-lbl">Pendientes de pago</div><div class="kpi-val">' + euro(montoPendiente) + '</div><div class="kpi-sub">' + pendientes.length + ' comisiones · ' + pedPendientes + ' pedido' + (pedPendientes===1?'':'s') + '</div></div>'
-    + '<div class="kpi c-green"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#EAF3DE"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3B6D11" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div></div><div class="kpi-lbl">Pagadas</div><div class="kpi-val">' + euro(montoPagado) + '</div><div class="kpi-sub">' + pagadas.length + ' comisiones · ' + pedPagadas + ' pedido' + (pedPagadas===1?'':'s') + '</div></div>'
-    + '<div class="kpi c-red"><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#FCEBEB"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#A32D2D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div></div><div class="kpi-lbl">Desactivadas</div><div class="kpi-val">' + euro(montoDesactivado) + '</div><div class="kpi-sub">' + desactivadas.length + ' comisiones · ' + pedDesactivadas + ' pedido' + (pedDesactivadas===1?'':'s') + '</div></div>';
+    + '<div class="kpi" style="--kpi-accent:#7C3AED" ' + _kpiAttr('espera') + '><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#EDE9FE"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#7C3AED" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div></div><div class="kpi-lbl">En espera</div><div class="kpi-val" style="color:#7C3AED">' + euro(montoEspera) + '</div><div class="kpi-sub">' + enEsperaAll.length + ' comisiones · ' + pedEspera + ' pedido' + (pedEspera===1?'':'s') + '</div></div>'
+    + '<div class="kpi c-amber" ' + _kpiAttr('pendiente') + '><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#FAEEDA"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#854F0B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div></div><div class="kpi-lbl">Pendientes de pago</div><div class="kpi-val">' + euro(montoPendiente) + '</div><div class="kpi-sub">' + pendientes.length + ' comisiones · ' + pedPendientes + ' pedido' + (pedPendientes===1?'':'s') + '</div></div>'
+    + '<div class="kpi c-green" ' + _kpiAttr('pagada') + '><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#EAF3DE"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3B6D11" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div></div><div class="kpi-lbl">Pagadas</div><div class="kpi-val">' + euro(montoPagado) + '</div><div class="kpi-sub">' + pagadas.length + ' comisiones · ' + pedPagadas + ' pedido' + (pedPagadas===1?'':'s') + '</div></div>'
+    + '<div class="kpi c-red" ' + _kpiAttr('desactivada') + '><div class="kpi-ico"><div class="kpi-ico-pill" style="background:#FCEBEB"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#A32D2D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div></div><div class="kpi-lbl">Desactivadas</div><div class="kpi-val">' + euro(montoDesactivado) + '</div><div class="kpi-sub">' + desactivadas.length + ' comisiones · ' + pedDesactivadas + ' pedido' + (pedDesactivadas===1?'':'s') + '</div></div>';
 
   // Mostrar/ocultar botón "Pagar todas"
   const btnPagarTodas = qs('#btn-pagar-todas-com');
-  if(btnPagarTodas) btnPagarTodas.style.display = pendientes.length > 0 ? '' : 'none';
+  if(btnPagarTodas){
+    btnPagarTodas.style.display = pendientes.length > 0 ? '' : 'none';
+    const _tb = btnPagarTodas.querySelector('span');
+    if(_tb) _tb.textContent = pendientes.length === 1 ? 'Pagar la pendiente · ' + euro(montoPendiente) : 'Pagar las ' + pendientes.length + ' pendientes · ' + euro(montoPendiente);   // v16.82: solo las que se ven
+  }
 
   // Lista
   const wrap = qs('#rep-com-list'); if(!wrap) return;
   if(!filCol.length){
-    const msg = fil.length ? 'Ningún resultado para los filtros de columna activos. <button onclick="comLimpiarTodosFiltrosCol()" style="background:none;border:none;color:var(--brand);cursor:pointer;font-weight:600;font-size:12px">Ver todos</button>' : 'Sin comisiones en el período.';
+    const msg = (_palabras.length && !filConCampos.length) ? 'Nada coincide con «' + esc(qs('#rep_com_q').value.trim()) + '» en el período y los filtros elegidos. <button onclick="comBuscarLimpiar()" style="background:none;border:none;color:var(--brand);cursor:pointer;font-weight:600;font-size:12px">Borrar búsqueda</button>' : fil.length ? 'Ningún resultado para los filtros de columna activos. <button onclick="comLimpiarTodosFiltrosCol()" style="background:none;border:none;color:var(--brand);cursor:pointer;font-weight:600;font-size:12px">Ver todos</button>' : 'Sin comisiones en el período.';
     wrap.innerHTML = '<div class="empty" style="padding:20px"><p style="color:var(--muted)">' + msg + '</p></div>';
     return;
   }
@@ -22900,9 +22983,9 @@ function renderRepComisiones(){
     } else if(c.pagada){
       pagadaChip = '<span class="chip" style="font-size:10px;background:#EAF3DE;color:#3B6D11;cursor:pointer" onclick="togglePagadaComision(\'' + c.id + '\',false)" title="Clic para marcar como pendiente">Pagada</span>';
     } else {
-      pagadaChip = '<span class="chip" style="font-size:10px;background:#FAEEDA;color:#854F0B;cursor:pointer" onclick="togglePagadaComision(\'' + c.id + '\',true)" title="Clic para marcar como pagada">Pendiente</span>';
+      pagadaChip = '<span class="chip" style="font-size:10px;background:#FAEEDA;color:#854F0B;cursor:pointer" onclick="togglePagadaComision(\'' + c.id + '\',true)" title="Clic para pagarla">Pendiente</span>';
     }
-    const fechaPagoTip = c.pagada && c.fecha_pago ? '<div style="font-size:10px;color:var(--muted)">Pagada: '+new Date(c.fecha_pago).toLocaleDateString('es-ES',{day:'2-digit',month:'short'})+'</div>' : '';
+    const fechaPagoTip = c.pagada && c.fecha_pago ? '<div style="font-size:10px;color:var(--muted)">Pagada: '+new Date(c.fecha_pago).toLocaleDateString('es-ES',{day:'2-digit',month:'short'})+(_pagosCaja.has(_comPagoKey(c)) ? ' · '+esc(METODOS_LABEL[_pagosCaja.get(_comPagoKey(c)).metodo]||'') : '')+'</div>' : '';
     const rowBg = c.en_espera ? 'background:rgba(124,58,237,.06)' : (c.pagada && c.activa ? 'background:rgba(34,197,94,.05)' : '');
     const comColor = !c.activa ? 'var(--muted)' : c.en_espera ? '#7C3AED' : (c.pagada ? 'var(--ok)' : '#854F0B');
 
@@ -22937,6 +23020,18 @@ function renderRepComisiones(){
     + '</table></div>';
 }
 
+/* v16.81: buscador de Comisiones (producto, SKU, variante, n.º de pedido o venta y cliente). Sin importar tildes ni
+   mayúsculas; con varias palabras deben aparecer todas. Busca dentro del período y los filtros elegidos. */
+let _comBuscaT = null;
+function comBuscar(){
+  const x = qs('#rep_com_q_x'); if(x) x.hidden = !(qs('#rep_com_q')?.value);
+  clearTimeout(_comBuscaT); _comBuscaT = setTimeout(renderRepComisiones, 150);
+}
+function comBuscarLimpiar(){
+  const i = qs('#rep_com_q'); if(i){ i.value = ''; i.focus(); }
+  const x = qs('#rep_com_q_x'); if(x) x.hidden = true;
+  clearTimeout(_comBuscaT); renderRepComisiones();
+}
 function comLimpiarTodosFiltrosCol(){
   Object.values(_comFiltros).forEach(s => s.clear());
   comActualizarBotonesFiltro();
@@ -23024,32 +23119,240 @@ function importarComisionesPedidosExistentes(){
 // ── /TEMP_IMPORT_COM ─────────────────────────────────────────────────────────
 
 function togglePagadaComision(comisionId, pagada){
+  if(pagada){ abrirPagoComisiones([comisionId]); return; }        // v16.83: pregunta el método y registra el gasto
   const all = loadComisiones();
-  const idx = all.findIndex(c => String(c.id) === String(comisionId));
-  if(idx < 0) return;
-  all[idx].pagada = pagada;
-  all[idx].fecha_pago = pagada ? new Date().toISOString() : null;
+  const c = all.find(x => String(x.id) === String(comisionId));
+  if(!c) return;
+  const mov = _comMovPago(c);
+  if(mov){ deshacerPagoComisiones(mov); return; }                 // se pagó con un gasto en Caja: se deshacen juntos
+  c.pagada = false; c.fecha_pago = null;
   saveComisiones(all);
-  upsertComision(all[idx]);
+  upsertComision(c);
   renderRepComisiones();
-  toast(pagada ? 'Comisión marcada como pagada' : 'Comisión marcada como pendiente', pagada ? 'ok' : 'warn');
+  toast('Comisión marcada como pendiente','warn');
 }
 
+/* ══ v16.83: PAGO DE COMISIONES ══
+   Al pagar se pregunta el método y se registra el gasto en Caja, uno por vendedor. El gasto y sus comisiones quedan
+   unidos por la hora del pago: caja.ref_tipo='comision' y caja.ref_id = comision.fecha_pago en milisegundos (así no hizo
+   falta tocar la base). Eliminar ese gasto devuelve sus comisiones a pendientes, y al revés. */
+const _comPagoKey = c => c && c.fecha_pago ? String(new Date(c.fecha_pago).getTime()) : '';
+const _comSuma = arr => round2(arr.reduce((a,c)=>a+(parseFloat(c.monto_comision)||0),0));
+const _comEsPend = c => c.activa && !c.pagada && !c.en_espera;    // las «en espera» aún no se pagan
+function _comMovPago(c){
+  const k = c && c.pagada ? _comPagoKey(c) : '';
+  return k ? (loadCajaMov().find(m => m.ref_tipo==='comision' && String(m.ref_id)===k) || null) : null;
+}
+let _comPagoIds = [], _comPagoBusy = false;
+
+// Paga SOLO las pendientes que se están viendo (período, filtros y búsqueda)
 function pagarTodasComisiones(){
-  const all = loadComisiones();
-  const pendientes = all.filter(c => c.activa && !c.pagada && !c.en_espera);   // v16.77: las «en espera» aún no se pagan
-  if(!pendientes.length){ toast('No hay comisiones pendientes','warn'); return; }
-  const total = pendientes.reduce((a,c)=>a+c.monto_comision,0);
-  if(!confirm('¿Marcar ' + pendientes.length + ' comisiones como pagadas por ' + euro(total) + '?')) return;
-  const ahora = new Date().toISOString();
-  pendientes.forEach(c => {
-    c.pagada = true;
-    c.fecha_pago = ahora;
-    upsertComision(c);
+  clearTimeout(_comBuscaT); renderRepComisiones();                // por si la búsqueda aún no se había aplicado
+  abrirPagoComisiones(((window._kpiComGroups||{}).pendiente||[]).map(r => r.c.id), true);
+}
+function _comPorVendedor(lista){
+  const m = new Map(); lista.forEach(c => { const k = c.vendedor_nom||'Sin vendedor'; if(!m.has(k)) m.set(k, []); m.get(k).push(c); });
+  return [...m.entries()];
+}
+function abrirPagoComisiones(ids, deVista){
+  const set = new Set((ids||[]).map(String)), all = loadComisiones();
+  const pagar = all.filter(c => set.has(String(c.id)) && _comEsPend(c));
+  if(!pagar.length){ toast(deVista ? 'No hay comisiones pendientes en lo que estás viendo' : 'Esta comisión ya no está pendiente','warn'); return; }
+  _comPagoIds = pagar.map(c => String(c.id));
+  const quedan = all.filter(c => _comEsPend(c) && !set.has(String(c.id)));
+  const fila = (a,b) => '<div class="com-kpi-fila"><span>'+a+'</span><strong>'+b+'</strong></div>';
+  const cant = n => ' <span style="color:var(--muted);font-weight:400">(' + n + (n===1?' comisión':' comisiones') + ')</span>';
+  qs('#com-pago-res').innerHTML = '<div class="com-kpi-total" style="margin-bottom:8px"><span>Total a pagar</span><strong>' + euro(_comSuma(pagar)) + '</strong></div>'
+    + _comPorVendedor(pagar).map(([v,l]) => fila(esc(v)+cant(l.length), euro(_comSuma(l)))).join('')
+    + (deVista && quedan.length ? '<div class="com-pago-nota">Fuera de lo que estás viendo quedan ' + quedan.length + ' pendientes por ' + euro(_comSuma(quedan)) + '. Esas no se pagan.</div>' : '');
+  const mets = METODOS_TODOS.filter(m => m!=='otro' && (CFG.metodos_activos||METODOS_DEFAULT).includes(m));
+  qs('#com_pago_metodo').innerHTML = '<option value="">Elige el método…</option>' + mets.map(m => '<option value="'+m+'">'+esc(METODOS_LABEL[m]||m)+'</option>').join('');
+  qs('#com_pago_fecha').value = hoyLocal(); qs('#com_pago_fecha').max = hoyLocal();
+  qs('#com_pago_caja').checked = true;
+  comPagoMetodo();
+  openModal('m-com-pago');
+}
+function _comPagoTotal(){ const set = new Set(_comPagoIds); return _comSuma(loadComisiones().filter(c => set.has(String(c.id)) && _comEsPend(c))); }
+// Al elegir el método se propone el monto en su moneda; se puede corregir si se pagó redondeado
+function comPagoMetodo(){
+  const met = qs('#com_pago_metodo').value, usd = metodoEsUsd(met), tasa = getTasaOperativa('caja')||0, tot = _comPagoTotal();
+  qs('#com_pago_monto_lbl').textContent = met ? (usd ? 'Monto que sale (USD)' : 'Monto que sale (Bs)') : 'Monto que sale';
+  const inp = qs('#com_pago_monto'); inp.disabled = !met;
+  inp.value = !met ? '' : usd ? fmtBs(tot) : (tasa>0 ? fmtBs(round2(tot*tasa)) : '');
+  comPagoCalc();
+}
+function _comPagoMov(){
+  const met = qs('#com_pago_metodo').value, usd = metodoEsUsd(met), tasa = getTasaOperativa('caja')||0, monto = parseEU(qs('#com_pago_monto').value||'0')||0;
+  return { tipo:'gasto', categoria:'gasto', subcategoria:'comisiones_vendedor', metodo:met, moneda:usd?'usd':'bs', tasa, monto,
+    monto_bs: usd ? monto*tasa : monto, monto_usd: usd ? monto : (tasa>0 ? monto/tasa : 0), fecha: qs('#com_pago_fecha').value||hoyLocal() };
+}
+function comPagoCalc(){
+  const conCaja = qs('#com_pago_caja').checked, m = _comPagoMov(), tot = _comPagoTotal();
+  qs('#com-pago-caja-campos').style.display = conCaja ? '' : 'none';
+  _pintarSaldoMetodo('#com_pago_saldo', conCaja ? m : { metodo:'' });
+  let t = '';
+  if(m.metodo && m.monto>0){
+    if(m.moneda==='bs') t = 'Equivale a ' + euro(m.monto_usd) + ' · Tasa ' + fmtBs(m.tasa);
+    if(Math.abs(m.monto_usd - tot) > 0.01) t += (t?' · ':'') + 'Las comisiones suman ' + euro(tot);
+  } else if(m.metodo && m.moneda==='bs' && !(m.tasa>0)) t = 'Falta la tasa del día en Configuración para calcular los bolívares.';
+  qs('#com_pago_equiv').textContent = t;
+  const r = conCaja && m.metodo && m.monto>0 ? _evalSaldoEgreso(m) : null, av = qs('#com_pago_aviso');
+  av.style.display = r ? '' : 'none'; if(r) av.textContent = _textoAvisoSaldo(r, m.metodo, true);
+  qs('#com-pago-btn-txt').textContent = conCaja ? 'Pagar y registrar en Caja' : 'Marcar como pagadas';
+}
+// Antes de sacar el dinero: ¿ya las pagó otro dispositivo? Evita registrar el gasto dos veces
+async function _comPagadasEnOtroEquipo(ids){
+  if(!window._supaConectado || typeof SUPA==='undefined' || !SUPA) return [];
+  try{
+    const out = [];
+    for(let i=0;i<ids.length;i+=150){
+      const r = await Promise.race([ SUPA.from('comisiones').select('id,pagada,fecha_pago').in('id', ids.slice(i,i+150)), new Promise(ok=>setTimeout(()=>ok(null),6000)) ]);
+      if(!r || r.error || !Array.isArray(r.data)) return out;     // sin respuesta: se sigue con lo que hay aquí
+      r.data.forEach(x => { if(x.pagada) out.push(x); });
+    }
+    return out;
+  }catch(e){ console.warn('[Comisiones] revisión previa al pago', e.message); return []; }
+}
+async function confirmarPagoComisiones(){
+  if(_comPagoBusy) return;
+  const conCaja = qs('#com_pago_caja').checked, base = _comPagoMov();
+  if(base.fecha > hoyLocal()){ toast('La fecha del pago no puede ser futura','warn'); return; }
+  if(conCaja){
+    if(!base.metodo){ toast('Elige con qué método pagaste','warn'); return; }
+    if(base.moneda==='bs' && !(base.tasa>0)){ toast('Configura la tasa del día para pagar en bolívares','warn'); return; }
+    if(!(base.monto>0)){ toast('Ingresa un monto válido','warn'); return; }
+  }
+  _comPagoBusy = true; const btn = qs('#com-pago-btn'); if(btn) btn.disabled = true;
+  try{
+    const ya = await _comPagadasEnOtroEquipo(_comPagoIds);
+    if(ya.length){
+      const m = new Map(ya.map(x => [String(x.id), x])), l = loadComisiones();
+      l.forEach(c => { const x = m.get(String(c.id)); if(x){ c.pagada = true; c.fecha_pago = x.fecha_pago; } });
+      saveComisiones(l); renderRepComisiones();
+      const resto = _comPagoIds.filter(id => !m.has(id));
+      toast((ya.length===1?'1 comisión ya se había pagado':ya.length+' comisiones ya se habían pagado')+' desde otro dispositivo. No se pagó nada: revisa el total','warn');
+      closeModal('m-com-kpi');
+      if(resto.length) abrirPagoComisiones(resto); else closeModal('m-com-pago');
+      return;
+    }
+    const set = new Set(_comPagoIds), all = loadComisiones(), pagar = all.filter(c => set.has(String(c.id)) && _comEsPend(c));
+    if(!pagar.length){ closeModal('m-com-pago'); renderRepComisiones(); toast('Esas comisiones ya no están pendientes','warn'); return; }
+    if(conCaja && !confirmarSaldoEgreso(base)) return;            // la cuenta quedaría en negativo
+
+    const caja = loadCajaMov(), usados = new Set(caja.filter(m=>m.ref_tipo==='comision').map(m=>String(m.ref_id)));
+    const a = new Date(), hora = [a.getHours(),a.getMinutes(),a.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':')+'.'+String(a.getMilliseconds()).padStart(3,'0');
+    let ms = new Date(base.fecha+'T'+hora).getTime(), idMov = Date.now(), resta = base.monto;
+    const tot = _comSuma(pagar), grupos = _comPorVendedor(pagar), movs = [];
+    grupos.forEach(([vend,l], i) => {
+      while(usados.has(String(ms))) ms++;
+      usados.add(String(ms));
+      const iso = new Date(ms).toISOString();
+      l.forEach(c => { c.pagada = true; c.fecha_pago = iso; });
+      if(!conCaja) return;
+      const monto = i===grupos.length-1 ? round2(resta) : round2(base.monto * _comSuma(l) / (tot||1)); resta = round2(resta - monto);
+      const usd = base.moneda==='usd', peds = [...new Set(l.map(c => c.pedido_num || c.venta_numero).filter(Boolean))].sort();
+      const que = peds.length<=4 ? peds.join(', ') : peds.length+' pedidos, '+peds[0]+' a '+peds[peds.length-1];
+      movs.push({ ...base, id:idMov+i, monto, monto_bs: usd?monto*base.tasa:monto, monto_usd: usd?monto:monto/base.tasa,
+        nota:'Comisiones de '+vend+' — '+l.length+(l.length===1?' comisión':' comisiones')+(que?' ('+que+')':''),
+        ref_id:ms, ref_tipo:'comision', signo:-1, usuario_id:CURRENT_USR_ID||null, usuario_nom:CURRENT_USR_NOM||null });
+    });
+    if(movs.length){
+      _asegurarCajaAbierta();
+      const cj = loadCajaMov(); movs.forEach(m => cj.push(m)); saveCajaMov(cj);
+      movs.forEach(m => upsertCajaMov(m));
+    }
+    saveComisiones(all);
+    pagar.forEach(c => upsertComision(c));
+    closeModal('m-com-pago'); closeModal('m-com-kpi');
+    renderRepComisiones(); if(movs.length) _comRefrescarCaja();
+    toast((pagar.length===1?'1 comisión pagada':pagar.length+' comisiones pagadas')+' por '+euro(_comSuma(pagar))+(movs.length?' · Gasto registrado en Caja':''),'ok');
+  } finally { _comPagoBusy = false; if(btn) btn.disabled = false; }
+}
+function _comRefrescarCaja(){
+  ['renderCaja','renderSaldosMoneda','renderDash','renderCuentas'].forEach(f => { try{ if(typeof window[f]==='function') window[f](); }catch(e){ console.warn('[Comisiones]', f, e); } });
+}
+// Borra el gasto de Caja y devuelve a pendientes las comisiones que se pagaron con él
+async function deshacerPagoComisiones(mov){
+  const k = String(mov.ref_id), all = loadComisiones(), suyas = all.filter(c => c.pagada && _comPagoKey(c)===k);
+  const monto = mov.moneda==='usd' ? '$ '+fmtBs(mov.monto) : fmtBs(mov.monto)+' Bs';
+  if(!confirm('¿Deshacer este pago de comisiones?\n\n' + (mov.nota||'') + '\n' + monto + ' · ' + (METODOS_LABEL[mov.metodo]||mov.metodo||'') + ' · ' + fmtFecha(mov.fecha)
+    + '\n\nSe elimina el gasto de Caja' + (suyas.length ? ' y ' + (suyas.length===1 ? 'la comisión vuelve' : 'las ' + suyas.length + ' comisiones vuelven') + ' a quedar por pagar.' : '.'))) return;
+  if(typeof _addBorrado==='function') _addBorrado('caja_movimientos', mov.id);
+  await deleteFromSupabase('caja_movimientos', mov.id);
+  saveCajaMov(loadCajaMov().filter(m => String(m.id)!==String(mov.id)));
+  const l = loadComisiones(), vuelven = l.filter(c => c.pagada && _comPagoKey(c)===k);
+  vuelven.forEach(c => { c.pagada = false; c.fecha_pago = null; });
+  saveComisiones(l); vuelven.forEach(c => upsertComision(c));
+  if(qs('#rep-tab-comisiones')) renderRepComisiones();
+  _comRefrescarCaja();
+  toast('Pago deshecho'+(vuelven.length ? ': '+(vuelven.length===1?'1 comisión vuelve':vuelven.length+' comisiones vuelven')+' a pendientes' : ''),'ok');
+}
+
+/* v16.82: detalle de un KPI de Comisiones, igual que en Pedidos: resumen, lista por pedido, imprimir, y al tocar
+   un pedido se abre con «Volver» a esta lista. Muestra lo mismo que se está viendo (período, filtros y búsqueda). */
+const COM_KPI_TIT = { espera:'En espera', pendiente:'Pendientes de pago', pagada:'Pagadas', desactivada:'Desactivadas' };
+function _comKpiDatos(g){
+  const rows = (window._kpiComGroups||{})[g] || [];
+  const monto = r => parseFloat(r.c.monto_comision)||0, suma = arr => round2(arr.reduce((a,r)=>a+monto(r),0));
+  const vend = {}, prod = {}, peds = new Map();
+  rows.forEach(r => {
+    const v = r.c.vendedor_nom||'Sin vendedor'; (vend[v]=vend[v]||[]).push(r);
+    const p = r.c.producto_nom||'—', x = prod[p] = prod[p]||{ cant:0, total:0 };
+    x.cant += r.it ? (parseFloat(r.it.cant)||1) : 1; x.total += monto(r);
+    const k = _comGrupoKey(r.c); if(!peds.has(k)) peds.set(k, []); peds.get(k).push(r);
   });
-  saveComisiones(all);
-  renderRepComisiones();
-  toast(pendientes.length + ' comisiones marcadas como pagadas','ok');
+  return { rows, total:suma(rows), suma, vend:Object.entries(vend).map(([n,l])=>[n,l.length,suma(l)]).sort((a,b)=>b[2]-a[2]),
+    prod:Object.entries(prod).sort((a,b)=>b[1].total-a[1].total), peds:[...peds.values()] };
+}
+function _comLineaTxt(r){
+  const it = r.it || {}, v = r.it ? [it.talla?tallaVisible(it.talla):'', it.color, it.estampado, it.caracteristica, cajaTxt(it)].filter(Boolean).join(' · ') : '';
+  return (r.it ? (parseFloat(it.cant)||1)+'× ' : '') + esc(r.c.producto_nom||'—') + (v?' <span class="com-var">'+esc(v)+'</span>':'') + ' <span style="white-space:nowrap">('+r.c.porcentaje+'%)</span>';
+}
+function comKpiDetalle(g){
+  const d = _comKpiDatos(g), ct = qs('#com-kpi-body'); if(!ct) return;
+  if(!d.rows.length){ toast('Sin comisiones en esta categoría','info'); return; }
+  qs('#com-kpi-titulo').innerHTML = esc(COM_KPI_TIT[g]) + ' <span style="color:var(--muted);font-weight:400">(' + d.rows.length + ' · ' + d.peds.length + ' pedido' + (d.peds.length===1?'':'s') + ')</span>';
+  const fila = (a,b) => '<div class="com-kpi-fila"><span>'+a+'</span><strong>'+b+'</strong></div>';
+  const varios = d.vend.length > 1;
+  const lista = d.peds.map(l => {
+    const o = l[0].origen, pid = o.p ? String(o.p.id) : '', est = o.p ? (o.p.estado||'pendiente') : '';
+    const ref = o.pedNum ? o.pedNum.replace('PED-','#') : (o.venNum||'—');
+    const cuerpo = '<div style="min-width:0;flex:1"><div style="font-weight:600;font-size:13px">' + esc(ref) + ' — ' + esc(o.cliente||'Sin cliente')
+      + (est ? ' <span class="chip '+(CHIP_EST[est]||'')+'" style="font-size:10px">'+esc(PED_ESTADOS[est]||est)+'</span>' : '') + '</div>'
+      + '<div style="font-size:12px;color:var(--muted);margin-top:2px">' + l.map(_comLineaTxt).join(', ') + (varios ? ' · ' + esc(l[0].c.vendedor_nom||'') : '') + (o.pedNum ? '' : ' · Venta directa') + '</div></div>'
+      + '<strong style="white-space:nowrap;font-size:13px">' + euro(d.suma(l)) + '</strong>';
+    return pid
+      ? '<div class="kpi-ped-row" role="button" tabindex="0" title="Abrir pedido" onclick="comKpiAbrirPedido(\''+esc(pid)+'\',\''+g+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}">'+cuerpo
+        + '<svg class="kpi-ped-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div>'
+      : '<div class="kpi-ped-row" style="cursor:default">'+cuerpo+'</div>';
+  }).join('');
+  ct.innerHTML = '<div class="com-kpi-total"><span>Total en comisiones</span><strong>' + euro(d.total) + '</strong></div>'
+    + '<div class="com-kpi-acc"><button class="btn btn-sm" type="button" onclick="comKpiImprimir(\''+g+'\')">'+gmIco('print',14,14)+' Imprimir</button>'
+    + (g==='pendiente' ? '<button class="btn btn-sm" type="button" onclick="pagarTodasComisiones()" style="background:#0F6E56;color:#fff;border:none">'+gmIco('check',14,14)+' Pagar '+(d.rows.length===1?'esta':'estas '+d.rows.length)+'</button>' : '') + '</div>'
+    + '<div class="com-kpi-sub">Por vendedor</div>' + d.vend.map(([n,c,t]) => fila(esc(n)+' <span style="color:var(--muted);font-weight:400">('+c+')</span>', euro(t))).join('')
+    + '<div class="com-kpi-sub">Resumen de productos</div>' + d.prod.map(([n,x]) => fila(esc(n)+' <span style="color:var(--muted);font-weight:400">×'+x.cant+'</span>', euro(x.total))).join('')
+    + '<div class="com-kpi-sub">Detalle por pedido</div>' + lista;
+  openModal('m-com-kpi');
+  const m = qs('#m-com-kpi .modal'); if(m) m.scrollTop = 0;
+}
+function comKpiAbrirPedido(id, g){
+  const idx = loadPed().findIndex(x => String(x.id)===String(id));
+  if(idx<0){ toast('No se encontró el pedido','warn'); return; }
+  closeModal('m-com-kpi');
+  window._pedVolverKpi = { tipo:'comision', grupo:g, titulo:COM_KPI_TIT[g] };
+  verPedido(idx);
+}
+function comKpiImprimir(g){
+  const d = _comKpiDatos(g); if(!d.rows.length) return;
+  const win = window.open('','_blank','width=900,height=600');
+  if(!win){ toast('Activa las ventanas emergentes para imprimir','warn'); return; }
+  const per = (_repDesde?fmtFecha(_repDesde):'Inicio') + ' a ' + (_repHasta?fmtFecha(_repHasta):'hoy');
+  win.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Comisiones · '+esc(COM_KPI_TIT[g])+'</title><style>body{font-family:Arial,sans-serif;font-size:12px;color:#1a1a2e;padding:16px}h2{font-size:16px;margin:0 0 2px}p{color:#666;margin:0 0 12px}table{width:100%;border-collapse:collapse;margin-bottom:12px}th{background:#f3f4f6;text-align:left;padding:5px 6px;font-size:10px;text-transform:uppercase;color:#666}td{padding:5px 6px;border-bottom:1px solid #eee;vertical-align:top}.r{text-align:right;white-space:nowrap}.com-var{color:#be185d;font-weight:600}tr{page-break-inside:avoid}@media print{@page{margin:10mm}}</style></head><body>'
+    + '<h2>'+esc(CFG.negocio||'GestioMada')+' · Comisiones: '+esc(COM_KPI_TIT[g])+'</h2><p>Período: '+esc(per)+' · '+d.rows.length+' comisiones · '+d.vend.map(([n,c,t])=>esc(n)+' '+euro(t)).join(' · ')+'</p>'
+    + '<table><thead><tr><th>Pedido</th><th>Cliente</th><th>Vendedor</th><th>Productos</th><th class="r">Venta</th><th class="r">Comisión</th></tr></thead><tbody>'
+    + d.peds.map(l => { const o=l[0].origen; return '<tr><td>'+esc(o.pedNum||o.venNum||'—')+'</td><td>'+esc(o.cliente||'—')+'</td><td>'+esc(l[0].c.vendedor_nom||'')+'</td><td>'+l.map(_comLineaTxt).join('<br>')+'</td><td class="r">'+euro(l.reduce((a,r)=>a+(parseFloat(r.c.monto_venta)||0),0))+'</td><td class="r"><b>'+euro(d.suma(l))+'</b></td></tr>'; }).join('')
+    + '</tbody><tfoot><tr><td colspan="5" class="r"><b>Total</b></td><td class="r"><b>'+euro(d.total)+'</b></td></tr></tfoot></table></body></html>');
+  win.document.close(); win.focus(); setTimeout(()=>win.print(),400);
 }
 
 function toggleComision(comisionId, activa){
@@ -23057,11 +23360,12 @@ function toggleComision(comisionId, activa){
   const idx = all.findIndex(c => String(c.id) === String(comisionId));
   if(idx < 0) return;
   all[idx].activa = activa;
-  if(!activa){ all[idx].pagada = false; all[idx].fecha_pago = null; }
+  const _movPago = _comMovPago(all[idx]);                          // v16.83: si ya salió el dinero de Caja, no se olvida que está pagada
+  if(!activa && !_movPago){ all[idx].pagada = false; all[idx].fecha_pago = null; }
   saveComisiones(all);
   upsertComision(all[idx]);
   renderRepComisiones();
-  toast(activa ? 'Comisión activada' : 'Comisión desactivada', activa ? 'ok' : 'warn');
+  toast(activa ? 'Comisión activada' : 'Comisión desactivada' + (_movPago ? '. Ya estaba pagada: el gasto sigue en Caja' : ''), activa ? 'ok' : 'warn');
 }
 
 /* ════════════════════════════════════════════
@@ -26803,6 +27107,7 @@ const SUBCAT_GASTO_LABEL = {
   transporte:    'Transporte / Delivery',
   impuestos:     'Impuestos / Tributos',
   comisiones:    'Comisiones bancarias',
+  comisiones_vendedor: 'Comisiones de vendedores',   // v16.83
   empaque:       'Empaque / Embalaje',
   capex:         'Inversión / Equipos (CAPEX)',
   proveedores:   'Pago a proveedores (CxP)',
@@ -26813,7 +27118,7 @@ const SUBCAT_GASTO_LABEL = {
 const SUBCAT_GASTO_COLOR = {
   alquiler:'#8b5cf6', servicios:'#3b82f6', sueldos:'#ec4899', insumos:'#f59e0b',
   marketing:'#10b981', mantenimiento:'#6366f1', transporte:'#14b8a6',
-  impuestos:'#ef4444', comisiones:'#f97316', empaque:'#a855f7',
+  impuestos:'#ef4444', comisiones:'#f97316', comisiones_vendedor:'#7c3aed', empaque:'#a855f7',
   capex:'#0ea5e9', proveedores:'#0d9488', otros:'#6b7280', merma:'#dc2626', '':'#9ca3af'
 };
 
@@ -29737,6 +30042,7 @@ function renderDashFinanzas(){
         </select>
       </div>
     </div>
+    <div id="mmov_saldo_met" class="mmov-saldo" aria-live="polite" style="display:none"></div>
     <div class="frow">
       <div class="fg" style="flex:2">
         <label id="mmov_monto_lbl">Monto (Bs)</label>
@@ -29786,6 +30092,7 @@ function renderDashFinanzas(){
           <option value="transporte">Transporte / Delivery</option>
           <option value="impuestos">Impuestos / Tributos</option>
           <option value="comisiones">Comisiones bancarias</option>
+          <option value="comisiones_vendedor">Comisiones de vendedores</option>
           <option value="empaque">Empaque / Embalaje</option>
           <option value="capex">Inversión / Equipos (CAPEX)</option>
           <option value="proveedores">Pago a proveedores (CxP)</option>
@@ -30606,6 +30913,37 @@ async function eliminarTarea(){
   </div>
 </div>
 
+<div class="modal-bg" id="m-com-kpi" role="dialog" aria-modal="true" aria-labelledby="com-kpi-titulo">
+  <div class="modal" tabindex="-1" style="max-width:560px">
+    <button class="modal-close" onclick="closeModal('m-com-kpi')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    <div class="modal-title" id="com-kpi-titulo"></div>
+    <div id="com-kpi-body"></div>
+  </div>
+</div>
+
+<!-- ══ MODAL: Pagar comisiones (v16.83) ══ -->
+<div class="modal-bg" id="m-com-pago" role="dialog" aria-modal="true" aria-labelledby="com-pago-titulo">
+  <div class="modal" tabindex="-1" style="max-width:460px">
+    <button class="modal-close" onclick="closeModal('m-com-pago')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    <div class="modal-title" id="com-pago-titulo">Pagar comisiones</div>
+    <div id="com-pago-res"></div>
+    <label class="com-pago-chk"><span>Registrar el gasto en Caja<small>Apágalo solo si ese dinero ya lo anotaste aparte.</small></span>
+      <span class="gm-toggle-mini"><input type="checkbox" id="com_pago_caja" checked onchange="comPagoCalc()"/><span class="gm-toggle-track"><span class="gm-toggle-thumb"></span></span></span></label>
+    <div id="com-pago-caja-campos">
+      <div class="fg"><label for="com_pago_metodo">Método de pago</label><select id="com_pago_metodo" onchange="comPagoMetodo()"></select></div>
+      <div id="com_pago_saldo" class="mmov-saldo" aria-live="polite" style="display:none"></div>
+      <div class="fg"><label for="com_pago_monto" id="com_pago_monto_lbl">Monto que sale</label><input type="text" id="com_pago_monto" inputmode="decimal" placeholder="0,00" oninput="comPagoCalc()"/></div>
+      <div id="com_pago_equiv"></div>
+      <div id="com_pago_aviso" style="display:none"></div>
+    </div>
+    <div class="fg"><label for="com_pago_fecha">Fecha del pago</label><input type="date" id="com_pago_fecha"/></div>
+    <div class="btn-row" style="margin-top:12px">
+      <button class="btn btn-brand" id="com-pago-btn" onclick="confirmarPagoComisiones()"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M20 6L9 17l-5-5"/></svg> <span id="com-pago-btn-txt">Pagar y registrar en Caja</span></button>
+      <button class="btn" onclick="closeModal('m-com-pago')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-bg" id="m-descuadres" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:600px">
     <button class="modal-close" onclick="closeModal('m-descuadres')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
@@ -30741,7 +31079,7 @@ async function eliminarTarea(){
   const btnCheck = document.getElementById('btn_pwa_check_updates');
   const btnApply = document.getElementById('btn_pwa_apply_update');
   const statusEl = document.getElementById('pwa_update_status');
-  const APP_VERSION = 'v16_80';
+  const APP_VERSION = 'v16_83';
 
   function setStatus(t){ if(statusEl) statusEl.textContent = t; }
   function hasSW(){ return ('serviceWorker' in navigator); }
