@@ -611,13 +611,84 @@ async function _procesarColaUpsertsPendientes(){
       let { error } = await SUPA.from(item.tabla).upsert([mapeado], { onConflict: 'id' });
       const _sinFK2 = _filasSinPedidoIdSiFK(item.tabla, error, [mapeado]); // v16.41
       if(_sinFK2) ({ error } = await SUPA.from(item.tabla).upsert(_sinFK2, { onConflict: 'id' }));
+      if(_esNumeroRepetido(item.tabla, error)){ const _rn = await _renumerarYSubir(item.tabla, item.registro); error = _rn.ok ? null : _rn.error; }   // v16.78
       if(error){ console.warn('[cola pendientes]', item.tabla, error.message); restantes.push(item); }
     }catch(e){ console.warn('[cola pendientes]', item.tabla, e.message); restantes.push(item); }
   }
-  _guardarColaPend(restantes);
+  // v16.78: conservar lo que se haya encolado MIENTRAS se subía (antes se perdía al guardar «restantes»)
+  const _vistos = new Set(cola.map(c => c.tabla+'|'+(c.registro&&c.registro.id)+'|'+c.ts));
+  const _nuevos = _cargarColaPend().filter(c => !_vistos.has(c.tabla+'|'+(c.registro&&c.registro.id)+'|'+c.ts));
+  const _claveN = new Set(_nuevos.map(c => c.tabla+'|'+(c.registro&&c.registro.id)));
+  _guardarColaPend(restantes.filter(c => !_claveN.has(c.tabla+'|'+(c.registro&&c.registro.id))).concat(_nuevos));
   const subidos = cola.length - restantes.length - conflictos;
   if(subidos > 0 && typeof toast === 'function') toast(`✓ ${subidos} cambio(s) pendiente(s) sincronizados`, 'ok');
   if(conflictos > 0 && typeof toast === 'function') toast(`⚠ ${conflictos} conflicto(s) de sincronización — revísalos en Configuración`, 'warn');
+}
+
+/* v16.78: número repetido entre equipos.
+   Cada equipo calcula el siguiente VEN-/PED- con lo que tiene guardado; si dos registran casi a la vez (o uno está
+   atrasado) sale el mismo número y la nube rechaza el segundo. Antes ese registro se quedaba para siempre en la cola
+   de este equipo y nadie más lo veía. Ahora toma el siguiente número libre, se sube y se avisa. */
+function _esNumeroRepetido(tabla, error){
+  return (tabla==='ventas' || tabla==='pedidos') && !!error && error.code==='23505' && /numero/i.test((error.message||'')+' '+(error.details||''));
+}
+async function _renumerarYSubir(tabla, reg){
+  const esVen = tabla==='ventas', pref = esVen ? 'VEN-' : 'PED-', viejo = reg.numero || '';
+  const nDe = x => parseInt(String((x&&x.numero)||'').replace(pref,''),10) || 0;
+  let error = null;
+  for(let i=0; i<4; i++){
+    const r = await SUPA.from(tabla).select('numero').order('numero',{ascending:false}).limit(20);
+    if(r.error) return { ok:false, error:r.error };
+    const locales = (esVen ? loadVen() : loadPed()).filter(x => String(x.id)!==String(reg.id));
+    const nuevo = pref + String(Math.max(0, ...(r.data||[]).map(nDe), ...locales.map(nDe)) + 1).padStart(4,'0');
+    reg.numero = nuevo;
+    const fila = mapearParaSupa(tabla, reg);
+    ({ error } = await SUPA.from(tabla).upsert([fila], { onConflict:'id' }));
+    const sinFK = _filasSinPedidoIdSiFK(tabla, error, [fila]);
+    if(sinFK) ({ error } = await SUPA.from(tabla).upsert(sinFK, { onConflict:'id' }));
+    if(!error){ _propagarNumeroNuevo(tabla, reg, viejo, nuevo); return { ok:true, numero:nuevo }; }
+    if(!_esNumeroRepetido(tabla, error)) break;
+  }
+  reg.numero = viejo;
+  return { ok:false, error };
+}
+// Lleva el número nuevo a todo lo que lo menciona: la lista local, comisiones, envíos, notas de Caja y de Ventas.
+function _propagarNumeroNuevo(tabla, reg, viejo, nuevo){
+  const esVen = tabla==='ventas', id = String(reg.id);
+  const re = new RegExp(escapeRegExpGM(viejo)+'(?!\\d)','g');
+  try{
+    const lista = esVen ? loadVen() : loadPed(), i = lista.findIndex(x => String(x.id)===id);
+    if(i>=0){ lista[i].numero = nuevo; (esVen ? saveVen : savePed)(lista); }
+    const coms = loadComisiones(); let hubo = false;
+    coms.forEach(c => {
+      if(esVen ? String(c.venta_id)!==id : String(c.pedido_id)!==id) return;
+      if(esVen) c.venta_numero = nuevo; else c.pedido_num = nuevo;
+      hubo = true; upsertComision(c);
+    });
+    if(hubo) saveComisiones(coms);
+    const caja = loadCajaMov(); hubo = false;
+    caja.forEach(m => {
+      if(!m || String(m.ref_id)!==id || String(m.ref_tipo||'')!==(esVen?'venta':'pedido')) return;
+      const n = String(m.nota||'').replace(re, nuevo);
+      if(n!==m.nota){ m.nota = n; hubo = true; upsertCajaMov(m); }
+    });
+    if(hubo) saveCajaMov(caja);
+    if(!esVen){
+      const env = loadEnv(); hubo = false;
+      env.forEach(e => { if(e && String(e.pedido_id)===id && e.pedido_num!==nuevo){ e.pedido_num = nuevo; hubo = true; } });
+      if(hubo) saveEnv(env);
+      const vs = loadVen(); hubo = false;
+      vs.forEach(v => {
+        if(String(v.pedido_id||v.pedido_ref||'')!==id) return;
+        const n = String(v.notas||'').replace(re, nuevo);
+        if(n!==v.notas || v.pedido_num){ v.notas = n; v.pedido_num = nuevo; hubo = true; upsertVenta(v); }
+      });
+      if(hubo) saveVen(vs);
+    }
+  }catch(e){ console.warn('[número repetido]', e); }
+  toast('El número '+viejo+' ya lo había usado otro equipo: '+(esVen?'esta venta':'este pedido')+' ahora es '+nuevo+'.','warn',12000);
+  console.warn('[número repetido]', tabla, reg.id, viejo, '→', nuevo);
+  try{ if(typeof renderDash==='function') renderDash(); if(!esVen && typeof renderPedidos==='function') renderPedidos(); }catch(e){}
 }
 
 // ── Upsert por fila — solo sube el registro que cambió, nunca el array completo ──
@@ -668,6 +739,7 @@ async function upsertFila(tabla, registro){
     let { error } = await SUPA.from(tabla).upsert([mapeado], { onConflict: 'id' });
     const _sinFK1 = _filasSinPedidoIdSiFK(tabla, error, [mapeado]); // v16.41
     if(_sinFK1) ({ error } = await SUPA.from(tabla).upsert(_sinFK1, { onConflict: 'id' }));
+    if(_esNumeroRepetido(tabla, error)){ const _rn = await _renumerarYSubir(tabla, registro); error = _rn.ok ? null : _rn.error; }   // v16.78
     if(error){
       const msg = (error.message||'').toLowerCase();
       const code = error.code || '';
@@ -727,7 +799,8 @@ async function _guardarPedidoConfirmado(pNuevo, pAntes){
       }
     }
     // 2. Guardar y esperar confirmación
-    const { error } = await SUPA.from('pedidos').upsert([mapearParaSupa('pedidos', pNuevo)], { onConflict: 'id' });
+    let { error } = await SUPA.from('pedidos').upsert([mapearParaSupa('pedidos', pNuevo)], { onConflict: 'id' });
+    if(_esNumeroRepetido('pedidos', error)){ const _rn = await _renumerarYSubir('pedidos', pNuevo); error = _rn.ok ? null : _rn.error; }   // v16.78
     if(error) return { ok:false, motivo:'error', msg:'No se pudo guardar el pedido en la nube ('+error.message+'). No se registró nada.' };
     // 3. Actualizar la huella base de este pedido (para la detección de conflictos)
     try{
@@ -753,15 +826,47 @@ let _entregaEnCurso = false; // evita doble toque mientras se espera a la nube
 const LS_COMISIONES = 'POS.comisiones';
 function loadComisiones(){ try{ return JSON.parse(localStorage.getItem(LS_COMISIONES)||'[]'); }catch(e){ return []; } }
 function saveComisiones(a){ _lsSet(LS_COMISIONES, JSON.stringify(a)); }
+/* v16.77: los productos cuyo nombre termina en «M» o «Mayor» son SIEMPRE al mayor.
+   soloPalabra=true (líneas escritas a mano): solo cuenta la palabra «mayor», porque una M suelta puede ser una talla.
+   No cuentan «talla M» ni medidas como «5 M». */
+function _nombreEsMayor(n, soloPalabra){
+  const t = String(n||'').replace(/\s*\(copia\)\s*$/i,'').trim();
+  if(/(^|\s)mayor$/i.test(t)) return true;
+  if(soloPalabra) return false;
+  return /\sM$/.test(t) && !/(tallas?|\d)\s+M$/i.test(t);
+}
+function tipoVentaDe(prod, nombreItem){
+  if(prod) return (prod.tipo_venta==='mayor' || _nombreEsMayor(prod.nombre)) ? 'mayor' : 'detal';
+  return _nombreEsMayor(nombreItem, true) ? 'mayor' : 'detal';
+}
+// Para guardar un producto: respeta lo elegido, salvo que el nombre diga que es al mayor.
+function _tipoVentaGuardar(nombre, elegido, avisar){
+  if(_nombreEsMayor(nombre)){
+    if(elegido!=='mayor' && avisar) setTimeout(()=>toast('Se guardó «Al mayor»: el nombre termina en M o Mayor','info'), 900);
+    return 'mayor';
+  }
+  return elegido==='mayor' ? 'mayor' : 'detal';
+}
 function getComisionPct(tipo){ return tipo==='mayor'?(CFG.comision_mayor||2):(CFG.comision_detal||5); }
 
+function _vendedorDe(doc){
+  const act = { id: CURRENT_USR_ID, nombre: CURRENT_USR_NOM || '' };
+  if(!doc) return act;
+  const us = loadUsuarios(), n = _normStr(doc.usuario_nom).trim();
+  if(n){
+    const u = us.find(x => _normStr(x.nombre).trim() === n);
+    return u ? { id:u.id, nombre:u.nombre } : { id:null, nombre:doc.usuario_nom };   // ya no existe: sin comisión
+  }
+  const u2 = doc.usuario_id ? us.find(x => String(x.id)===String(doc.usuario_id)) : null;
+  return u2 ? { id:u2.id, nombre:u2.nombre } : act;
+}
 function generarComisionesVenta(venta, opcs){
   // opcs = { en_espera: bool, pedido_id, pedido_num, diseno_usd, extras_usd }
   // en_espera:true  → pedido recién registrado, comisión "En espera"
   // en_espera:false → venta POS directa o entrega de pedido, comisión "Pendiente de pago"
   // diseno_usd/extras_usd: montos de esos dos extras del pedido (USD base, sin diferencial).
   //   Delivery y Envío quedan fuera a propósito — son costos logísticos, no trabajo del vendedor.
-  const enEspera  = opcs && opcs.en_espera  === true;
+  const enEspera  = !!(opcs && opcs.en_espera === true);   // v16.77: sin opcs daba undefined y las ventas directas quedaban «en espera»
   const pedidoId  = (opcs && opcs.pedido_id)  || null;
   const pedidoNum = (opcs && opcs.pedido_num) || null;
   const disenoUsd = parseFloat(opcs && opcs.diseno_usd) || 0;
@@ -771,8 +876,12 @@ function generarComisionesVenta(venta, opcs){
   // Si viene de un pedido (registro o entrega), usar el usuario que CREÓ el pedido.
   // Para ventas POS directas, usar el usuario activo.
   const esDesdePedido = !!(pedidoId || (venta.origen === 'pedido' && venta.usuario_id));
-  const vendedorId  = esDesdePedido ? (venta.usuario_id  || CURRENT_USR_ID)  : CURRENT_USR_ID;
-  const vendedorNom = esDesdePedido ? (venta.usuario_nom || CURRENT_USR_NOM || '') : (CURRENT_USR_NOM || '');
+  // v16.78: la nube no guarda el id del usuario en el pedido, solo su nombre. Antes, al faltar el id se usaba el de quien
+  // ENTREGABA: si Juan Carlos entregaba un pedido de Daniel se creaba una comisión a nombre de Daniel (que no comisiona),
+  // y si Daniel entregaba uno de Juan Carlos podía no crearse ninguna. Ahora manda el nombre de quien creó el pedido.
+  const _vend = _vendedorDe(esDesdePedido ? venta : null);
+  const vendedorId  = _vend.id;
+  const vendedorNom = _vend.nombre;
 
   console.log('[COMISIONES] Inicio — venta/pedido:', venta?.numero||pedidoNum,
     '| en_espera:', enEspera,
@@ -826,7 +935,7 @@ function generarComisionesVenta(venta, opcs){
 
   items.forEach(it => {
     const prod = cat.find(p => String(p.id) === String(it.id_prod));
-    const tipoVenta = prod ? (prod.tipo_venta || 'detal') : 'detal';
+    const tipoVenta = tipoVentaDe(prod, it.nombre);   // v16.77
     const pct = getComisionPct(tipoVenta);
     const montoItem = round2((it.precio_unit || 0) * (it.cant || 1) * difProductos);
     _crearComision(montoItem, tipoVenta, pct, it.nombre || '', it.id_prod || null);
@@ -2811,6 +2920,39 @@ body.dark .musr-chk input:checked ~ .musr-chk-box{background:var(--brand);border
 .tex-f-btn.activo{color:var(--brand);font-weight:700}
 .com-f-btn{background:none;border:none;cursor:pointer;padding:0 1px;font-size:11px;vertical-align:middle;color:var(--muted);line-height:1;transition:color .15s}
 .com-f-btn.activo{color:var(--brand);font-weight:700}
+/* v16.77: detalle de producto y pedido en Comisiones */
+.com-prod{display:flex;gap:10px;align-items:flex-start;min-width:230px}
+.com-foto{width:40px;height:40px;border-radius:10px;object-fit:cover;flex-shrink:0;background:rgba(127,127,127,.12)}
+.com-foto-ph{display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
+.com-prod-tx{min-width:0}
+.com-prod-nom{font-weight:600;line-height:1.3}
+.com-meta{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.35}
+.com-vars{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}
+.com-vars span{font-size:10px;padding:1px 7px;border-radius:999px;background:#ffe3ee;color:#be185d;font-weight:600;white-space:nowrap}
+body.dark .com-vars span{background:rgba(255,121,170,.16);color:#ff9cc3}
+.com-ped-top{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.com-ped{background:none;border:none;padding:4px 0;margin:-4px 0;font:inherit;font-weight:700;color:#be185d;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+body.dark .com-ped{color:#ff9cc3}
+body.dark .com-tabla .cc-com{filter:brightness(1.7)}
+.com-ped-off{font-weight:700}
+.com-cli{margin-top:2px;min-width:110px}
+@media(max-width:760px){
+  .com-tabla,.com-tabla tbody{display:block}
+  .com-tabla thead{display:block;overflow-x:auto;border-bottom:1px solid var(--border)}
+  .com-tabla thead tr{display:flex;border:none!important}
+  .com-tabla thead th{flex-shrink:0;width:auto!important}
+  .com-tabla thead th:nth-child(-n+2){display:none}
+  .com-tabla .com-f-btn{padding:8px 4px}
+  .com-tabla tbody tr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:12px 4px}
+  .com-tabla tbody td{padding:0!important;text-align:left!important}
+  .cc-prd{order:1;flex:1 1 calc(100% - 60px)} .cc-act{order:2;align-self:flex-start}
+  .cc-pdo{order:3;flex:1 1 66%} .cc-com{order:4;font-size:16px}
+  .cc-fec,.cc-vdr,.cc-vta,.cc-pct{font-size:11px}
+  .cc-fec{order:5} .cc-vdr{order:6} .cc-tip{order:7} .cc-pag{order:8;margin-left:auto}
+  .cc-vta{order:9;color:var(--muted)} .cc-vta::before{content:'Venta '}
+  .cc-pct{order:10;color:var(--muted);flex:1 1 50%} .cc-pct::after{content:' de comisión'}
+  .com-prod{min-width:0}
+}
 .repcol-f-btn{background:none;border:none;cursor:pointer;padding:0 1px;font-size:11px;vertical-align:middle;color:var(--muted);line-height:1;transition:color .15s}
 .repcol-f-btn.activo{color:var(--brand);font-weight:700}
 
@@ -5634,6 +5776,10 @@ body.dark .tar-aviso{background:rgba(127,119,221,.18);color:#b9b3ff}
           <div class="dh-alert red" id="dh-alert-descuadre" onclick="verDescuadresPedidos()" title="Pedidos cuyo cobro en Caja no coincide con los pagos del pedido">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
             <span><b id="d-descuadres">0</b> pedido(s) con cobro descuadrado</span>
+          </div>
+          <div class="dh-alert red" id="dh-alert-sinventa" onclick="verPedidosSinVenta()" title="Pedidos entregados que no tienen su venta registrada">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+            <span><b id="d-sinventa">0</b> pedido(s) entregado(s) sin venta</span>
           </div>
           <div class="dh-alert-ok" id="dh-alert-ok" style="display:none">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
@@ -10020,7 +10166,11 @@ async function _limpiarFotosBase64Manual(){
 }
 
 function _gmChangelogRaw(){
-  return 'v16.76: CAMBIO (Env\u00edos) Datos obligatorios: nombre, c\u00e9dula, tel\u00e9fono y direcci\u00f3n del destinatario ya no pueden quedar vac\u00edos. No se puede guardar el env\u00edo sin ellos (los campos que faltan se marcan en rojo) y ninguna etiqueta se imprime si le falta alguno: ni una sola, ni desde un pedido, ni varias juntas (si una est\u00e1 incompleta no sale ninguna y se dice cu\u00e1les corregir). Revisi\u00f3n b\u00e1sica: c\u00e9dula con al menos 5 n\u00fameros, tel\u00e9fono con al menos 10 d\u00edgitos y direcci\u00f3n de verdad (no vale un punto o un cero). En la ventana de imprimir aparece qu\u00e9 falta y el bot\u00f3n \u00abCompletar datos de env\u00edo\u00bb. \n'+
+  return 'v16.80: CORREGIDO (dobles conteos) (1) Clientes: el total de cada cliente cuenta cada compra una sola vez; antes sumaba la venta de entrega y también los pagos del mismo pedido. La ficha muestra bien cuántos pedidos y ventas directas tiene, y el historial ya no repite el pedido y su venta. (2) Reportes → Clientes: mismo arreglo en el ticket promedio, el top y los frecuentes; «Clientes nuevos» y «Sin actividad» ya muestran a quien corresponde. (3) Reportes → Textiles y Bambalinas: las unidades e ingresos salían dobles en los pedidos entregados. (4) Bolívares: el total de los pedidos entregados ya trae el diferencial y se le aplicaba otra vez en «Equivalente en Bs», Ventas de hoy, el detalle de la venta y el recibo impreso. (5) Catálogo: las unidades vendidas de un producto suman todas sus tallas y colores. No cambia ningún dato guardado. \n'+
+  'v16.79: CORREGIDO (Reportes, Finanzas y Dashboard) Los «Pago restante» ya no se suman dos veces: cuando el pedido tiene su venta de entrega, que ya incluye ese cobro, el cobro no se vuelve a sumar en ingresos ni en utilidad. Si el pedido todavía no tiene su venta, el cobro sí cuenta. En Ventas → Historial y en Caja siguen saliendo todos igual. \n'+
+  'v16.78: NUEVO (Dashboard) Aviso «pedido(s) entregado(s) sin venta»: si un pedido queda Entregado y su venta no se registró, aparece aquí y se crea con un toque, con la fecha en que se entregó y sin tocar Caja ni el inventario. Antes de crearla revisa en la nube que no exista ya. CORREGIDO (Pedidos y Ventas) Si dos equipos usan el mismo número a la vez, el segundo toma el siguiente número libre, se sube y se avisa; antes se quedaba guardado solo en ese equipo. Lo que se registra mientras la app está subiendo pendientes ya no se puede perder. CORREGIDO (Comisiones) La comisión de un pedido es siempre de quien lo creó, no de quien lo entrega. \n'+
+  'v16.77: NUEVO (Reportes → Comisiones) Cada comisión muestra ahora la foto del producto, su SKU, la cantidad, la talla, el color, el estampado y la característica, y una columna «Pedido / Cliente» con el número del pedido, su estado, el cliente y la venta. Al tocar el número se abre el pedido, con «Volver» a Comisiones. NUEVO (Catálogo) Los productos cuyo nombre termina en M o Mayor se guardan siempre como «Al mayor» y comisionan con el porcentaje al mayor, también al importar por CSV. CORREGIDO (Pedidos) Elegir «Entregado» en Nuevo o Editar pedido ahora hace la entrega completa: crea la venta, confirma las comisiones y descuenta el inventario; antes solo cambiaba el estado. Si hay saldo pendiente avisa y no lo entrega. Al cambiar el estado desde ese formulario se pide confirmación. CORREGIDO (Comisiones) Al cancelar un pedido, desde el botón Cancelar o desde Editar, se desactivan sus comisiones en espera. Las comisiones de ventas directas (sin pedido) quedan Pendientes de una vez; antes se quedaban «en espera» para siempre. «Pagar todas las pendientes» ya no marca como pagadas las que siguen en espera. \n'+
+  'v16.76: CAMBIO (Env\u00edos) Datos obligatorios: nombre, c\u00e9dula, tel\u00e9fono y direcci\u00f3n del destinatario ya no pueden quedar vac\u00edos. No se puede guardar el env\u00edo sin ellos (los campos que faltan se marcan en rojo) y ninguna etiqueta se imprime si le falta alguno: ni una sola, ni desde un pedido, ni varias juntas (si una est\u00e1 incompleta no sale ninguna y se dice cu\u00e1les corregir). Revisi\u00f3n b\u00e1sica: c\u00e9dula con al menos 5 n\u00fameros, tel\u00e9fono con al menos 10 d\u00edgitos y direcci\u00f3n de verdad (no vale un punto o un cero). En la ventana de imprimir aparece qu\u00e9 falta y el bot\u00f3n \u00abCompletar datos de env\u00edo\u00bb. \n'+
   'v16.75: NUEVO (Pedidos \u2192 Historial del pedido) El historial se conecta con el lote de producci\u00f3n. Cuando un pedido se env\u00eda a producci\u00f3n desde Reportes \u2192 Textiles («Pasar a En Producci\u00f3n»), la l\u00ednea «Pendiente \u2192 En producci\u00f3n» de su historial muestra el lote (Pedido N.) con cu\u00e1ntos pedidos y unidades lleva, y el bot\u00f3n «Ver lote», que abre Reportes \u2192 Textiles con ese lote desplegado y resaltado. Si el lote se deshizo, la l\u00ednea de vuelta a Pendiente lo indica. Funciona tambi\u00e9n con los lotes que ya se hab\u00edan enviado (los \u00faltimos 100); si no hay l\u00ednea de estado que coincida, el lote aparece como l\u00ednea propia. La hoja de pedido impresa tambi\u00e9n dice en qu\u00e9 lote se fue. Sin cambios en la base de datos. \n'+
   'v16.74: NUEVO M\u00f3dulo «Tareas pendientes» (men\u00fa: debajo de Dashboard; en el celular, en «M\u00e1s»). Lista de pendientes con casilla para marcarlas hechas, agrupada en Atrasadas, Hoy, Ma\u00f1ana, Pr\u00f3ximos 7 d\u00edas, M\u00e1s adelante y Sin fecha, con KPIs como los de Pedidos (toca uno para ir a su grupo). Cada tarea lleva fecha (atajos Hoy, Ma\u00f1ana, Pasado ma\u00f1ana, En una semana), hora opcional, tipo (Cliente, Proveedor, Pedido, Pago\u2026), contacto, marca de Importante y notas. Si el contacto tiene un tel\u00e9fono aparece el bot\u00f3n de WhatsApp. Campo de agregado r\u00e1pido: escribir y Enter. PRIVACIDAD: cada tarea es de quien la tiene asignada; lo hace cumplir Supabase (nueva tabla tareas con reglas RLS), no solo la pantalla: un empleado nunca recibe las tareas del administrador. El admin ve todo (selector Mis tareas / Las de mi equipo / Todas) y es el \u00fanico que puede asignarle tareas a otra persona; quien recibe una tarea del admin solo puede marcarla hecha y el admin ve qui\u00e9n y cu\u00e1ndo. Aviso en vivo al recibir una tarea, contador en el men\u00fa y aviso en el Dashboard con las tareas de hoy o atrasadas. Funciona sin internet (se sube al volver la conexi\u00f3n). \n'+
   'v16.73: NUEVO (Imprimir) FRÁGIL para recortar. (1) Al imprimir una etiqueta de envío en A4 «Arriba», la casilla «Llenar la mitad de abajo con FRÁGIL para recortar» (empieza desmarcada) llena esa mitad con 2, 4 o 6 FRÁGIL grandes con línea punteada para recortar y pegar en la caja. Con varios bultos salen una sola vez. Con «Abajo» la opción no aparece. (2) Nuevo tipo «Hoja de FRÁGIL para recortar» en la ventana Imprimir: una hoja completa solo con FRÁGIL (4, 8 o 12 en A4 o Carta; 1, 2 o 3 en térmica 10×15). La cantidad elegida se recuerda en cada dispositivo. \n'+
@@ -11210,7 +11360,7 @@ function confirmarCatalogo(){
   const mcEsTextil=qs('#mc_es_textil')?.checked||false;
   const mcConVar = mcEsTextil || !!qs('#mc_usa_colores')?.checked;   // V15_84: textil o solo colores
   if(!cajaValidar('mc', mcConVar)) return;
-  const nuevo={ id:prodId, nombre:nom, sku:skuFinal, categoria:qs('#mc_cat').value, foto:fotoLocal, foto_url:fotoPendienteStorage?'':(_fotoEsUrl?_foto3:fotoUrlExistente), costo:parseEU(qs('#mc_costo').value), precio_venta:parseEU(qs('#mc_pv').value), precio_sugerido:parseEU(qs('#mc_sugerido').value), estado:qs('#mc_estado').value, tipo_venta:qs('#pers_tipo_venta')?.value||'detal', modo_inventario:modoInv, inv_loc:invLoc, inv_momento:(modoInv==='ninguno'?'entrega':(qs('#mc_inv_momento')?.value||'entrega')), moneda_prod:monedaProd, insumos_receta:receta, es_textil:mcEsTextil, textil_grupo_talla:'', textil_grupos_talla:mcEsTextil?[..._mcTextilGruposSel]:[], textil_colores:mcConVar?[..._mcTextilColoresSel]:[], textil_recargos:mcConVar?recargosLeer('mc'):{},
+  const nuevo={ id:prodId, nombre:nom, sku:skuFinal, categoria:qs('#mc_cat').value, foto:fotoLocal, foto_url:fotoPendienteStorage?'':(_fotoEsUrl?_foto3:fotoUrlExistente), costo:parseEU(qs('#mc_costo').value), precio_venta:parseEU(qs('#mc_pv').value), precio_sugerido:parseEU(qs('#mc_sugerido').value), estado:qs('#mc_estado').value, tipo_venta:_tipoVentaGuardar(nom, qs('#pers_tipo_venta')?.value, true), modo_inventario:modoInv, inv_loc:invLoc, inv_momento:(modoInv==='ninguno'?'entrega':(qs('#mc_inv_momento')?.value||'entrega')), moneda_prod:monedaProd, insumos_receta:receta, es_textil:mcEsTextil, textil_grupo_talla:'', textil_grupos_talla:mcEsTextil?[..._mcTextilGruposSel]:[], textil_colores:mcConVar?[..._mcTextilColoresSel]:[], textil_recargos:mcConVar?recargosLeer('mc'):{},
 textil_caracteristicas:mcConVar?caractProdLeer('mc'):null, etiq_color:mcConVar?(qs('#mc_etiq_color')?.value||'').trim():'', etiq_caract:mcConVar?(qs('#mc_etiq_caract')?.value||'').trim():'', caract_sin_inv:mcConVar&&!!qs('#mc_caract_sin_inv')?.checked, etiq_sync:!!(ei>=0&&(cat[ei].etiq_color||cat[ei].etiq_caract||cat[ei].caract_sin_inv)), es_pijama:mcEsTextil&&!!qs('#mc_es_pijama')?.checked, textil_estampados:mcEsTextil?estampProdLeer('mc'):[], tela_franela:mcEsTextil?(qs('#mc_tela_franela')?.value||''):'', notas:qs('#mc_notas').value.trim(), fecha:new Date().toISOString(), origen:'editor', calculo:persToJSON() };
   // No embeber foto base64 dentro de calculo — ocupa MB redundantes en localStorage
   if(nuevo.calculo && typeof nuevo.calculo==='object' && nuevo.calculo.foto && nuevo.calculo.foto.startsWith('data:')) nuevo.calculo.foto='';
@@ -11414,7 +11564,7 @@ function guardarProdManual(){
     foto_url: fotoBase64Cambio ? '' : (_mpmFotoUrl?foto:fotoUrlExistente),
     costo:parseEU(qs('#mpm_costo')?.value||'0'), precio_venta:pv,
     estado:qs('#mpm_estado').value, modo_inventario:modoInv, inv_loc:mpmLoc, inv_momento:(modoInv==='ninguno'?'entrega':(qs('#mpm_inv_momento')?.value||'entrega')), moneda_prod:mpmMoneda,
-    tipo_venta:qs('#mpm_tipo_venta')?.value||'detal',
+    tipo_venta:_tipoVentaGuardar(nom, qs('#mpm_tipo_venta')?.value, true),   // v16.77
     insumos_receta:receta,
     es_textil:esTextil,
     textil_grupo_talla:'',
@@ -11552,7 +11702,7 @@ function _catProcesarImportCSV(textoOriginal){
       costo: idx.costo!==undefined ? parseEU((r[idx.costo]||'0').trim()||'0') : 0,
       precio_venta: precio,
       moneda_prod: idx.moneda_prod!==undefined ? (((r[idx.moneda_prod]||'usd').trim().toLowerCase()==='bs')?'bs':'usd') : 'usd',
-      tipo_venta: idx.tipo_venta!==undefined ? (((r[idx.tipo_venta]||'detal').trim().toLowerCase()==='mayor')?'mayor':'detal') : 'detal',
+      tipo_venta: _tipoVentaGuardar(nombre, idx.tipo_venta!==undefined ? (r[idx.tipo_venta]||'detal').trim().toLowerCase() : 'detal'),   // v16.77
       estado: idx.estado!==undefined ? (((r[idx.estado]||'activo').trim().toLowerCase()==='inactivo')?'inactivo':'activo') : 'activo',
       notas: idx.notas!==undefined ? (r[idx.notas]||'').trim() : '',
       modo_inventario:'ninguno', inv_loc:'deposito', insumos_receta:[],
@@ -11894,11 +12044,10 @@ function verProd(idx){
     (!it.id_prod && it.nombre && it.nombre.toLowerCase()===p.nombre.toLowerCase())
   ));
   const totalVendido = ventas.reduce((a,v)=>{
-    const it=v.items.find(i=>
+    return a + v.items.filter(i=>          // v16.80: todas las líneas (tallas, colores), no solo la primera
       (i.id_prod && String(i.id_prod)===String(p.id)) ||
       (!i.id_prod && i.nombre && i.nombre.toLowerCase()===p.nombre.toLowerCase())
-    );
-    return a + (it?it.cant:0);
+    ).reduce((x,i)=>x+(parseFloat(i.cant)||0),0);
   },0);
 
   qs('#mvp-body').innerHTML=`
@@ -12488,23 +12637,47 @@ function guardarCliente(){
 /* V15_87: resumen de TODOS los clientes en una sola pasada (antes se leían y filtraban ventas y pedidos
    completos 3 veces por cada cliente, lo que congelaba la app al abrir Clientes). Mismas reglas que
    calcTotalCli / ultimaCompraCli. */
+/* v16.80: lo comprado por un cliente cuenta cada compra UNA vez:
+     · la venta de entrega de cada pedido y las ventas directas, por su total;
+     · los pedidos que todavía no tienen venta, por lo que el cliente ya pagó.
+   No cuentan los cancelados ni los anulados. Los cobros («Pago restante») ya van dentro de su pedido. Antes se sumaban
+   la venta de entrega Y los pagos del mismo pedido, y salía casi el doble. */
 function _cliResumenTodos(){
   const mapa = new Map();
   const get = id => { const k = String(id ?? ''); let r = mapa.get(k); if(!r){ r = { total:0, ultima:0, numPed:0, numVen:0 }; mapa.set(k, r); } return r; };
-  loadVen().forEach(v=>{
-    if(!v.cliente || v.estado==='anulada') return;
-    const r = get(v.cliente.id);
-    r.total += parseFloat(v.total)||0; r.numVen++;
+  const ven = loadVen(), peds = loadPed(), idx = _venIndicePedidos(ven), pedDe = _venBuscadorPedido(peds);
+  ven.forEach(v=>{
+    if(v.estado==='anulada') return;
+    const p = pedDe(v), cl = v.cliente || (p && p.cliente);
+    if(!cl || (_venEsCobro(v) && p)) return;      // el cobro va dentro del pedido
+    const r = get(cl.id);
+    r.total += parseFloat(v.total)||0;
+    if(!p) r.numVen++;                            // las de un pedido ya se cuentan como pedido
     const t = cliFechaVal(cliMovFecha(v)); if(t > r.ultima) r.ultima = t;
   });
-  loadPed().forEach(p=>{
-    if(!p.cliente) return;
+  peds.forEach(p=>{
+    if(!p.cliente || p.estado==='cancelado') return;
     const r = get(p.cliente.id);
-    r.total += (p.pagos||[]).reduce((a,pg)=>a+(parseFloat(pg.monto)||0),0) + (parseFloat(p.abono)||0);
+    if(!idx.tiene(p)) r.total += totalPagadoCDif(p) + (parseFloat(p.abono)||0);
     r.numPed++;
     const t = cliFechaVal(cliMovFecha(p)); if(t > r.ultima) r.ultima = t;
   });
+  mapa.forEach(r => { r.total = round2(r.total); });
   return mapa;
+}
+/* v16.80: historial de un cliente sin repetir: el pedido y su venta de entrega son la misma compra. */
+function _cliHistorialItems(cid){
+  const peds = loadPed(), pedDe = _venBuscadorPedido(peds), totVenta = new Map(), sueltas = [];
+  loadVen().forEach(v => {
+    if(v.estado==='anulada') return;
+    const p = pedDe(v);
+    if(p){ if(!_venEsCobro(v)) totVenta.set(String(p.id), (totVenta.get(String(p.id))||0) + (parseFloat(v.total)||0)); return; }
+    if(v.cliente && cliIdEq(v.cliente.id,cid)) sueltas.push({ tipo:'venta', fecha:cliMovFecha(v), numero:v.numero||'', estado:'completada', total:parseFloat(v.total)||0, id:v.id });
+  });
+  return peds.filter(p => p.cliente && cliIdEq(p.cliente.id,cid)).map(p => ({
+    tipo:'pedido', fecha:cliMovFecha(p), numero:p.numero||'', estado:p.estado||'', id:p.id,
+    total: totVenta.has(String(p.id)) ? totVenta.get(String(p.id)) : _pedTotalCDifCreacion(p)
+  })).concat(sueltas).sort((a,b)=>cliFechaVal(b.fecha)-cliFechaVal(a.fecha));
 }
 function renderClientes(){
   const all=loadCli(), q=(qs('#cli_q')?.value||'').toLowerCase();
@@ -12528,7 +12701,7 @@ function renderClientes(){
         <div class="li-meta" style="margin-top:2px;display:flex;gap:10px;flex-wrap:wrap">
           <span style="color:var(--ok);font-weight:600">Total: ${euro(_totalCli)}</span>
           <span>Última compra: ${_ultimaCli}</span>
-          <span style="color:var(--muted)">${_numPed} pedido${_numPed!==1?'s':''} · ${_numVen} venta${_numVen!==1?'s':''}</span>
+          <span style="color:var(--muted)">${_numPed} pedido${_numPed!==1?'s':''} · ${_numVen} venta${_numVen!==1?'s':''} directa${_numVen!==1?'s':''}</span>
         </div>
       </div>
       <div class="li-right">
@@ -12546,6 +12719,7 @@ function renderClientes(){
 function verCliente(idx){
   const all=loadCli(), c=all[idx]; if(!c) return;
   _cliIdx=idx;
+  const _rc = _cliResumenTodos().get(String(c.id ?? '')) || { total:0, numPed:0, numVen:0 };   // v16.80
   qs('#mvc-title').textContent=c.nombre+' '+(c.apellido||'');
   qs('#mvc-body').innerHTML=`
     <div class="frow" style="margin-bottom:12px">
@@ -12556,9 +12730,9 @@ function verCliente(idx){
     ${c.notas?`<div class="fg"><label>Notas</label><p style="font-size:13px;color:var(--muted)">${esc(c.notas)}</p></div>`:''}
     <div class="sep"></div>
     <div class="frow" style="margin-bottom:10px">
-      <div><label>Pedidos</label><strong>${(c.pedidos||[]).length}</strong></div>
-      <div><label>Ventas</label><strong>${(c.ventas||[]).length}</strong></div>
-      <div><label>Total gastado</label><strong style="color:var(--ok)">${euro(calcTotalCli(c))}</strong></div>
+      <div><label>Pedidos</label><strong>${_rc.numPed}</strong></div>
+      <div><label>Ventas directas</label><strong>${_rc.numVen}</strong></div>
+      <div><label>Total gastado</label><strong style="color:var(--ok)">${euro(_rc.total)}</strong></div>
       <div><label>Última compra</label><strong style="font-size:12px">${ultimaCompraCli(c)}</strong></div>
     </div>
     ${pagosPendientesCli(c)}
@@ -12591,14 +12765,7 @@ function cliFechaTxt(v, opts){
   const t = cliFechaVal(v);
   return t ? new Date(t).toLocaleDateString('es-ES', opts || undefined) : '—';
 }
-function calcTotalCli(c){
-  const cid = c && c.id;
-  const vens=loadVen().filter(v=>v.cliente&&cliIdEq(v.cliente.id,cid)&&v.estado!=='anulada');
-  const peds=loadPed().filter(p=>p.cliente&&cliIdEq(p.cliente.id,cid));
-  const totalV=vens.reduce((s,v)=>s+(parseFloat(v.total)||0),0);
-  const totalP=peds.reduce((s,p)=>s+((p.pagos||[]).reduce((a,pg)=>a+(parseFloat(pg.monto)||0),0)+(parseFloat(p.abono)||0)),0);
-  return totalV+totalP;
-}
+function calcTotalCli(c){ return (_cliResumenTodos().get(String((c&&c.id) ?? ''))||{total:0}).total; }   // v16.80: misma cuenta que la lista
 function ultimaCompraCli(c){
   const cid = c && c.id;
   const vens=loadVen().filter(v=>v.cliente&&cliIdEq(v.cliente.id,cid)&&v.estado!=='anulada');
@@ -12610,12 +12777,7 @@ function ultimaCompraCli(c){
 function verHistorialCompleto(cliId){
   const all=loadCli(); const idx=all.findIndex(c=>cliIdEq(c.id,cliId)); if(idx<0) return;
   const c=all[idx];
-  const allVens=loadVen().filter(v=>v.cliente&&cliIdEq(v.cliente.id,c.id)&&v.estado!=='anulada');
-  const allPeds=loadPed().filter(p=>p.cliente&&cliIdEq(p.cliente.id,c.id));
-  const items=[
-    ...allPeds.map(p=>({tipo:'pedido',fecha:cliMovFecha(p),numero:p.numero||'',estado:p.estado||'',total:parseFloat(p.total)||0,id:p.id})),
-    ...allVens.map(v=>({tipo:'venta',fecha:cliMovFecha(v),numero:v.numero||'',estado:'completada',total:parseFloat(v.total)||0,id:v.id}))
-  ].sort((a,b)=>cliFechaVal(b.fecha)-cliFechaVal(a.fecha));
+  const items=_cliHistorialItems(c.id);   // v16.80
   const LABEL={pendiente:'Pendiente',produccion:'En prod.',impresion:'Impresión', estampado:'Estampado',listo:'Listo',entregado:'Entregado',cancelado:'Cancelado',completada:'Completada'};
   const win=window.open('','_blank','width=520,height=700');
   if(!win){ toast('No se pudo abrir el historial. Revisa el bloqueador de ventanas.','warn'); return; }
@@ -12635,7 +12797,7 @@ function verHistorialCompleto(cliId){
   <p>${esc(c.cedula||'')} ${c.telefono?'· '+esc(c.telefono):''} · ${items.length} movimientos</p>
   <table><thead><tr><th>Fecha</th><th>Referencia</th><th>Estado</th><th style="text-align:right">Total</th></tr></thead>
   <tbody>${rows}</tbody>
-  <tfoot><tr><td colspan="3">Total acumulado</td><td style="text-align:right">${euro(items.reduce((s,i)=>s+i.total,0))}</td></tr></tfoot>
+  <tfoot><tr><td colspan="3">Total acumulado</td><td style="text-align:right">${euro(items.reduce((s,i)=>s+(i.estado==='cancelado'?0:i.total),0))}</td></tr></tfoot>
   </table><script>window.onload=()=>window.print()<\/script></body></html>`);
   win.document.close();
 }
@@ -12682,13 +12844,8 @@ function pagosPendientesCli(c){
 }
 function historialCli(c){
   const cid = c && c.id;
-  const allVens=loadVen().filter(v=>v.cliente&&cliIdEq(v.cliente.id,cid)&&v.estado!=='anulada');
-  const allPeds=loadPed().filter(p=>p.cliente&&cliIdEq(p.cliente.id,cid));
-  if(!allVens.length&&!allPeds.length) return '<p style="font-size:12px;color:var(--muted);margin-top:6px">Sin historial de compras aún.</p>';
-  const items=[
-    ...allPeds.map(p=>({tipo:'pedido',fecha:cliMovFecha(p),numero:p.numero||'',estado:p.estado||'',total:parseFloat(p.total)||0,id:p.id})),
-    ...allVens.map(v=>({tipo:'venta',fecha:cliMovFecha(v),numero:v.numero||'',estado:'completada',total:parseFloat(v.total)||0,id:v.id}))
-  ].sort((a,b)=>cliFechaVal(b.fecha)-cliFechaVal(a.fecha));
+  const items=_cliHistorialItems(cid);   // v16.80
+  if(!items.length) return '<p style="font-size:12px;color:var(--muted);margin-top:6px">Sin historial de compras aún.</p>';
   const CHIP_COLOR={pendiente:'chip-warn',produccion:'chip-info',impresion:'chip-info',estampado:'chip-coral',listo:'chip-ok',entregado:'chip-ok',cancelado:'chip-danger',completada:'chip-ok'};
   const LABEL={pendiente:'Pendiente',produccion:'En prod.',impresion:'Impresión', estampado:'Estampado',listo:'Listo',entregado:'Entregado',cancelado:'Cancelado',completada:'Completada'};
   const mostrar=items.slice(0,10);
@@ -15332,6 +15489,75 @@ function renderSaldosMoneda(){
     </div>`:''}`;
 }
 
+/* v16.79: ventas que cuentan para los TOTALES (Reportes, Finanzas y Dashboard).
+   Un «Pago restante» o «Abono» es un cobro. Cuando el pedido se entrega se crea su venta por el monto completo, que ya
+   incluye ese cobro, así que sumar los dos contaba el mismo dinero dos veces. Si el pedido todavía no tiene su venta
+   de entrega, el cobro sí se suma. No se borra nada: en Ventas → Historial y en Caja siguen saliendo igual. */
+function _venEsCobro(v){ return !!v && (v.tipo==='pago_restante' || v.tipo==='abono'); }
+function _venCobrosDuplicados(ven){
+  const ids = new Set(), nums = new Set(), out = new Set();
+  const nPed = v => String(v.notas||'').match(/PED-\d+/g) || [];
+  ven.forEach(v => {
+    if(!v || v.estado==='anulada' || _venEsCobro(v)) return;
+    const pid = v.pedido_id || v.pedido_ref; if(pid) ids.add(String(pid));
+    const n = /^Pedido (PED-\d+)/.exec(v.notas||''); if(n) nums.add(n[1]);
+  });
+  ven.forEach(v => {
+    if(!_venEsCobro(v) || v.estado==='anulada') return;
+    const pid = v.pedido_id || v.pedido_ref;
+    if((pid && ids.has(String(pid))) || nPed(v).some(n => nums.has(n))) out.add(v);
+  });
+  return out;
+}
+/* v16.80: ¿qué pedidos ya tienen su venta de entrega? (las anuladas cuentan: se anularon a propósito) */
+function _venIndicePedidos(ven){
+  const ids = new Set(), nums = new Set();
+  (ven||loadVen()).forEach(v => {
+    if(!v || _venEsCobro(v)) return;
+    const pid = v.pedido_id || v.pedido_ref; if(pid) ids.add(String(pid));
+    (String(v.notas||'').match(/PED-\d+/g)||[]).forEach(n => nums.add(n));
+  });
+  return { tiene: p => ids.has(String(p.id)) || nums.has(p.numero) };
+}
+/* v16.80: el pedido de una venta (entrega o cobro), si todavía existe en el sistema */
+function _venBuscadorPedido(peds){
+  const porId = new Map(), porNum = new Map();
+  (peds||loadPed()).forEach(p => { porId.set(String(p.id), p); if(p.numero) porNum.set(p.numero, p); });
+  return v => {
+    const pid = v && (v.pedido_id || v.pedido_ref);
+    if(pid && porId.has(String(pid))) return porId.get(String(pid));
+    const n = String((v&&v.notas)||'').match(/PED-\d+/);
+    return n ? (porNum.get(n[0])||null) : null;
+  };
+}
+/* v16.80: ¿el total de esta venta YA trae el diferencial? Las ventas de entrega guardan el total c/dif desde el
+   01/06/2026 (antes guardaban el monto base). Las directas y los cobros guardan el monto base. Sirve para no
+   aplicarle el diferencial dos veces al pasarlo a Bs. */
+function _venTotalYaCDif(v){
+  if(!v || _venEsCobro(v) || !(v.pedido_id || /^Pedido PED-\d+/.test(v.notas||''))) return false;
+  if(fechaLocal(v.fecha||'') >= '2026-06-01') return true;
+  const base = _numPedido(v.subtotal) - _numPedido(v.descuento) + ['Delivery','Envío','Diseño','Extras'].reduce((a,e)=>a+_extraPedidoDesdeNotas(String(v.notas||'').replace(/ — /g,' | '), e),0);
+  return _numPedido(v.subtotal)>0 && base>0 && _numPedido(v.total)/base > 1.1;
+}
+// Factor para pasar el total de una venta a dólares BCV (lo que paga el cliente en Bs)
+function _venFactorBs(v, dif){
+  const d = dif || getDiferencial() || 1;
+  return ['efectivo_bs','pago_movil','transferencia'].includes(v.metodo) && !_venTotalYaCDif(v) ? d : 1;
+}
+/* v16.80: líneas vendidas en un período, cada una UNA vez: las de las ventas y las de los pedidos entregados que
+   no tienen venta. Antes Textiles y Bambalinas sumaban el pedido entregado y también su venta. */
+function _lineasVendidas(enRango){
+  const out = [];
+  const add = items => (items||[]).forEach(it => out.push(it));
+  loadVen().forEach(v => { if(v.estado!=='anulada' && enRango(v.fecha)) add(v.items); });
+  const idx = _venIndicePedidos();
+  loadPed().forEach(p => { if(p.estado==='entregado' && !idx.tiene(p) && enRango(p.estado_desde||p.fecha_pedido||p.fecha_creado)) add(p.items); });
+  return out;
+}
+function ventasParaTotales(){
+  const ven = loadVen(), dup = _venCobrosDuplicados(ven);
+  return ven.filter(v => v.estado!=='anulada' && !dup.has(v));
+}
 function loadVen(){ try{ return JSON.parse(localStorage.getItem(LS_VEN)||'[]'); }catch(e){ return []; } }
 function saveVen(a){ _lsSet(LS_VEN, JSON.stringify(a)); updateBadges(); }
 function loadCajaMov(){ try{ return JSON.parse(localStorage.getItem(LS_CAJA)||'[]'); }catch(e){ return []; } }
@@ -17672,11 +17898,12 @@ function renderVentas(){
 function renderKpisVentas(){
   const all=loadVen();
   const hoy=hoyLocal();
-  const hoyV=all.filter(v=>fechaLocal(v.fecha)===hoy&&v.estado!=='anulada');
+  const _dupK=_venCobrosDuplicados(all);   // v16.79
+  const hoyV=all.filter(v=>fechaLocal(v.fecha)===hoy&&v.estado!=='anulada'&&!_dupK.has(v));
   const bcvK=getTasaBCV(), difK=getDiferencial();
   // Separar por moneda para mostrar totales correctos
   const totalHoyBs = hoyV.filter(v=>['efectivo_bs','pago_movil','transferencia'].includes(v.metodo))
-    .reduce((a,v)=>a + usdToBs(v.total*(difK>0?difK:1), bcvK), 0);
+    .reduce((a,v)=>a + usdToBs(v.total*_venFactorBs(v, difK), bcvK), 0);
   const totalHoyUsd = hoyV.filter(v=>metodoEsUsd(v.metodo))
     .reduce((a,v)=>a+v.total, 0);
   const totalLabel = totalHoyBs>0 && totalHoyUsd>0
@@ -17710,7 +17937,7 @@ function verVenta(idx){
       <div style="font-weight:700">${euro(it.precio_unit*it.cant)}</div>
     </div>`).join('');
   const _vcBcv = getTasaBCV();
-  const _vcDif = getDiferencial();
+  const _vcDif = _venTotalYaCDif(v) ? 1 : getDiferencial();   // v16.80: el total de una entrega ya trae el diferencial
   const _vcPar = _vcBcv * (_vcDif>0?_vcDif:1);
   const _vcEsBs = ['efectivo_bs','pago_movil','transferencia'].includes(v.metodo);
   // Total mostrado: c/dif si Bs, USD base si no
@@ -17770,7 +17997,8 @@ function imprimirComprobante(){
 
   // Precio que ve el cliente: en abonos/pagos restantes se muestra el monto cliente c/dif.
   const factorPrecio = (metodoBsRec || ['abono','pago_restante'].includes(v.tipo)) ? (difRec > 0 ? difRec : 1) : 1;
-  const totalClienteUsd = v.total * factorPrecio;
+  const factorTotal = _venTotalYaCDif(v) ? 1 : factorPrecio;   // v16.80: el total de una entrega ya trae el diferencial (los productos no)
+  const totalClienteUsd = v.total * factorTotal;
   const totalBs         = totalClienteUsd * bcvRec;
 
   const metLbl  = METODOS_LABEL[v.metodo]||v.metodo||'';
@@ -17923,8 +18151,8 @@ function imprimirComprobante(){
     ${totalesHtml}
 
     <div class="cobro-section">
-      ${v.recibido?`<div class="cobro-row"><span>Monto recibido</span><strong>${metodoBsRec&&bcvRec>0?fmtBs(v.recibido*factorPrecio*bcvRec):fmtUsd(v.recibido*factorPrecio)}</strong></div>`:''}
-      ${(v.vuelto||0)>0?`<div class="cobro-row"><span>Vuelto</span><strong>${metodoBsRec&&bcvRec>0?fmtBs(v.vuelto*factorPrecio*bcvRec):fmtUsd(v.vuelto)}</strong></div>`:''}
+      ${v.recibido?`<div class="cobro-row"><span>Monto recibido</span><strong>${metodoBsRec&&bcvRec>0?fmtBs(v.recibido*factorTotal*bcvRec):fmtUsd(v.recibido*factorTotal)}</strong></div>`:''}
+      ${(v.vuelto||0)>0?`<div class="cobro-row"><span>Vuelto</span><strong>${metodoBsRec&&bcvRec>0?fmtBs(v.vuelto*factorTotal*bcvRec):fmtUsd(v.vuelto)}</strong></div>`:''}
     </div>
 
     ${v.notas?`<div style="margin-top:14px;padding:10px 14px;border-left:3px solid var(--brand);background:rgba(234,141,185,.08);font-size:12px;color:var(--ink)"><strong>Notas:</strong> ${esc(v.notas)}</div>`:''}
@@ -18476,7 +18704,7 @@ function renderKpisCaja(fil, INGRESOS){
   const ingUsd=ingMovHoy.filter(m=>m.moneda==='usd').reduce((a,m)=>a+m.monto,0);
   const gasBs =gasMovHoy.filter(m=>!m.moneda||m.moneda==='bs').reduce((a,m)=>a+m.monto,0);
   const gasUsd=gasMovHoy.filter(m=>m.moneda==='usd').reduce((a,m)=>a+m.monto,0);
-  const venHoy=loadVen().filter(v=>fechaLocal(v.fecha)===hoy&&v.estado!=='anulada');
+  const venHoy=ventasParaTotales().filter(v=>fechaLocal(v.fecha)===hoy);   // v16.79
   const utilHoy=venHoy.reduce((a,v)=>a+(v.utilidad||0),0);
   const fmt=n=>Number(n||0).toFixed(2).replace('.',',');
   wrap.innerHTML=`
@@ -18532,7 +18760,7 @@ function utilNetaMesDash(){
   const gDe=_finDesde, gHa=_finHasta;
   _finDesde=d0; _finHasta=h;
   try{
-    const ven=loadVen().filter(v=>v.estado!=='anulada' && _finInRango(v.fecha));
+    const ven=ventasParaTotales().filter(v=>_finInRango(v.fecha));
     const utilBruta=ven.reduce((a,v)=>a+(v.utilidad||0),0);
     const gastos=loadCajaMov().filter(m=>_finInRango(m.fecha)).filter(_finEsGastoOperativo).reduce((a,m)=>a+(m.monto_usd||0),0);
     const alqK=_finAlquilerPeriodo(ven);
@@ -18540,7 +18768,8 @@ function utilNetaMesDash(){
   } finally { _finDesde=gDe; _finHasta=gHa; }
 }
 function renderDashVenCaja(){
-  const ven=loadVen(); const hoy=hoyLocal();
+  const ven=ventasParaTotales();   // v16.79
+  const hoy=hoyLocal();
   const venHoy=ven.filter(v=>fechaLocal(v.fecha)===hoy&&v.estado!=='anulada');
   // V15_85: los KPIs principales ahora son del mes en curso (ingresos y utilidad); "Ventas hoy" sigue siendo del día
   const _mesAct=hoy.slice(0,7);
@@ -19431,6 +19660,16 @@ function guardarPedido(){
     .filter(p => !p.startsWith('Delivery:') && !p.startsWith('Envío:') && !p.startsWith('Diseño:') && !p.startsWith('Extras:'))
     .join(' | ')
     .trim();
+  // v16.77: antes, elegir «Entregado» en este formulario solo guardaba el estado: no creaba la venta,
+  // no confirmaba las comisiones ni descontaba inventario. Ahora el pedido se guarda con su estado
+  // anterior y después se entrega con el mismo motor de «Ver pedido» (_ejecutarEntregaPedido).
+  const _estadoSel   = qs('#mp_estado').value;
+  const _estadoAntes = _pedIdx!==null ? (all[_pedIdx].estado||'pendiente') : null;
+  if(_estadoAntes!==null && _estadoSel!==_estadoAntes &&
+     !confirm('¿Cambiar el pedido '+(all[_pedIdx].numero||'')+' de "'+(PED_ESTADOS[_estadoAntes]||_estadoAntes)+'" a "'+(PED_ESTADOS[_estadoSel]||_estadoSel)+'"?')) return;
+  let   _entregarAlFinal = _estadoSel==='entregado' && _estadoAntes!=='entregado';
+  const _cancelarAlFinal = _estadoSel==='cancelado' && _estadoAntes!==null && !['cancelado','entregado'].includes(_estadoAntes);
+  const _estadoGuardar   = _entregarAlFinal ? (_estadoAntes||'listo') : _estadoSel;
   const ped = {
     id:          _pedIdx!==null ? all[_pedIdx].id : Date.now(),
     numero:      _pedIdx!==null ? all[_pedIdx].numero : nextNumPed(),
@@ -19444,8 +19683,8 @@ function guardarPedido(){
     total_cdif,     // lo que cobra al cliente (c/dif, sin dif en extras)
     total_bs,
     pagos,
-    estado:      qs('#mp_estado').value,
-    estado_desde: (_pedIdx!==null && all[_pedIdx].estado===qs('#mp_estado').value) ? (all[_pedIdx].estado_desde||null) : new Date().toISOString(),   // v16.71
+    estado:      _estadoGuardar,
+    estado_desde: (_pedIdx!==null && all[_pedIdx].estado===_estadoGuardar) ? (all[_pedIdx].estado_desde||null) : new Date().toISOString(),   // v16.71
     canal:       normalizarCanalVenta(qs('#mp_canal')?.value),
     notas:       [_notaManual, _notaExtras].filter(Boolean).join(' | '),
     fecha_pedido:qs('#mp_fecha_pedido').value,
@@ -19462,8 +19701,10 @@ function guardarPedido(){
   const _oldItemsInv = !esNuevo ? JSON.parse(JSON.stringify(all[_pedIdx].items||[])) : [];
   if(!esNuevo){ all[_pedIdx]=ped; } else { all.push(ped); }
   savePed(all);
-  upsertPedido(ped); // ← upsert solo este pedido
-  _sincInventarioPedido(ped, _oldItemsInv); // V15_83: descuento al registrar (solo productos con esa opción)
+  const _saldoEntrega = _entregarAlFinal ? pedidoSaldoCDif(ped) : 0;   // v16.77
+  if(_saldoEntrega > 0) _entregarAlFinal = false;
+  const _subidaPed = upsertPedido(ped); // ← upsert solo este pedido
+  const _subidaInv = _sincInventarioPedido(ped, _oldItemsInv); // V15_83: descuento al registrar (solo productos con esa opción)
 
   // Si se editó el pedido y se agregó/cambió el cliente, corregir la nota del movimiento vinculado en Caja
   if(!esNuevo){ sincronizarCajaConPedido(ped); }
@@ -19529,9 +19770,19 @@ function guardarPedido(){
     // Pedido editado con cambio de montos: recalcular comisiones en espera
     recalcularComisionesPedido(ped);
   }
+  if(_cancelarAlFinal){ cancelarComisionesPedido(ped.id); _subidaInv.then(()=>_liberarInventarioPedido(ped)); }   // v16.77
 
   closeModal('m-pedido'); renderPedidos(); renderDash();
   toast((esNuevo?'Pedido creado: ':'Pedido actualizado: ')+ped.numero, 'ok');
+  // v16.77: entrega completa (venta + comisiones + inventario), cuando el pedido ya está guardado en la nube
+  if(_saldoEntrega > 0){
+    toast(ped.numero+' NO se marcó Entregado: tiene saldo pendiente ('+euro(_saldoEntrega)+'). Usa «Cobrar y entregar» o registra el pago primero.','warn',8000);
+  } else if(_entregarAlFinal){
+    Promise.all([_subidaPed,_subidaInv]).then(()=>{
+      const _allE = loadPed(), _iE = _allE.findIndex(x=>String(x.id)===String(ped.id));
+      if(_iE >= 0) return _ejecutarEntregaPedido(_allE, _iE);
+    }).catch(e=>{ console.warn('[entrega tras editar]', e); toast(ped.numero+': no se pudo completar la entrega. Márcalo Entregado desde Ver pedido.','err',8000); });
+  }
 
   // Si el pedido nació de una cotización guardada, eliminar esa cotización
   if(esNuevo && _cotOrigenPedido !== null){
@@ -21924,6 +22175,7 @@ function cancelarPedido(){
   if(!confirm('¿Cancelar este pedido?')) return;
   const all=loadPed(); _pedSetEstado(all[_pedIdx], 'cancelado');   // v16.71
   savePed(all); upsertPedido(all[_pedIdx]);
+  cancelarComisionesPedido(all[_pedIdx].id);   // v16.77: antes quedaban activas
   _liberarInventarioPedido(all[_pedIdx]); // V15_83: devuelve el stock descontado al registrar
   closeModal('m-ver-ped'); renderPedidos(); renderDash();
   toast('Pedido cancelado','ok');
@@ -22034,6 +22286,12 @@ function renderDashPed(){
     const dd=qs('#d-descuadres'); if(dd) dd.textContent=nDesc;
     qs('#dh-alert-descuadre')?.classList.toggle('show', nDesc>0);
   }
+  { // v16.78: entregados sin venta
+    let nSV = 0;
+    try{ nSV = _pedidosSinVenta().recientes.length; }catch(e){ console.warn('[sin venta]', e.message); }
+    const ds=qs('#d-sinventa'); if(ds) ds.textContent=nSV;
+    qs('#dh-alert-sinventa')?.classList.toggle('show', nSV>0);
+  }
   _dhAlertOkCheck();
   const dp=qs('#d-peds'); if(!dp) return; // vista dashboard no activa
   const rec=[...ped].reverse().slice(0,4);
@@ -22047,6 +22305,115 @@ function renderDashPed(){
       <div class="li-right"><div class="li-val" style="font-size:13px">${euro(p.total)}</div>${rest>0?`<div style="font-size:10px;color:var(--danger)">−${euro(rest)}</div>`:''}</div>
     </div>`;
   }).join(''):`<div class="empty" style="padding:20px"><div><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg></div><p><a href="#" onclick="nav('pedidos',document.querySelector('[data-v=pedidos]'));return false" style="color:var(--brand)">Crear primer pedido →</a></p></div>`;
+}
+
+/* v16.78: red de seguridad — pedidos ENTREGADOS que no tienen su venta.
+   La entrega guarda primero el pedido y después la venta; si algo la corta en el medio (se cierra la app, un equipo con
+   una versión vieja, etc.) aquí se ve y se arregla. «recientes» = entregados desde el 01/12/2026; los de antes se
+   pueden ver aparte (muchos son de la carga inicial). Se esperan 10 minutos para no avisar de una entrega en curso. */
+const SINVENTA_DESDE = '2026-12-01', SINVENTA_ESPERA_MS = 10*60*1000;
+let _sinVentaTodos = false, _sinVentaCreando = false;
+function _pedidosSinVenta(){
+  const conVenta = new Set(), numCon = new Set();
+  loadVen().forEach(v => {
+    if(!v || v.tipo==='abono' || v.tipo==='pago_restante') return;     // esos son cobros, no la entrega. Las anuladas sí cuentan: se anularon a propósito
+    const pid = v.pedido_id || v.pedido_ref; if(pid) conVenta.add(String(pid));
+    (String(v.notas||'').match(/PED-\d+/g)||[]).forEach(n => numCon.add(n));
+  });
+  const out = { recientes:[], anteriores:[] };
+  loadPed().forEach(p => {
+    if(!p || p.estado!=='entregado' || conVenta.has(String(p.id)) || numCon.has(p.numero)) return;
+    const t = Date.parse(p.estado_desde||'') || 0;
+    if(t && Date.now()-t < SINVENTA_ESPERA_MS) return;
+    (fechaLocal(p.estado_desde||'') >= SINVENTA_DESDE ? out.recientes : out.anteriores).push(p);
+  });
+  const ord = (a,b) => String(b.numero||'').localeCompare(String(a.numero||''));
+  out.recientes.sort(ord); out.anteriores.sort(ord);
+  return out;
+}
+// Total con el diferencial del día en que se CREÓ el pedido (el de hoy puede ser otro)
+function _pedTotalCDifCreacion(p){
+  const b = _numPedido(p.tasa_bcv_creacion), par = _numPedido(p.tasa_par_creacion);
+  return pedidoTotalCDifCalc(p, (b>0 && par>0) ? par/b : undefined);
+}
+async function _crearVentaFaltante(p){
+  if(!window._supaConectado) return { ok:false, msg:'Sin conexión: hace falta internet para revisar que la venta no exista ya.' };
+  // Revisar en la nube: otro equipo pudo crearla
+  const rP = await SUPA.from('pedidos').select('estado').eq('id', p.id).maybeSingle();
+  if(rP.error) return { ok:false, msg:rP.error.message };
+  if(rP.data && rP.data.estado!=='entregado') return { ok:false, msg:'ya no está Entregado' };
+  const rV = await SUPA.from('ventas').select('id,numero,tipo').eq('pedido_id', p.id);
+  if(rV.error) return { ok:false, msg:rV.error.message };
+  const ya = (rV.data||[]).find(v => v.tipo!=='abono' && v.tipo!=='pago_restante');
+  if(ya) return { ok:false, ya:true, msg:'ya tiene la venta '+ya.numero };
+  const total = _pedTotalCDifCreacion(p), pagado = totalPagadoCDif(p);
+  const costo = (p.items||[]).reduce((a,it)=>a+(it.costo_unit||0)*(it.cant||1),0);
+  const venta = {
+    id: Date.now(), numero: nextNumVen(), cliente: p.cliente||null,
+    items: (p.items||[]).map(it=>({...it, moneda_prod:it.moneda_prod||'usd'})),
+    subtotal: p.subtotal||p.total, descuento: p.descuento||0, total,
+    recibido: pagado, vuelto: Math.max(0, round2(pagado-total)), costo_total: costo, utilidad: total-costo,
+    metodo: (p.pagos&&p.pagos.length ? p.pagos[p.pagos.length-1].metodo : 'efectivo_bs'),
+    canal: normalizarCanalVenta(p.canal),
+    notas: 'Pedido '+p.numero+(p.notas?' — '+p.notas:''),
+    fecha: p.estado_desde || new Date().toISOString(),        // el día en que se entregó, no hoy
+    estado:'completada', origen:'pedido', pedido_id:p.id, pedido_num:p.numero,
+    usuario_id: p.usuario_id||null, usuario_nom: p.usuario_nom||null
+  };
+  const venAll = loadVen(); venAll.push(venta); saveVen(venAll);
+  await upsertVenta(venta);
+  const coms = loadComisiones().filter(c => String(c.pedido_id)===String(p.id));
+  if(coms.some(c => c.en_espera)) confirmarComisionesPedido(p.id, venta);
+  else if(coms.length){                                       // ya confirmadas: solo falta enlazarles la venta
+    const all = loadComisiones();
+    all.forEach(c => { if(String(c.pedido_id)===String(p.id) && c.activa && !c.venta_id){ c.venta_id = venta.id; c.venta_numero = venta.numero; upsertComision(c); } });
+    saveComisiones(all);
+  } else generarComisionesVenta(venta, { en_espera:false, pedido_id:p.id, pedido_num:p.numero, diseno_usd:p.diseno_usd||0, extras_usd:p.extras_usd||0 });
+  return { ok:true, venta };
+}
+async function crearVentasFaltantes(ids){
+  if(_sinVentaCreando) return;
+  const { recientes, anteriores } = _pedidosSinVenta();
+  const sel = ids ? recientes.concat(anteriores).filter(p => ids.includes(String(p.id))) : recientes;
+  if(!sel.length) return;
+  const tot = sel.reduce((a,p)=>a+_pedTotalCDifCreacion(p),0);
+  if(!confirm('¿Crear '+(sel.length===1?'la venta de '+sel[0].numero:'las '+sel.length+' ventas que faltan')+' por '+euro(tot)+'?\n\nQuedan con la fecha en que se entregó cada pedido. No se toca Caja ni el inventario.')) return;
+  _sinVentaCreando = true;
+  let n = 0; const fallos = [];
+  try{
+    for(const p of sel){
+      let r; try{ r = await _crearVentaFaltante(p); }catch(e){ r = { ok:false, msg:e.message }; }
+      if(r.ok) n++; else fallos.push(p.numero+': '+r.msg);
+    }
+    if(fallos.length && window._supaConectado) try{ await initSupabaseSync(['pedidos','ventas']); }catch(e){}
+  } finally { _sinVentaCreando = false; }
+  if(n) toast(n===1?'Venta creada':n+' ventas creadas','ok');
+  if(fallos.length) toast('No se crearon: '+fallos.join(' · '),'warn',10000);
+  renderDash(); if(typeof renderVentas==='function') renderVentas();
+  const q = _pedidosSinVenta();
+  if(q.recientes.length || (_sinVentaTodos && q.anteriores.length)) verPedidosSinVenta(_sinVentaTodos); else closeModal('m-sinventa');
+}
+function verPedidosSinVenta(todos){
+  _sinVentaTodos = todos===true;
+  const { recientes, anteriores } = _pedidosSinVenta(), ct = qs('#sinventa-lista'); if(!ct) return;
+  const fila = p => {
+    const cli = nombreClientePedido(p) || 'Sin cliente', t = _pedTotalCDifCreacion(p);
+    const falta = round2(t - totalPagadoCDif(p));
+    return `<div class="list-item" style="margin-bottom:8px;flex-wrap:wrap;gap:8px">
+      <div class="li-ico" style="font-size:12px;font-weight:700;color:var(--brand)">${esc(p.numero||'').replace('PED-','#')}</div>
+      <div class="li-body"><div class="li-name">${esc(cli)}</div>
+        <div class="li-meta">Entregado ${esc(fmtFecha(fechaLocal(p.estado_desde||'')))} · ${esc(p.usuario_nom||'')} · <strong>${euro(t)}</strong></div>
+        ${falta>PED_SALDO_TOLERANCIA?`<div style="font-size:11px;color:var(--danger);margin-top:2px">En los pagos del pedido faltan ${euro(falta)}</div>`:''}</div>
+      <button class="btn btn-sm" type="button" onclick="crearVentasFaltantes(['${esc(String(p.id))}'])">Crear venta</button>
+    </div>`;
+  };
+  ct.innerHTML = (recientes.length ? recientes.map(fila).join('')
+      + (recientes.length>1?`<button class="btn btn-brand" type="button" style="width:100%;margin-top:4px;justify-content:center" onclick="crearVentasFaltantes()">Crear las ${recientes.length} ventas</button>`:'')
+      : '<div class="empty" style="padding:20px">Todos los pedidos entregados tienen su venta '+gmIco('check','1em','1em')+'</div>')
+    + (anteriores.length ? (_sinVentaTodos
+        ? `<div style="font-size:12px;color:var(--muted);margin:16px 0 8px">Anteriores al 01/12/2026. La fecha puede ser la de creación del pedido, y algunos son de cuando empezaste a usar el sistema: crea solo los que de verdad falten.</div>` + anteriores.map(fila).join('')
+        : `<button class="btn btn-sm" type="button" style="margin-top:12px" onclick="verPedidosSinVenta(true)">Ver también los anteriores (${anteriores.length})</button>`) : '');
+  openModal('m-sinventa');
 }
 
 /* v16.41: detecta pedidos con el cobro "a medias" (casos PED-0307, PED-0337, PED-0312, PED-0334).
@@ -22226,23 +22593,87 @@ function _comGrupoKey(c){
 }
 function _comContarPedidos(arr){ return new Set(arr.map(_comGrupoKey)).size; }
 
-// Resuelve el número de referencia y el nombre del cliente de una comisión,
-// consultando el pedido (si existe) o la venta vinculada.
+// Resuelve el pedido o la venta de origen de una comisión, con su cliente.
+function _comNomCliente(x){
+  if(!x) return '';
+  const c = x.cliente || x.cliente_snapshot;
+  if(!c) return x.cliente_nom || '';
+  return typeof c==='string' ? c : ((c.nombre||'')+(c.apellido?' '+c.apellido:'')).trim();
+}
 function _comOrigenInfo(c, pedMap, venMap, venByNum){
-  if(c.pedido_id){
-    const p = pedMap.get(String(c.pedido_id));
-    if(p){
-      const cliente = p.cliente_nom || (p.cliente ? (typeof p.cliente==='string'?p.cliente:((p.cliente.nombre||'')+(p.cliente.apellido?' '+p.cliente.apellido:'')).trim()) : '');
-      return { num: c.venta_numero || c.pedido_num || p.numero || '', cliente };
+  const p = c.pedido_id ? (pedMap.get(String(c.pedido_id))||null) : null;
+  const v = (c.venta_id ? venMap.get(String(c.venta_id)) : null) || (c.venta_numero ? venByNum.get(c.venta_numero) : null) || null;
+  const pedNum = c.pedido_num || (p && p.numero) || '';
+  const venNum = c.venta_numero || (v && v.numero) || '';
+  return { p, v, pedNum, venNum, num: pedNum || venNum, cliente: _comNomCliente(p) || _comNomCliente(v) };
+}
+
+/* v16.77: une cada comisión con la línea del pedido (o de la venta) que la generó, para mostrar cantidad,
+   talla, color, etc. La comisión solo guarda producto y monto, así que se empareja por producto y, si el mismo
+   producto sale en varias líneas, por orden de monto (el diferencial es el mismo para todas). Si el pedido se
+   editó y los montos ya no coinciden, no se muestra el detalle en vez de adivinarlo.
+   Devuelve Map: id de comisión → línea. */
+function _comUnirItems(all, pedMap, venMap, venByNum){
+  const out = new Map(), grupos = new Map();
+  const nk = (id, nom) => id ? 'i'+id : 'n'+String(nom||'').trim().toLowerCase();
+  all.forEach(c => {
+    const k = _comGrupoKey(c)+'|'+nk(c.producto_id, c.producto_nom)+'|'+(c.activa?1:0);
+    if(!grupos.has(k)) grupos.set(k, []);
+    grupos.get(k).push(c);
+  });
+  const difAct = (typeof getDiferencial==='function' ? getDiferencial() : 1) || 1;
+  const val = it => (parseFloat(it.precio_unit)||0) * (parseFloat(it.cant)||1);
+  grupos.forEach(coms => {
+    const c0 = coms[0], o = _comOrigenInfo(c0, pedMap, venMap, venByNum);
+    const doc = o.p || o.v; if(!doc || !Array.isArray(doc.items)) return;
+    const clave = nk(c0.producto_id, c0.producto_nom);
+    const its = doc.items.filter(it => nk(it.id_prod, it.nombre)===clave);
+    if(!its.length) return;
+    const monto = c => parseFloat(c.monto_venta)||0;
+    if(its.length === coms.length){
+      const cs = coms.slice().sort((x,y)=>monto(x)-monto(y)), is = its.slice().sort((x,y)=>val(x)-val(y));
+      // todas las líneas deben guardar la misma proporción (el diferencial); si no, el pedido cambió
+      const r = cs.map((c,i)=> val(is[i])>0 ? monto(c)/val(is[i]) : 0), mx = Math.max(...r), mn = Math.min(...r);
+      if(mn>0 && mx/mn < 1.02 && mn>0.98 && mx<2.5){ cs.forEach((c,i)=>out.set(String(c.id), is[i])); return; }
     }
+    coms.forEach(c => {
+      const it = its.find(x => val(x)>0 && [difAct,1].some(d => Math.abs(monto(c)/(val(x)*d)-1) < 0.02));
+      if(it) out.set(String(c.id), it);
+    });
+  });
+  return out;
+}
+
+// Celda Producto: foto, nombre, SKU, cantidad × precio y variante
+function _comProductoHtml(c, it, prod){
+  const extra = !c.producto_id && /\(extra del pedido\)\s*$/i.test(c.producto_nom||'');
+  const foto = prod ? getFoto(prod) : '';
+  const ph = '<span class="com-foto com-foto-ph">'+gmIco(extra?'plus':'pkg',18,18)+'</span>';
+  const img = foto ? '<img class="com-foto" src="'+esc(foto)+'" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' : ph;
+  const meta = [];
+  if(prod && prod.sku) meta.push('SKU '+esc(prod.sku));
+  if(it){ const n = parseFloat(it.cant)||1; meta.push('<strong>'+n+' und</strong>'+(n>1?' × '+euro((parseFloat(c.monto_venta)||0)/n):'')); }
+  if(!extra && !c.producto_id) meta.push('Escrito a mano');
+  const vari = it ? [it.talla?'Talla '+tallaVisible(it.talla):'', it.color, it.estampado, it.caracteristica, cajaTxt(it)].filter(Boolean) : [];
+  const nom = extra ? String(c.producto_nom).replace(/\s*\(extra del pedido\)\s*$/i,'') : (c.producto_nom||'—');
+  if(extra) meta.push('Extra del pedido');
+  return '<div class="com-prod">'+img+'<div class="com-prod-tx"><div class="com-prod-nom">'+esc(nom)+'</div>'
+    + (meta.length?'<div class="com-meta">'+meta.join(' · ')+'</div>':'')
+    + (vari.length?'<div class="com-vars">'+vari.map(v=>'<span>'+esc(v)+'</span>').join('')+'</div>':'')
+    + '</div></div>';
+}
+// Celda Pedido: número (abre el pedido), estado, cliente y venta
+function _comPedidoHtml(o, c){
+  const cli = o.cliente ? '<div class="com-cli">'+esc(o.cliente)+'</div>' : '';
+  if(o.pedNum){
+    const est = o.p ? (o.p.estado||'pendiente') : '';
+    const num = o.p ? '<button type="button" class="com-ped" onclick="texAbrirPedido(\''+esc(String(o.p.id))+'\')" title="Abrir el pedido">'+esc(o.pedNum)+'</button>'
+                    : '<span class="com-ped-off" title="El pedido ya no está en el sistema">'+esc(o.pedNum)+'</span>';
+    return '<div class="com-ped-top">'+num+(est?'<span class="chip '+(CHIP_EST[est]||'')+'" style="font-size:10px">'+esc(PED_ESTADOS[est]||est)+'</span>':'')+'</div>'
+      + cli + (o.venNum?'<div class="com-meta">Venta '+esc(o.venNum)+'</div>':'');
   }
-  let v = c.venta_id ? venMap.get(String(c.venta_id)) : null;
-  if(!v && c.venta_numero) v = venByNum.get(c.venta_numero);
-  if(v){
-    const cliente = v.cliente ? (typeof v.cliente==='string'?v.cliente:((v.cliente.nombre||'')+(v.cliente.apellido?' '+v.cliente.apellido:'')).trim()) : '';
-    return { num: c.venta_numero || v.numero || '', cliente };
-  }
-  return { num: c.venta_numero || c.pedido_num || '', cliente: '' };
+  if(o.venNum) return '<div class="com-ped-top"><span class="com-ped-off">'+esc(o.venNum)+'</span></div>'+cli+'<div class="com-meta">Venta directa, sin pedido</div>';
+  return '—';
 }
 
 /* ── Filtros de columna estilo Excel para el Listado de comisiones ── */
@@ -22262,7 +22693,7 @@ function comAbrirFiltro(e, col){
   }
   _comFiltroColActual = col;
 
-  const titulos = { vendedor_nom:'Vendedor', producto_nom:'Producto', tipo_lbl:'Tipo', venta_fmt:'Venta', porc_fmt:'%', comision_fmt:'Comisión', pago_lbl:'Pago', ref_lbl:'Ref. / Cliente' };
+  const titulos = { vendedor_nom:'Vendedor', producto_nom:'Producto', tipo_lbl:'Tipo', venta_fmt:'Venta', porc_fmt:'%', comision_fmt:'Comisión', pago_lbl:'Pago', ref_lbl:'Pedido / Cliente' };
   const tituloEl = document.getElementById('com-filtro-titulo');
   if(tituloEl) tituloEl.textContent = 'Filtrar ' + (titulos[col]||col);
 
@@ -22375,6 +22806,8 @@ function renderRepComisiones(){
   const pedMap  = new Map(loadPed().map(p=>[String(p.id), p]));
   const venMap  = new Map(loadVen().map(v=>[String(v.id), v]));
   const venByNum= new Map(loadVen().filter(v=>v.numero).map(v=>[v.numero, v]));
+  const prodMap = new Map(loadCat().map(p=>[String(p.id), p]));          // v16.77
+  const itemMap = _comUnirItems(all, pedMap, venMap, venByNum);          // v16.77
 
   // Filtrar (rango de fecha + selects superiores)
   const fil = all.filter(c => {
@@ -22470,41 +22903,35 @@ function renderRepComisiones(){
       pagadaChip = '<span class="chip" style="font-size:10px;background:#FAEEDA;color:#854F0B;cursor:pointer" onclick="togglePagadaComision(\'' + c.id + '\',true)" title="Clic para marcar como pagada">Pendiente</span>';
     }
     const fechaPagoTip = c.pagada && c.fecha_pago ? '<div style="font-size:10px;color:var(--muted)">Pagada: '+new Date(c.fecha_pago).toLocaleDateString('es-ES',{day:'2-digit',month:'short'})+'</div>' : '';
-    const rowBg = c.en_espera ? 'background:#FAF5FF' : (c.pagada && c.activa ? 'background:#f8fdf5' : '');
+    const rowBg = c.en_espera ? 'background:rgba(124,58,237,.06)' : (c.pagada && c.activa ? 'background:rgba(34,197,94,.05)' : '');
     const comColor = !c.activa ? 'var(--muted)' : c.en_espera ? '#7C3AED' : (c.pagada ? 'var(--ok)' : '#854F0B');
 
-    // Ref. + cliente — "en espera" (aún no entregado) se muestra en morado
-    const refTxt = origen.num ? esc(origen.num) + (origen.cliente ? ' · ' + esc(origen.cliente) : '') : '—';
-    const refHtml = origen.num
-      ? (c.en_espera ? '<span title="Pedido aún no entregado" style="color:#7C3AED">' + refTxt + '</span>' : refTxt)
-      : '—';
-
-    rows += '<tr style="border-bottom:1px solid #f3f3f8;' + (!c.activa?'opacity:0.5;':'') + rowBg + '">'
-      + '<td style="padding:7px;text-align:center"><label class="gm-toggle-mini"><input type="checkbox" ' + checked + ' onchange="toggleComision(\'' + c.id + '\',this.checked)"/><span class="gm-toggle-track"><span class="gm-toggle-thumb"></span></span></label></td>'
-      + '<td style="padding:7px">' + fechaFmt + '</td>'
-      + '<td style="padding:7px;font-weight:600">' + esc(c.vendedor_nom||'—') + '</td>'
-      + '<td style="padding:7px">' + esc(c.producto_nom||'—') + fechaPagoTip + '</td>'
-      + '<td style="padding:7px;text-align:center"><span class="chip" style="font-size:10px;' + tipoBg + '">' + (c.tipo_venta==='mayor'?'Mayor':'Detal') + '</span></td>'
-      + '<td style="padding:7px;text-align:right">' + euro(c.monto_venta) + '</td>'
-      + '<td style="padding:7px;text-align:center;font-weight:600">' + c.porcentaje + '%</td>'
-      + '<td style="padding:7px;text-align:right;font-weight:700;color:' + comColor + '">' + euro(c.monto_comision) + '</td>'
-      + '<td style="padding:7px;text-align:center">' + pagadaChip + '</td>'
-      + '<td style="padding:7px;font-size:11px;color:var(--muted)">' + refHtml + '</td>'
+    rows += '<tr style="border-bottom:1px solid rgba(127,127,127,.18);' + (!c.activa?'opacity:0.5;':'') + rowBg + '">'
+      + '<td class="cc-act" style="padding:7px;text-align:center"><label class="gm-toggle-mini"><input type="checkbox" ' + checked + ' onchange="toggleComision(\'' + c.id + '\',this.checked)"/><span class="gm-toggle-track"><span class="gm-toggle-thumb"></span></span></label></td>'
+      + '<td class="cc-fec" style="padding:7px">' + fechaFmt + '</td>'
+      + '<td class="cc-vdr" style="padding:7px;font-weight:600">' + esc(c.vendedor_nom||'—') + '</td>'
+      + '<td class="cc-prd" style="padding:7px">' + _comProductoHtml(c, itemMap.get(String(c.id)), c.producto_id ? prodMap.get(String(c.producto_id)) : null) + '</td>'
+      + '<td class="cc-pdo" style="padding:7px">' + _comPedidoHtml(origen, c) + '</td>'
+      + '<td class="cc-tip" style="padding:7px;text-align:center"><span class="chip" style="font-size:10px;' + tipoBg + '">' + (c.tipo_venta==='mayor'?'Mayor':'Detal') + '</span></td>'
+      + '<td class="cc-vta" style="padding:7px;text-align:right">' + euro(c.monto_venta) + '</td>'
+      + '<td class="cc-pct" style="padding:7px;text-align:center;font-weight:600">' + c.porcentaje + '%</td>'
+      + '<td class="cc-com" style="padding:7px;text-align:right;font-weight:700;color:' + comColor + '">' + euro(c.monto_comision) + '</td>'
+      + '<td class="cc-pag" style="padding:7px;text-align:center">' + pagadaChip + fechaPagoTip + '</td>'
       + '</tr>';
   });
 
-  wrap.innerHTML = '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">'
+  wrap.innerHTML = '<div style="overflow-x:auto"><table class="com-tabla" style="width:100%;border-collapse:collapse;font-size:12px">'
     + '<thead><tr style="border-bottom:2px solid var(--border)">'
     + '<th style="padding:7px;text-align:center;color:var(--muted);font-weight:600;width:50px">Activa</th>'
     + '<th style="padding:7px;text-align:left;color:var(--muted);font-weight:600">Fecha</th>'
     + '<th style="padding:7px;text-align:left;color:var(--muted);font-weight:600;white-space:nowrap">Vendedor <button class="com-f-btn" data-col="vendedor_nom" onclick="comAbrirFiltro(event,\'vendedor_nom\')" title="Filtrar">▽</button></th>'
     + '<th style="padding:7px;text-align:left;color:var(--muted);font-weight:600;white-space:nowrap">Producto <button class="com-f-btn" data-col="producto_nom" onclick="comAbrirFiltro(event,\'producto_nom\')" title="Filtrar">▽</button></th>'
+    + '<th style="padding:7px;text-align:left;color:var(--muted);font-weight:600;white-space:nowrap" title="Pedido o venta que generó la comisión, y cliente">Pedido / Cliente <button class="com-f-btn" data-col="ref_lbl" onclick="comAbrirFiltro(event,\'ref_lbl\')" title="Filtrar">▽</button></th>'
     + '<th style="padding:7px;text-align:center;color:var(--muted);font-weight:600;white-space:nowrap">Tipo <button class="com-f-btn" data-col="tipo_lbl" onclick="comAbrirFiltro(event,\'tipo_lbl\')" title="Filtrar">▽</button></th>'
     + '<th style="padding:7px;text-align:right;color:var(--muted);font-weight:600;white-space:nowrap">Venta <button class="com-f-btn" data-col="venta_fmt" onclick="comAbrirFiltro(event,\'venta_fmt\')" title="Filtrar">▽</button></th>'
     + '<th style="padding:7px;text-align:center;color:var(--muted);font-weight:600;white-space:nowrap">% <button class="com-f-btn" data-col="porc_fmt" onclick="comAbrirFiltro(event,\'porc_fmt\')" title="Filtrar">▽</button></th>'
     + '<th style="padding:7px;text-align:right;color:var(--muted);font-weight:600;white-space:nowrap">Comisión <button class="com-f-btn" data-col="comision_fmt" onclick="comAbrirFiltro(event,\'comision_fmt\')" title="Filtrar">▽</button></th>'
     + '<th style="padding:7px;text-align:center;color:var(--muted);font-weight:600;white-space:nowrap">Pago <button class="com-f-btn" data-col="pago_lbl" onclick="comAbrirFiltro(event,\'pago_lbl\')" title="Filtrar">▽</button></th>'
-    + '<th style="padding:7px;text-align:left;color:var(--muted);font-weight:600;white-space:nowrap" title="Número de venta o pedido, y cliente">Ref. / Cliente <button class="com-f-btn" data-col="ref_lbl" onclick="comAbrirFiltro(event,\'ref_lbl\')" title="Filtrar">▽</button></th>'
     + '</tr></thead>'
     + '<tbody>' + rows + '</tbody>'
     + '</table></div>';
@@ -22540,8 +22967,8 @@ function importarComisionesPedidosExistentes(){
 
     // Verificar que el creador del pedido es un vendedor con comisión
     // Buscar por usuario_id primero; fallback por usuario_nom para pedidos históricos sin id
-    const vend = vendedores.find(u => String(u.id) === String(p.usuario_id))
-              || (p.usuario_nom ? vendedores.find(u => u.nombre === p.usuario_nom) : null);
+    const vend = p.usuario_nom ? vendedores.find(u => u.nombre === p.usuario_nom)      // v16.78: manda el nombre
+              : vendedores.find(u => String(u.id) === String(p.usuario_id));
     if(!vend) return;
 
     const enEspera = p.estado !== 'entregado';
@@ -22549,7 +22976,7 @@ function importarComisionesPedidosExistentes(){
 
     (p.items || []).forEach(it => {
       const prod = cat.find(pr => String(pr.id) === String(it.id_prod));
-      const tipoVenta = prod ? (prod.tipo_venta || 'detal') : 'detal';
+      const tipoVenta = tipoVentaDe(prod, it.nombre);   // v16.77
       const pct = getComisionPct(tipoVenta);
       const montoItem = (it.precio_unit || 0) * (it.cant || 1);
       const montoComision = parseFloat((montoItem * pct / 100).toFixed(4));
@@ -22610,7 +23037,7 @@ function togglePagadaComision(comisionId, pagada){
 
 function pagarTodasComisiones(){
   const all = loadComisiones();
-  const pendientes = all.filter(c => c.activa && !c.pagada);
+  const pendientes = all.filter(c => c.activa && !c.pagada && !c.en_espera);   // v16.77: las «en espera» aún no se pagan
   if(!pendientes.length){ toast('No hay comisiones pendientes','warn'); return; }
   const total = pendientes.reduce((a,c)=>a+c.monto_comision,0);
   if(!confirm('¿Marcar ' + pendientes.length + ' comisiones como pagadas por ' + euro(total) + '?')) return;
@@ -23726,7 +24153,7 @@ async function _sincInventarioPedido(ped, oldItems){
     (ped.items||[]).forEach(it=>{ delete it.inv_desc; });
     descontarInventarioDeItems(ped.items, nota, 'registro');
     const all = loadPed(); const i = all.findIndex(x=>String(x.id)===String(ped.id));
-    if(i >= 0){ all[i].items = ped.items; savePed(all); upsertPedido(all[i]); }
+    if(i >= 0){ all[i].items = ped.items; savePed(all); await upsertPedido(all[i]); }   // v16.77: se espera
     if(typeof renderDash==='function') renderDash();
     if(typeof renderInvAlertasTop==='function') renderInvAlertasTop();
   }catch(e){ console.error('[Inventario] Error al descontar pedido:', e); }
@@ -24312,20 +24739,7 @@ function renderRepBambalinas(){
     mapa[k].cant+=it.cant||1;
     mapa[k].ingresos+=total;
   };
-  peds.filter(p=>{
-    if(p.estado!=='entregado') return false;
-    const f=new Date(p.fecha_pedido||p.fecha_creado||0);
-    if(desde&&f<desde) return false;
-    if(hasta&&f>hasta) return false;
-    return true;
-  }).forEach(p=>(p.items||[]).forEach(it=>acum(it, (it.precio_unit||0)*(it.cant||1))));
-  ventas.filter(v=>{
-    if(v.estado==='anulada') return false;
-    const f=new Date(v.fecha||0);
-    if(desde&&f<desde) return false;
-    if(hasta&&f>hasta) return false;
-    return true;
-  }).forEach(v=>(v.items||[]).forEach(it=>acum(it, (it.precio_unit||0)*(it.cant||1))));
+  _lineasVendidas(repInRango).forEach(it=>acum(it, (it.precio_unit||0)*(it.cant||1)));   // v16.80: cada venta una sola vez
   const filas=Object.values(mapa).sort((a,b)=>b.cant-a.cant);
   const totalUnids=filas.reduce((a,r)=>a+r.cant,0);
   const totalIng=filas.reduce((a,r)=>a+r.ingresos,0);
@@ -24522,21 +24936,7 @@ function renderRepTextiles(){
   }
 
   // Pedidos entregados en período
-  peds.filter(p=>{
-    if(p.estado!=='entregado') return false;
-    const f=new Date(p.fecha_pedido||p.fecha_creado||0);
-    if(desde&&f<desde) return false;
-    if(hasta&&f>hasta) return false;
-    return true;
-  }).forEach(p=>(p.items||[]).forEach(it=>acumVar(it, it.precio_unit*(it.cant||1))));
-
-  // Ventas directas POS en período
-  ventas.filter(v=>{
-    const f=new Date(v.fecha||0);
-    if(desde&&f<desde) return false;
-    if(hasta&&f>hasta) return false;
-    return true;
-  }).forEach(v=>(v.items||[]).forEach(it=>acumVar(it, it.precio_unit*(it.cant||1))));
+  _lineasVendidas(repInRango).forEach(it=>acumVar(it, (it.precio_unit||0)*(it.cant||1)));   // v16.80: cada venta una sola vez
 
   // ── KPIs ──
   const filas=Object.values(ventasMap);
@@ -25332,7 +25732,8 @@ function renderReportes(){
    - Métodos USD (metodoEsUsd: efectivo_usd, binance, zelle): total × bcv (equivalente en Bs al BCV, sin diferencial)
 */
 function renderRepKpis(){
-  const ven = loadVen().filter(v=>v.estado!=='anulada'&&repInRango(v.fecha));
+  const ven = ventasParaTotales().filter(v=>repInRango(v.fecha));
+  const nCobros = [..._venCobrosDuplicados(loadVen())].filter(v=>repInRango(v.fecha)).length;   // v16.79
   const venAnul = loadVen().filter(v=>v.estado==='anulada'&&repInRango(v.fecha));
   const ped = loadPed().filter(p=>repInRango(p.fecha_creado||p.fecha_pedido));
   const pedActivos = loadPed().filter(p=>!['cancelado','entregado'].includes(p.estado));
@@ -25343,8 +25744,7 @@ function renderRepKpis(){
   const ticketProm = ven.length ? totalVen/ven.length : 0;
   // Ventas en Bs reales: por venta, aplicar factor correcto según método de pago
   const totalVenBs = bcvR>0 ? ven.reduce((a,v)=>{
-    const esBs = METODOS_BS.includes(v.metodo);
-    const factor = esBs ? bcvR*(difR>0?difR:1) : bcvR; // Bs con dif, USD a BCV plano
+    const factor = bcvR*_venFactorBs(v, difR);   // v16.80: sin repetir el diferencial en las entregas
     return a + (repVentaTotal(v) * factor);
   },0) : 0;
   // Desglose: cuánto entró efectivamente en cada moneda
@@ -25357,7 +25757,7 @@ function renderRepKpis(){
       <div class="kpi-ico"><div class="kpi-ico-pill" style="background:#FBEAF0"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#993556" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></div></div>
       <div class="kpi-lbl">Ventas USD</div>
       <div class="kpi-val">${euro(totalVen)}</div>
-      <div class="kpi-sub">${ven.length} ventas${venAnul.length?' · '+venAnul.length+' anuladas':''}</div>
+      <div class="kpi-sub">${ven.length} ventas${venAnul.length?' · '+venAnul.length+' anuladas':''}${nCobros?`<div title="Son cobros de pedidos ya entregados: su monto está dentro de la venta del pedido">${nCobros} pago${nCobros===1?'':'s'} restante${nCobros===1?'':'s'} sin duplicar</div>`:''}</div>
     </div>
     <div class="kpi green">
       <div class="kpi-ico"><div class="kpi-ico-pill" style="background:#EAF3DE"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#3B6D11" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/></svg></div></div>
@@ -25396,7 +25796,7 @@ function repVentaCanal(v){
 
 /* ══════════ TAB VENTAS ══════════ */
 function renderRepVentas(){
-  const venSinColFiltro = loadVen().filter(v=>v.estado!=='anulada'&&repInRango(v.fecha));
+  const venSinColFiltro = ventasParaTotales().filter(v=>repInRango(v.fecha));
 
   // Cache de valores únicos para los filtros de columna + aplicar filtros activos
   _repColInit('ventas', ['cliente','metodo','canal']);
@@ -25819,8 +26219,11 @@ function renderRepPedidos(){
 
 /* ══════════ TAB CLIENTES ══════════ */
 function renderRepClientes(){
-  const ven = loadVen().filter(v=>v.estado!=='anulada'&&repInRango(v.fecha));
-  const ped = loadPed().filter(p=>repInRango(p.fecha_creado||p.fecha_pedido));
+  // v16.80: cada compra una sola vez. Un pedido entregado cuenta por su venta; de los pedidos solo se agregan los que
+  // todavía no la tienen. Los cobros de un pedido van dentro del pedido.
+  const _pedsRC = loadPed(), _idxRC = _venIndicePedidos(), _pedDeRC = _venBuscadorPedido(_pedsRC);
+  const ven = ventasParaTotales().filter(v=>repInRango(v.fecha) && !(_venEsCobro(v) && _pedDeRC(v)));
+  const ped = _pedsRC.filter(p=>p.estado!=='cancelado' && !_idxRC.tiene(p) && repInRango(p.fecha_creado||p.fecha_pedido));
   const todosVen = loadVen().filter(v=>v.estado!=='anulada');
 
   // Acumular por cliente
@@ -25868,8 +26271,8 @@ function renderRepClientes(){
       <div class="list-item" style="margin-bottom:8px">
         <div class="li-ico" style="font-size:14px;font-weight:800;color:var(--brand)">${i+1}</div>
         <div class="li-body">
-          <div class="li-name">${esc(cli.nombre)} ${nuevosIds.has(cli.id)?'<span class="chip chip-ok" style="font-size:9px">Nuevo</span>':''}</div>
-          <div class="li-meta">${cli.count} ventas${cli.countPed?' · '+cli.countPed+' pedidos':''} · Util: ${euro(cli.util)}</div>
+          <div class="li-name">${esc(cli.nombre)} ${nuevosIds.has(String(cli.id))?'<span class="chip chip-ok" style="font-size:9px">Nuevo</span>':''}</div>
+          <div class="li-meta">${cli.count} venta${cli.count===1?'':'s'}${cli.countPed?' · '+cli.countPed+' pedido'+(cli.countPed===1?'':'s')+' sin venta aún':''} · Util: ${euro(cli.util)}</div>
         </div>
         <div style="font-weight:700;font-size:15px;color:var(--brand)">${euro(cli.total+cli.totalPed)}</div>
       </div>`).join('');
@@ -25892,7 +26295,7 @@ function renderRepClientes(){
   // Clientes nuevos en el período
   const nuevosWrap = qs('#rep-clientes-nuevos');
   if(nuevosWrap){
-    const listaNuevos = Object.values(byCli).filter(c=>nuevosIds.has(c.id)).sort((a,b)=>(b.total+b.totalPed)-(a.total+a.totalPed));
+    const listaNuevos = Object.values(byCli).filter(c=>nuevosIds.has(String(c.id))).sort((a,b)=>(b.total+b.totalPed)-(a.total+a.totalPed));
     if(!listaNuevos.length){ nuevosWrap.innerHTML='<div class="empty" style="padding:20px"><p>Sin clientes nuevos en el período</p></div>'; }
     else nuevosWrap.innerHTML = listaNuevos.map(cli=>`
       <div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f3f3f8;font-size:12px">
@@ -25907,7 +26310,7 @@ function renderRepClientes(){
   if(inacWrap){
     const todosDB = loadCli();
     const idsActivos = new Set(Object.keys(byCli));
-    const inactivos = todosDB.filter(c=>!idsActivos.has(c.id||c.nombre)).slice(0,15);
+    const inactivos = todosDB.filter(c=>!idsActivos.has(String(c.id||c.nombre))).slice(0,15);
     if(!inactivos.length){ inacWrap.innerHTML='<div class="empty" style="padding:20px"><p>Todos tus clientes compraron en este período</p></div>'; }
     else inacWrap.innerHTML = inactivos.map(c=>`
       <div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f3f3f8;font-size:12px">
@@ -26365,7 +26768,7 @@ function exportFinanzasPDF(){
 
 /* ══════════ Exportar CSV completo ══════════ */
 function exportReportesCSV(){
-  const ven = loadVen().filter(v=>v.estado!=='anulada'&&repInRango(v.fecha));
+  const ven = ventasParaTotales().filter(v=>repInRango(v.fecha));
   const rows=[['Tipo','Número','Fecha','Cliente','Total','Costo','Utilidad','Método','Notas']];
   ven.forEach(v=>rows.push(['Venta',v.numero,repDate(v.fecha),repClienteNombre(v.cliente,''),repVentaTotal(v),repVentaCosto(v),repVentaUtil(v),METODOS_LABEL[v.metodo]||v.metodo,v.notas||'']));
   const ped = loadPed().filter(p=>repInRango(p.fecha_creado));
@@ -26563,7 +26966,7 @@ function renderFinKpisEjecutivos(){
   const wrap = qs('#fin-kpis'); if(!wrap) return;
 
   // Ingresos del período (ventas no anuladas)
-  const ven = loadVen().filter(v => v.estado!=='anulada' && _finInRango(v.fecha));
+  const ven = ventasParaTotales().filter(v => _finInRango(v.fecha));
   const ingresos = ven.reduce((a,v)=>a+(v.total||0), 0);
   const utilBruta = ven.reduce((a,v)=>a+(v.utilidad||0), 0);
 
@@ -27564,7 +27967,7 @@ function renderFinBalance(){
 
   // ── PATRIMONIO ──
   const capitalInicial = CFG.capital_inicial||0;
-  const venAll = loadVen().filter(v=>v.estado!=='anulada');
+  const venAll = ventasParaTotales();   // v16.79
   const ingresosAll = venAll.reduce((a,v)=>a+(v.total||0), 0);
   const cmvAll = venAll.reduce((a,v)=>a+(v.costo_total||0), 0);
   // V15_76: compras de insumos/empaque no son gasto (su costo entra por el CMV de cada venta)
@@ -27969,7 +28372,7 @@ function exportFinCxCCSV(){
    TAB 2 — ESTADO DE RESULTADOS (P&L)
 ══════════════════════════════════════════ */
 function renderFinPyL(){
-  const ven = loadVen().filter(v => v.estado!=='anulada' && _finInRango(v.fecha));
+  const ven = ventasParaTotales().filter(v => _finInRango(v.fecha));
   const ingresos = ven.reduce((a,v)=>a+(v.total||0), 0);
   const cmvTotal = ven.reduce((a,v)=>a+(v.costo_total||0), 0);
   // V15_77: si hay alquiler real configurado, el CMV va sin la parte de alquiler
@@ -30194,6 +30597,15 @@ async function eliminarTarea(){
   </div>
 </div>
 <!-- v16.41: lista de pedidos con cobro descuadrado (Caja vs. pagos del pedido) -->
+<div class="modal-bg" id="m-sinventa" role="dialog" aria-modal="true">
+  <div class="modal" tabindex="-1" style="max-width:600px">
+    <button class="modal-close" onclick="closeModal('m-sinventa')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    <div class="modal-title">Pedidos entregados sin venta</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Están marcados como Entregado, pero su venta no se registró y por eso no salen en Ventas ni en Reportes. Al crearla queda con la fecha de entrega. No se toca Caja ni el inventario.</div>
+    <div id="sinventa-lista"></div>
+  </div>
+</div>
+
 <div class="modal-bg" id="m-descuadres" role="dialog" aria-modal="true">
   <div class="modal" tabindex="-1" style="max-width:600px">
     <button class="modal-close" onclick="closeModal('m-descuadres')"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;flex-shrink:0"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
@@ -30329,7 +30741,7 @@ async function eliminarTarea(){
   const btnCheck = document.getElementById('btn_pwa_check_updates');
   const btnApply = document.getElementById('btn_pwa_apply_update');
   const statusEl = document.getElementById('pwa_update_status');
-  const APP_VERSION = 'v16_76';
+  const APP_VERSION = 'v16_80';
 
   function setStatus(t){ if(statusEl) statusEl.textContent = t; }
   function hasSW(){ return ('serviceWorker' in navigator); }
